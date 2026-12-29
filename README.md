@@ -23,17 +23,21 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 
 ## Situação
 
-O código começou em 29/12/2026, pela etapa de andar. Por enquanto, dá para olhar em volta com o mouse, em cima de um chão simples. Não há jogo para baixar nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
+O código começou em 29/12/2026, pela etapa de andar. Por enquanto, dá para olhar em volta, andar, correr, pular e agachar em uma pista provisória. Não há jogo para baixar nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
 
-![Chão xadrez cinza que some no horizonte, sob um céu azul](docs/imagens/camera-no-chao.webp)
+![Pista de blocos cor de tijolo em um chão xadrez cinza, com escada, corredor e colunas](docs/imagens/pista-provisoria.webp)
 
 Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre com o mouse preso.
 
-| Tecla | O que faz                                           |
-| :---- | :-------------------------------------------------- |
-| Esc   | Solta o mouse. Um clique na janela prende de novo   |
+| Tecla | O que faz |
+| :-- | :-- |
+| W, A, S e D | Andam |
+| Espaço | Pula |
+| Ctrl, ou dois toques no W | Corre |
+| Shift | Agacha, e não deixa cair da borda |
+| Esc | Solta o mouse. Um clique na janela prende de novo |
 | ← e → | Mudam a sensibilidade, na mesma escala do Minecraft |
-| ↓ e ↑ | Mudam o campo de visão                              |
+| ↓ e ↑ | Mudam o campo de visão |
 
 ## Licença
 
