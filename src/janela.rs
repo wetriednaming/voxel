@@ -60,6 +60,13 @@ impl Jogo {
         self.mudar_titulo(janela);
     }
 
+    fn acompanhar_a_janela(&mut self, janela: &Window) {
+        if self.mouse.esta_preso() {
+            self.mouse.acompanhar(janela);
+            self.mudar_titulo(janela);
+        }
+    }
+
     /// Enquanto não há menu, o título mostra os ajustes e como voltar ao jogo.
     fn mudar_titulo(&self, janela: &Window) {
         let volta = if self.mouse.esta_preso() {
@@ -90,30 +97,33 @@ impl ApplicationHandler for Jogo {
         let (Some(video), Some(janela)) = (&mut self.video, self.janela.clone()) else {
             return;
         };
+        let janela = &*janela;
         match evento {
             WindowEvent::CloseRequested => ciclo.exit(),
             WindowEvent::Resized(tamanho) => {
                 video.mudar_tamanho();
                 ciclo.set_control_flow(escolher_ritmo(tamanho));
+                self.acompanhar_a_janela(janela);
             }
+            WindowEvent::Moved(_) => self.acompanhar_a_janela(janela),
             WindowEvent::RedrawRequested => {
                 let resultado = self.desenhar();
                 self.fechar_se_falhou(ciclo, resultado);
             }
             WindowEvent::Focused(true) => {
-                self.mouse.prender_na_abertura(&janela);
-                self.mudar_titulo(&janela);
+                self.mouse.prender_na_abertura(janela);
+                self.mudar_titulo(janela);
             }
             WindowEvent::Focused(false) => {
-                self.mouse.soltar(&janela);
-                self.mudar_titulo(&janela);
+                self.mouse.soltar(janela);
+                self.mudar_titulo(janela);
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 ..
             } => {
-                self.mouse.prender(&janela);
-                self.mudar_titulo(&janela);
+                self.mouse.prender(janela);
+                self.mudar_titulo(janela);
             }
             WindowEvent::KeyboardInput {
                 event:
@@ -123,7 +133,7 @@ impl ApplicationHandler for Jogo {
                         ..
                     },
                 ..
-            } => self.apertar(tecla, &janela),
+            } => self.apertar(tecla, janela),
             _ => {}
         }
     }
