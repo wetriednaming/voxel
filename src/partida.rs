@@ -27,14 +27,12 @@ pub struct Olhar {
     pub olhos: DVec3,
     camera: Camera,
     campo_de_visao: f32,
-    inclinacao: f32,
 }
 
 impl Olhar {
     /// Recebe a largura da imagem dividida pela altura.
     pub fn calcular_visao(&self, proporcao: f32) -> Mat4 {
-        self.camera
-            .calcular_visao(self.campo_de_visao, self.inclinacao, proporcao)
+        self.camera.calcular_visao(self.campo_de_visao, proporcao)
     }
 }
 
@@ -94,7 +92,6 @@ impl Partida {
             olhos: self.achar_olhos() + desvio,
             camera: self.camera,
             campo_de_visao: ajustes.campo_em_radianos() * efeito.abertura as f32,
-            inclinacao: efeito.inclinacao as f32,
         }
     }
 }
@@ -191,10 +188,7 @@ mod testes {
             partida.avancar(QUADRO);
             let olhar = partida.olhar(&ajustes);
             assert_eq!(olhar.olhos, partida.achar_olhos());
-            assert_eq!(
-                (olhar.inclinacao, olhar.campo_de_visao),
-                (0.0, ajustes.campo_em_radianos())
-            );
+            assert_eq!(olhar.campo_de_visao, ajustes.campo_em_radianos());
         }
     }
 
@@ -216,7 +210,7 @@ mod testes {
             fim = partida.olhar(&ajustes).olhos.y - partida.achar_olhos().y;
             fundo = fundo.min(fim);
         }
-        assert!(fundo < -0.05, "a câmera cedeu só {fundo}");
+        assert!(fundo < -0.03, "a câmera cedeu só {fundo}");
         assert!(fim.abs() < 1e-4);
     }
 }

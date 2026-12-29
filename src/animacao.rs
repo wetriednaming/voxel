@@ -5,30 +5,28 @@ use std::f64::consts::{E, TAU};
 
 use crate::corpo::Corpo;
 
-/// Um passo de cada pé, em blocos. Andando, dá quase três pés no chão por segundo.
-const PASSADA: f64 = 3.2;
+/// Um passo de cada pé, em blocos. Andando, dá pouco mais de dois pés no chão por
+/// segundo. Mais curta que isso, a câmera treme em vez de balançar.
+const PASSADA: f64 = 4.0;
 
-/// Quanto a cabeça sobe e desce, e vai para os lados, em blocos.
-const ALTURA_DO_BALANCO: f64 = 0.05;
-const LARGURA_DO_BALANCO: f64 = 0.045;
-/// Quanto ela inclina para o pé que apoia, em radianos.
-const INCLINACAO_DO_BALANCO: f64 = 0.008;
-/// Faz a descida ser mais rápida que a subida, como um pé que bate no chão. No zero,
-/// o corpo parece flutuar.
-const PESO_DO_PE: f64 = 0.45;
+/// Quanto a cabeça sobe e desce, e vai para os lados, em blocos. É pouco de propósito:
+/// balanço forte enjoa. Pelo mesmo motivo, a imagem não inclina e o pé não dá tranco
+/// ao bater no chão.
+const ALTURA_DO_BALANCO: f64 = 0.022;
+const LARGURA_DO_BALANCO: f64 = 0.02;
 
 /// A velocidade de quem anda, em blocos por segundo. Nela, o balanço está em 100%.
 const ANDANDO: f64 = 4.317;
-const MOLA_DO_BALANCO: f64 = 22.0;
+const MOLA_DO_BALANCO: f64 = 12.0;
 
 /// Quanto a câmera cede para cada bloco por segundo da queda, e o máximo, em blocos.
-const CEDE_POR_VELOCIDADE: f64 = 0.0085;
-const CEDE_NO_MAXIMO: f64 = 0.35;
-const MOLA_DO_POUSO: f64 = 18.0;
+const CEDE_POR_VELOCIDADE: f64 = 0.005;
+const CEDE_NO_MAXIMO: f64 = 0.2;
+const MOLA_DO_POUSO: f64 = 12.0;
 
 /// Quanto a visão abre na corrida.
-const ABERTURA: f64 = 0.10;
-const MOLA_DA_ABERTURA: f64 = 20.0;
+const ABERTURA: f64 = 0.06;
+const MOLA_DA_ABERTURA: f64 = 12.0;
 
 /// Quanto de cada efeito aparece. Zero desliga, e 1 é o padrão.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,8 +43,6 @@ pub struct Efeito {
     pub lado: f64,
     /// Em blocos, para cima.
     pub altura: f64,
-    /// Em radianos. Gira a imagem em volta da mira, que não sai do lugar.
-    pub inclinacao: f64,
     /// Multiplica o campo de visão.
     pub abertura: f64,
 }
@@ -103,15 +99,11 @@ impl Animacao {
     /// parede não anda no lugar.
     pub fn calcular(&self, andado: f64, quanto: Intensidade) -> Efeito {
         let ciclo = andado / PASSADA * TAU;
-        let pe = 2.0 * ciclo;
-        // Correr não é só andar mais rápido: o balanço cresce mais que a velocidade.
-        let forca = self.forca.valor.max(0.0).powf(1.5) * quanto.balanco;
-        let sobe = (pe - PESO_DO_PE * pe.sin()).sin();
+        let forca = self.forca.valor * quanto.balanco;
         Efeito {
             lado: forca * LARGURA_DO_BALANCO * ciclo.sin(),
-            altura: forca * ALTURA_DO_BALANCO * sobe
+            altura: forca * ALTURA_DO_BALANCO * (2.0 * ciclo).sin()
                 - (self.pouso.valor * quanto.pouso).min(CEDE_NO_MAXIMO),
-            inclinacao: forca * INCLINACAO_DO_BALANCO * ciclo.sin(),
             abertura: 1.0 + ABERTURA * self.corrida.valor * quanto.corrida,
         }
     }

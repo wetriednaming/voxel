@@ -33,7 +33,7 @@ fn correr() -> Pedido {
 }
 
 fn tamanho_do_balanco(efeito: Efeito) -> f64 {
-    efeito.lado.abs() + efeito.altura.abs() + efeito.inclinacao.abs()
+    efeito.lado.abs() + efeito.altura.abs()
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn encostado_na_parede_ou_parado_o_balanco_some() {
             let efeito = andar(&mut corpo, &mut animacao, &mundo, correr());
             maior = maior.max(tamanho_do_balanco(efeito));
         }
-        assert!(maior > 0.05, "andando, o balanço chegou só a {maior}");
+        assert!(maior > 0.02, "andando, o balanço chegou só a {maior}");
         let pedido = if solta { Pedido::default() } else { correr() };
         for _ in 0..30 {
             andar(&mut corpo, &mut animacao, &mundo, pedido);
@@ -83,7 +83,7 @@ fn a_camera_cede_mais_em_queda_alta_e_volta() {
     for par in quedas.windows(2) {
         assert!(par[0].0 < par[1].0);
     }
-    assert!(quedas[0].0 > 0.05);
+    assert!(quedas[0].0 > 0.03);
     assert!(quedas[3].0 <= CEDE_NO_MAXIMO + 1e-9);
     assert!(quedas.iter().all(|(_, fim)| fim.abs() < 1e-4));
 }
@@ -105,7 +105,7 @@ fn a_visao_abre_na_corrida_e_volta_sem_tranco() {
             aberturas.push(animacao.calcular(corpo.andado, CHEIO).abertura);
         }
     }
-    assert!((aberturas[400] - 1.1).abs() < 1e-3);
+    assert!((aberturas[400] - (1.0 + ABERTURA)).abs() < 1e-3);
     assert!((aberturas[800] - 1.0).abs() < 1e-3);
     // A arrancada é macia: a velocidade da abertura também não pode dar um salto.
     let mudancas: Vec<_> = aberturas.windows(2).map(|par| par[1] - par[0]).collect();
@@ -159,11 +159,32 @@ fn a_cabeca_desce_duas_vezes_e_vai_para_os_lados_uma_vez_por_passada() {
     };
     assert_eq!(contar(|efeito| efeito.altura), 2);
     assert_eq!(contar(|efeito| efeito.lado), 1);
-    // O pé bate mais rápido do que o corpo sobe.
+    // Sobe e desce no mesmo ritmo, sem tranco quando o pé bate no chão.
     let descendo = efeitos
         .windows(2)
         .filter(|par| par[1].altura < par[0].altura);
-    assert!(descendo.count() < 450);
+    assert!((descendo.count() as i32 - 500).abs() <= 2);
+}
+
+/// Na primeira versão, a cabeça passava de 2 blocos por segundo na corrida, e enjoava.
+#[test]
+fn nem_na_corrida_a_cabeca_se_mexe_rapido() {
+    const CORRENDO: f64 = 5.612;
+    let animacao = Animacao {
+        forca: Mola {
+            valor: CORRENDO / ANDANDO,
+            velocidade: 0.0,
+        },
+        ..Animacao::default()
+    };
+    let trecho = PASSADA / 1000.0;
+    for parte in 0..1000 {
+        let andado = trecho * f64::from(parte);
+        let antes = animacao.calcular(andado, CHEIO);
+        let depois = animacao.calcular(andado + trecho, CHEIO);
+        let caminho = (depois.lado - antes.lado).hypot(depois.altura - antes.altura);
+        assert!(caminho / trecho * CORRENDO < 0.7);
+    }
 }
 
 #[test]
@@ -175,7 +196,7 @@ fn no_ar_o_balanco_some_e_a_distancia_nao_conta() {
     }
     // No meio da passada, o balanço para o lado está no máximo.
     let medir = |animacao: &Animacao| animacao.calcular(PASSADA / 4.0, CHEIO).lado;
-    assert!(medir(&animacao) > 0.05);
+    assert!(medir(&animacao) > 0.02);
 
     let andado = corpo.andado;
     let pulo = Pedido {
