@@ -1,16 +1,17 @@
 # O plano
 
-O código começa quando o Arthur escolher a tecnologia, até 12/01/2027. O jogo nasce pequeno e bom de controlar, e só depois cresce.
+O código começa quando o Arthur der o ok, até 12/01/2027. O jogo nasce pequeno e bom de controlar, e só depois cresce.
 
-O Arthur aprovou este plano em 29/12/2026. Só a tecnologia ainda é proposta.
+O Arthur aprovou este plano em 29/12/2026.
 
 ## O que falta para começar
 
-| Falta                 | Quem   | Onde                                       |
-| :-------------------- | :----- | :----------------------------------------- |
-| Escolher a tecnologia | Arthur | [Os três caminhos](pesquisa/tecnologia.md) |
+| Falta | Quem | Onde |
+| :-- | :-- | :-- |
+| Dizer qual é o computador mais fraco que precisa rodar bem | Arthur | [Pergunta 5](pesquisa/decidir.md) |
+| Dar o ok para começar | Arthur | Na conversa com a Claire |
 
-A [direção](decisoes/0002-a-direcao-do-jogo.md) já está decidida, e o [alvo da câmera](pesquisa/camera-e-movimento.md) já foi levantado. Nome, limite de altura e número de jogadores não seguram o começo.
+A [direção](decisoes/0002-a-direcao-do-jogo.md) e a [tecnologia](decisoes/0003-a-tecnologia.md) já estão decididas, e o [alvo da câmera](pesquisa/camera-e-movimento.md) já foi levantado. Nome, limite de altura e número de jogadores não seguram o começo.
 
 ## As etapas
 
@@ -37,9 +38,9 @@ São opiniões da [Giulia](https://github.com/wetriednaming/voxel/issues/2#issue
 - **Mundo:** lugares que dão vontade de ir até lá, em vez de muito terreno igual.
 - **Sobreviver:** começar pela curiosidade, e não por uma lista de obrigações.
 
-## A tecnologia proposta
+## A tecnologia
 
-A Claire propõe Rust e Vulkan, em um núcleo próprio, com bibliotecas prontas para janela, som e rede. Os [três caminhos](pesquisa/tecnologia.md) estão lado a lado, com o custo e o risco de cada um.
+Rust e Vulkan, em um núcleo próprio, como diz a [decisão 0003](decisoes/0003-a-tecnologia.md).
 
 ## Quem faz o quê
 

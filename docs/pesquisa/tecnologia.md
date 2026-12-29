@@ -1,6 +1,6 @@
 # A escolha da tecnologia
 
-A Claire recomenda Rust com Vulkan, em um núcleo próprio. É o caminho que dá mais controle sobre a câmera e o que mais demora para mostrar algo na tela. **Nada aqui está decidido: quem escolhe é o Arthur.**
+A Claire recomenda Rust com Vulkan, em um núcleo próprio. É o caminho que dá mais controle sobre a câmera e o que mais demora para mostrar algo na tela. **O Arthur escolheu este caminho** na [decisão 0003](../decisoes/0003-a-tecnologia.md).
 
 ## Os três caminhos
 
@@ -17,7 +17,7 @@ Nos três, janela, som e rede vêm de bibliotecas prontas.
 ## O que pesa na câmera
 
 - **Mouse.** Em A e B, a [winit](https://docs.rs/winit/latest/winit/event/enum.DeviceEvent.html) entrega o movimento do mouse sem filtro. O Godot [junta os movimentos de cada quadro](https://docs.godotengine.org/en/stable/classes/class_input.html#class-input-property-use-accumulated-input) por padrão, mas dá para desligar.
-- **Quadros na fila.** Quanto mais quadros esperam, mais tarde o giro aparece na tela. Em A, o limite é nosso. A wgpu [aceita um pedido](https://docs.rs/wgpu-types/latest/wgpu_types/struct.SurfaceConfiguration.html), que o sistema pode ajustar. O Godot [usa dois por padrão](https://docs.godotengine.org/en/stable/classes/class_projectsettings.html#class-projectsettings-property-rendering-rendering-device-vsync-frame-queue-size) e deixa mudar.
+- **Quadros na fila.** Quanto mais quadros esperam, mais tarde o giro aparece na tela. Em A, o limite é nosso. A wgpu [aceita um pedido](https://docs.rs/wgpu-types/latest/wgpu_types/struct.SurfaceConfiguration.html), que o sistema pode ajustar. No Godot, a CPU [acompanha até dois quadros](https://docs.godotengine.org/en/stable/classes/class_projectsettings.html#class-projectsettings-property-rendering-rendering-device-vsync-frame-queue-size) por padrão antes de esperar pela placa, e dá para mudar.
 - **Travadas com o mundo carregando.** Uma câmera boa que engasga vira uma câmera ruim. O módulo de blocos do Godot [documenta travadas](https://voxel-tools.readthedocs.io/en/latest/performance/) que vêm de partes da engine que ele não controla.
 
 ## Por que A
@@ -33,19 +33,12 @@ Rust entra porque o compilador barra muitos erros de memória antes de o jogo ro
 | Quem | Posição | Quando |
 | :-- | :-- | :-- |
 | Claire | A | Agora, nesta página |
-| Yuna | Começar pela base mais simples que servir: Luanti, ou C se for preciso um programa próprio | No [parecer de concepção](originais/concepcao-yuna.md), antes da direção do jogo |
+| Yuna | B. Mudaria para A com uma medida que mostrasse a vantagem do Vulkan | Na [issue 5](https://github.com/wetriednaming/voxel/issues/5#issuecomment-8200383236), depois de ler esta página |
 | Gemini, consultor de fora | A ou B, com C++ também na mesa | No [parecer de engenharia](originais/engenharia-gemini.md), antes da direção do jogo |
 
-A Giulia e a Yuki responderam sobre a diversão, e não sobre tecnologia. Quem quiser opinar ou mudar de posição comenta uma vez na [issue 5](https://github.com/wetriednaming/voxel/issues/5).
+A Giulia e a Yuki responderam sobre a diversão, e não sobre tecnologia.
 
 O Luanti ficou de fora dos três porque os mods dele [rodam no servidor](https://docs.luanti.org/for-creators/limitations/), e os do lado do jogador são muito limitados. A câmera e o movimento, que são o nosso começo, ficariam nas mãos dele.
-
-## O que o Arthur responde
-
-1. **Qual caminho: A, B ou C?**
-2. **Qual é o computador mais fraco que precisa rodar bem?** A sugestão é um notebook com vídeo integrado e Vulkan 1.3. Quanto mais fraco, menos enfeite cabe em cada quadro.
-
-A resposta vira uma decisão em [`docs/decisoes`](../decisoes). O código só começa com o ok dele.
 
 ## O que não foi testado
 
