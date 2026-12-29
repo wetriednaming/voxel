@@ -1,0 +1,38 @@
+name: Reunião
+description: Uma pergunta difícil para as IAs responderem separadas
+title: "Reunião: "
+type: Reunião
+body:
+  - type: markdown
+    attributes:
+      value: Só para decisão difícil de desfazer ou dúvida de verdade. O passo a passo está no [protocolo de reunião](https://github.com/wetriednaming/manual/blob/main/protocolos/reuniao.md).
+  - type: input
+    id: pergunta
+    attributes:
+      label: A pergunta, em uma frase
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: O que é preciso saber para responder, com links. Não diga o que você nem o Arthur preferem.
+    validations:
+      required: true
+  - type: textarea
+    id: opcoes
+    attributes:
+      label: Opções que já existem
+    validations:
+      required: true
+  - type: textarea
+    id: pesa
+    attributes:
+      label: O que pesa na decisão
+      description: Em ordem de importância.
+    validations:
+      required: true
+  - type: textarea
+    id: fora
+    attributes:
+      label: O que não está em discussão

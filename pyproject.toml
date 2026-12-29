@@ -1,0 +1,6 @@
+[tool.ruff.lint]
+# ERA barra código desligado. S110 e S112 barram erro que some em silêncio.
+extend-select = ["B", "ERA", "I", "S110", "S112", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]

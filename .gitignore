@@ -1,0 +1,22 @@
+# Chaves
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# JavaScript
+node_modules/
+dist/
+
+# Python
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Kotlin e Android
+.gradle/
+.kotlin/
+build/
+local.properties

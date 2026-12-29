@@ -1,0 +1,30 @@
+name: Defeito
+description: Algo que devia funcionar e não funciona
+type: Defeito
+body:
+  - type: textarea
+    id: acontece
+    attributes:
+      label: O que acontece e o que devia acontecer
+      placeholder: Ao salvar sem internet, aparece "Salvo". Devia avisar que não salvou.
+    validations:
+      required: true
+  - type: textarea
+    id: repetir
+    attributes:
+      label: Como repetir
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: input
+    id: onde
+    attributes:
+      label: Versão e aparelho
+      placeholder: v0.2.0, Android 16, Chrome
+  - type: textarea
+    id: provas
+    attributes:
+      label: Captura, vídeo ou mensagem de erro
+      description: Antes de enviar, cubra senha, chave e dado pessoal.

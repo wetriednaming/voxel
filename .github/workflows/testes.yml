@@ -1,0 +1,58 @@
+name: Testes
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # A regra da main procura este nome. Se mudar aqui, mude em ferramentas/regra-da-main.json.
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Instalar o que os testes usam
+        run: |
+          npm ci
+          pip install pytest==9.1.1 ruff==0.17.8
+      # Cada conferência roda mesmo se a anterior falhar, para mostrar tudo de uma vez.
+      - name: AGENTS.md, ESTADO.md e lacunas
+        # O modelo tem lacunas de propósito. O projeto que nasce dele, não.
+        if: ${{ !cancelled() && github.repository != 'wetriednaming/modelo' }}
+        run: python3 ferramentas/conferir.py
+      - name: Links entre os arquivos
+        if: ${{ !cancelled() }}
+        run: python3 ferramentas/conferir_links.py
+      - name: Formato de textos, páginas e JavaScript
+        if: ${{ !cancelled() }}
+        run: npm run formato
+      - name: Erros comuns em JavaScript
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Testes em JavaScript
+        if: ${{ !cancelled() }}
+        run: npm run teste
+      - name: Formato e erros comuns em Python
+        if: ${{ !cancelled() }}
+        run: ruff check . && ruff format --check .
+      - name: Testes em Python
+        if: ${{ !cancelled() && hashFiles('**/test_*.py') != '' }}
+        run: python3 -m pytest
+      - name: Formato do Kotlin
+        if: ${{ !cancelled() && hashFiles('**/*.kt', '**/*.kts') != '' }}
+        env:
+          VERSAO: 1.8.0
+          SOMA: a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/ktlint" "https://github.com/pinterest/ktlint/releases/download/$VERSAO/ktlint"
+          echo "$SOMA  $RUNNER_TEMP/ktlint" | sha256sum --check
+          java -jar "$RUNNER_TEMP/ktlint" "**/*.kt" "**/*.kts"

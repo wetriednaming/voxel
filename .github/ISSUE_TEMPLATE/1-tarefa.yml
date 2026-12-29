@@ -1,0 +1,25 @@
+name: Tarefa
+description: Algo que precisa ser feito
+type: Tarefa
+body:
+  - type: textarea
+    id: resultado
+    attributes:
+      label: O que precisa ficar pronto
+      description: Conte o resultado, não o caminho.
+      placeholder: Dá para filtrar as obras por ano, no computador e no celular.
+    validations:
+      required: true
+  - type: textarea
+    id: pronto
+    attributes:
+      label: Como saber que acabou
+      description: Uma linha para cada coisa que dá para conferir.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: cuidado
+    attributes:
+      label: Para não esquecer
+      description: Links, limites e o que já deu errado. Pode ficar vazio.

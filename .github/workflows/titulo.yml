@@ -1,0 +1,20 @@
+name: Título
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  titulo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Conferir o título do pull request
+        # O título passa por uma variável para ninguém conseguir rodar comando por ele.
+        env:
+          TITULO: ${{ github.event.pull_request.title }}
+        run: python3 ferramentas/conferir_titulo.py "$TITULO"

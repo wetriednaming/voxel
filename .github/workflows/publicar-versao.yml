@@ -1,0 +1,41 @@
+name: Publicar versão
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Número da versão, como 0.2.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSAO: ${{ inputs.versao }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Conferir se é a main
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          echo "::error::A versão só sai da main. Escolha a main no botão e tente de novo."
+          exit 1
+      - uses: actions/checkout@v7
+      - name: Conferir se o número está livre
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSAO"; then
+            echo "::error::A v$VERSAO já existe, e tag não se move. Use o próximo número."
+            exit 1
+          fi
+      - name: Separar o texto do CHANGELOG.md
+        run: |
+          python3 ferramentas/preparar_versao.py "$VERSAO" --repositorio "$GITHUB_REPOSITORY" --saida "$RUNNER_TEMP/versao.md"
+      - name: Criar a tag e a release
+        run: |
+          opcoes=()
+          # Hífen no número quer dizer versão de teste, como 0.2.0-beta.1.
+          if [[ "$VERSAO" == *-* ]]; then opcoes+=(--prerelease); fi
+          gh release create "v$VERSAO" --target "$GITHUB_SHA" --title "v$VERSAO" --notes-file "$RUNNER_TEMP/versao.md" "${opcoes[@]}"

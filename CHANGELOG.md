@@ -1,0 +1,7 @@
+# Histórico
+
+O que mudou em cada versão, para quem usa. O formato segue o [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), e o número, o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+Ao publicar, "Não lançado" vira `## [0.1.0] - 2027-01-07`, com uma frase, uma imagem ou GIF e só as seções que tiverem conteúdo: Novidades, Correções, Como atualizar e Limitações. O botão "Publicar versão" copia esse trecho para a release.
+
+## [Não lançado]

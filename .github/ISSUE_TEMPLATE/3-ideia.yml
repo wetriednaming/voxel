@@ -1,0 +1,22 @@
+name: Ideia
+description: Algo que talvez valha a pena
+type: Ideia
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: A ideia
+      placeholder: Mostrar quanto falta para terminar a série.
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: O que melhora para quem usa
+    validations:
+      required: true
+  - type: textarea
+    id: menor
+    attributes:
+      label: Menor versão que já ajudaria
+      description: Se não souber, deixe vazio.

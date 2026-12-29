@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Como a gente trabalha
+    url: https://github.com/wetriednaming/manual
+    about: Regras, protocolos e padrões que valem para todo projeto.
