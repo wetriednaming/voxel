@@ -22,7 +22,7 @@ Os arquivos ganharam nomes mais claros. O texto dos autores ficou como estava, c
 
 - **Gemini:** saiu a assinatura de uma organização antiga, por decisão do Arthur. Foram uma linha no texto de engenharia e seis trocas no de confiabilidade.
 - **Sensação de jogo:** o original é o arquivo do Word. A versão em Markdown foi convertida dele, com as 44 notas. As páginas que o texto cita são as do Word.
-- **Medições:** as três imagens viraram WebP sem perda e foram para `docs/imagens`. O guia aponta para o lugar novo.
+- **Medições:** as três imagens viraram WebP sem perda e foram para `docs/imagens`. O guia e os links do relatório da Claire apontam para o lugar novo.
 
 Texto original não se corrige. Erro encontrado vira uma linha na [comparação](comparacao.md), com a fonte.
 

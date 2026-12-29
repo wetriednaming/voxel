@@ -2112,7 +2112,7 @@ Projetos, commits e licenças estão na tabela 10.1. Todos os links para linhas 
 
 ## Apêndice A. Minhas medições
 
-Feitas em 29 de dezembro de 2026, só para esta pesquisa. O código e os resultados brutos estão na pasta [`medicoes`](medicoes/), ao lado deste relatório. As tabelas daqui foram geradas direto dos arquivos brutos.
+Feitas em 29 de dezembro de 2026, só para esta pesquisa. O código e os resultados brutos estão na pasta [`medicoes`](../medicoes/), ao lado deste relatório. As tabelas daqui foram geradas direto dos arquivos brutos.
 
 ### A.1 Ambiente
 
@@ -2334,7 +2334,7 @@ Sem indicação, a prioridade das threads é a normal.
 
 ### A.6 Como repetir
 
-As instruções estão em [`medicoes/README.md`](medicoes/README.md). Todo o teste de CPU roda em poucos minutos. O de GPU precisa de Windows e de uma placa com OpenGL 4.6.
+As instruções estão em [`medicoes/README.md`](../medicoes/README.md). Todo o teste de CPU roda em poucos minutos. O de GPU precisa de Windows e de uma placa com OpenGL 4.6.
 
 Seguindo essas instruções numa cópia limpa, repeti dois testes. O caso H do alto, com raio de 256, deu de novo 0,180 ms de GPU, com a mesma contagem de faces. As chamadas deram de 1,8 a 2,8 ns, e a cópia de 64 KiB levou de 1,1 a 2,6 µs. Ou seja, nas medidas mais curtas, conte com variação de até um terço entre execuções.
 
