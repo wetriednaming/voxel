@@ -4,7 +4,7 @@ use std::ops::RangeInclusive;
 
 use winit::keyboard::KeyCode;
 
-use crate::animacao::Intensidade;
+use crate::{animacao::Intensidade, texturas::ESTILOS};
 
 const SENSIBILIDADES: RangeInclusive<i32> = 0..=200;
 const CAMPOS_DE_VISAO: RangeInclusive<i32> = 30..=110;
@@ -22,6 +22,8 @@ pub struct Ajustes {
     balanco: i32,
     pouso: i32,
     corrida: i32,
+    /// O lugar do estilo das texturas em `ESTILOS`.
+    estilo: usize,
 }
 
 impl Default for Ajustes {
@@ -32,6 +34,7 @@ impl Default for Ajustes {
             balanco: 100,
             pouso: 100,
             corrida: 100,
+            estilo: 0,
         }
     }
 }
@@ -47,6 +50,7 @@ impl Ajustes {
             KeyCode::Digit1 => avancar_efeito(&mut self.balanco),
             KeyCode::Digit2 => avancar_efeito(&mut self.pouso),
             KeyCode::Digit3 => avancar_efeito(&mut self.corrida),
+            KeyCode::KeyT => self.estilo = (self.estilo + 1) % ESTILOS.len(),
             _ => return false,
         }
         true
@@ -71,10 +75,19 @@ impl Ajustes {
         }
     }
 
+    pub fn estilo(&self) -> usize {
+        self.estilo
+    }
+
     pub fn descrever(&self) -> String {
         format!(
-            "sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3)",
-            self.sensibilidade, self.campo_de_visao, self.balanco, self.pouso, self.corrida
+            "textura {} (T), sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3)",
+            ESTILOS[self.estilo],
+            self.sensibilidade,
+            self.campo_de_visao,
+            self.balanco,
+            self.pouso,
+            self.corrida
         )
     }
 }
@@ -133,6 +146,15 @@ mod testes {
         repetir(&mut ajustes, KeyCode::ArrowLeft, 300);
         repetir(&mut ajustes, KeyCode::ArrowDown, 300);
         assert_eq!((ajustes.sensibilidade, ajustes.campo_de_visao), (0, 30));
+    }
+
+    #[test]
+    fn a_mesma_tecla_passa_por_todos_os_estilos_e_volta() {
+        let mut ajustes = Ajustes::default();
+        for esperado in [1, 2, 0] {
+            repetir(&mut ajustes, KeyCode::KeyT, 1);
+            assert_eq!(ajustes.estilo(), esperado);
+        }
     }
 
     #[test]

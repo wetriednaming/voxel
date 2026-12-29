@@ -141,3 +141,52 @@ pub fn reservar_memoria(
         unsafe { api.free_memory(alca, None) }
     }))
 }
+
+pub fn criar_tampao(
+    placa: &Rc<Placa>,
+    descricao: &vk::BufferCreateInfo<'_>,
+) -> Resultado<Recurso<vk::Buffer>> {
+    // SAFETY: a placa fica guardada junto com o tampão.
+    let alca = unsafe { placa.api.create_buffer(descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_buffer(alca, None) }
+    }))
+}
+
+pub fn criar_leitor(
+    placa: &Rc<Placa>,
+    descricao: &vk::SamplerCreateInfo<'_>,
+) -> Resultado<Recurso<vk::Sampler>> {
+    // SAFETY: a placa fica guardada junto com o leitor.
+    let alca = unsafe { placa.api.create_sampler(descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_sampler(alca, None) }
+    }))
+}
+
+pub fn criar_formato_do_conjunto(
+    placa: &Rc<Placa>,
+    descricao: &vk::DescriptorSetLayoutCreateInfo<'_>,
+) -> Resultado<Recurso<vk::DescriptorSetLayout>> {
+    // SAFETY: a placa fica guardada junto com o formato.
+    let alca = unsafe { placa.api.create_descriptor_set_layout(descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_descriptor_set_layout(alca, None) }
+    }))
+}
+
+/// Destruir a reserva também devolve os conjuntos que saíram dela.
+pub fn criar_reserva_de_conjuntos(
+    placa: &Rc<Placa>,
+    descricao: &vk::DescriptorPoolCreateInfo<'_>,
+) -> Resultado<Recurso<vk::DescriptorPool>> {
+    // SAFETY: a placa fica guardada junto com a reserva.
+    let alca = unsafe { placa.api.create_descriptor_pool(descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_descriptor_pool(alca, None) }
+    }))
+}

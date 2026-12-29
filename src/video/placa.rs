@@ -17,6 +17,8 @@ pub struct Placa {
     /// Sem isto, a cadeia antiga é destruída logo depois que a placa para. Quase
     /// sempre basta, mas o Vulkan não garante.
     pub avisa_quando_apresentou: bool,
+    /// Quantas amostras a placa tira de uma textura vista de lado, se ela souber.
+    pub amostras_de_lado: Option<f32>,
     pub instancia: Rc<Instancia>,
 }
 
@@ -61,7 +63,11 @@ impl Placa {
         if avisa_quando_apresentou {
             extensoes.push(ext::swapchain_maintenance1::NAME.as_ptr());
         }
+        let amostras_de_lado = medir_amostras_de_lado(instancia, fisica);
+        let comuns =
+            vk::PhysicalDeviceFeatures::default().sampler_anisotropy(amostras_de_lado.is_some());
         let mut pedido = vk::DeviceCreateInfo::default()
+            .enabled_features(&comuns)
             .queue_create_infos(&filas)
             .enabled_extension_names(&extensoes)
             .push_next(&mut recursos);
@@ -78,6 +84,7 @@ impl Placa {
             fila,
             api,
             avisa_quando_apresentou,
+            amostras_de_lado,
             instancia: Rc::clone(instancia),
         })
     }
@@ -160,6 +167,19 @@ fn tem_o_necessario(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Result
     Ok(mostra_na_janela
         && novos.dynamic_rendering == vk::TRUE
         && novos.synchronization2 == vk::TRUE)
+}
+
+/// Acima de 16 amostras, a diferença não aparece.
+fn medir_amostras_de_lado(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Option<f32> {
+    // SAFETY: a placa veio da lista desta mesma instância.
+    let (recursos, dados) = unsafe {
+        (
+            instancia.api.get_physical_device_features(fisica),
+            instancia.api.get_physical_device_properties(fisica),
+        )
+    };
+    let limite = dados.limits.max_sampler_anisotropy;
+    (recursos.sampler_anisotropy == vk::TRUE).then_some(limite.min(16.0))
 }
 
 fn pode_avisar(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Resultado<bool> {

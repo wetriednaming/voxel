@@ -9,13 +9,7 @@ use winit::{
     window::{Window, WindowId},
 };
 
-use crate::{
-    Resultado,
-    ajustes::Ajustes,
-    mouse::Mouse,
-    partida::Partida,
-    video::{Cena, Video},
-};
+use crate::{Resultado, ajustes::Ajustes, malha, mouse::Mouse, partida::Partida, video::Video};
 
 /// Abre a janela e só devolve quando ela fecha.
 pub fn abrir() -> Resultado<()> {
@@ -49,7 +43,10 @@ impl Jogo {
             .with_title("Voxel")
             .with_inner_size(LogicalSize::new(1280, 720));
         let janela = Arc::new(ciclo.create_window(atributos)?);
-        self.video = Some(Video::criar(Arc::clone(&janela))?);
+        self.video = Some(Video::criar(
+            Arc::clone(&janela),
+            &malha::montar(&self.partida.mundo),
+        )?);
         self.janela = Some(janela);
         Ok(())
     }
@@ -62,11 +59,9 @@ impl Jogo {
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
-        let cena = Cena {
-            olhos: olhar.olhos,
-            caixas: &self.partida.mundo.caixas,
-        };
-        video.desenhar(&cena, |proporcao| olhar.calcular_visao(proporcao))
+        video.desenhar(olhar.olhos, self.ajustes.estilo(), |proporcao| {
+            olhar.calcular_visao(proporcao)
+        })
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {

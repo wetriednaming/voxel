@@ -5,11 +5,13 @@ mod colisao;
 mod comandos;
 mod corpo;
 mod janela;
+mod malha;
 mod mouse;
 mod mundo;
 mod partida;
-mod pista;
 mod relogio;
+mod terreno;
+mod texturas;
 mod video;
 
 use std::{error::Error, process::ExitCode};

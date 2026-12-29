@@ -2,12 +2,16 @@
 
 mod blocos;
 mod cadeia;
+mod envio;
 mod instancia;
+mod memoria;
 mod placa;
 mod profundidade;
 mod quadro;
 mod recursos;
 mod superficie;
+mod terreno;
+mod texturas;
 mod validacao;
 
 use std::{mem, rc::Rc, sync::Arc};
@@ -16,13 +20,15 @@ use ash::vk;
 use glam::{DVec3, Mat4};
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
-use crate::{Resultado, mundo::Caixa};
+use crate::{Resultado, malha::Retangulo};
 use blocos::Blocos;
 use cadeia::Cadeia;
 use instancia::Instancia;
 use placa::{Placa, pode_destruir};
 use quadro::Quadro;
 use superficie::Superficie;
+use terreno::Terreno;
+use texturas::Texturas;
 
 pub use validacao::contar_erros_de_validacao;
 
@@ -31,9 +37,12 @@ pub use validacao::contar_erros_de_validacao;
 const QUADROS_NA_FILA: usize = 2;
 
 /// O que aparece em um quadro.
-pub struct Cena<'a> {
-    pub olhos: DVec3,
-    pub caixas: &'a [Caixa],
+struct Cena<'a> {
+    olhos: DVec3,
+    /// O lugar do estilo em `ESTILOS`.
+    estilo: usize,
+    terreno: &'a Terreno,
+    texturas: &'a Texturas,
 }
 
 pub struct Video {
@@ -41,6 +50,8 @@ pub struct Video {
     atual: usize,
     cadeia: Option<Cadeia>,
     blocos: Option<Blocos>,
+    terreno: Option<Terreno>,
+    texturas: Option<Texturas>,
     precisa_refazer: bool,
     placa: Rc<Placa>,
     superficie: Rc<Superficie>,
@@ -48,7 +59,8 @@ pub struct Video {
 }
 
 impl Video {
-    pub fn criar(janela: Arc<Window>) -> Resultado<Self> {
+    /// As faces são as do mundo inteiro, e ficam guardadas na placa.
+    pub fn criar(janela: Arc<Window>, faces: &[Retangulo]) -> Resultado<Self> {
         let instancia = Rc::new(Instancia::criar(janela.display_handle()?.as_raw())?);
         let superficie = Rc::new(Superficie::criar(&instancia, Arc::clone(&janela))?);
         let placa = Rc::new(Placa::escolher(&instancia, &superficie)?);
@@ -60,6 +72,8 @@ impl Video {
             atual: 0,
             cadeia: None,
             blocos: None,
+            terreno: Some(Terreno::criar(&placa, faces)?),
+            texturas: Some(Texturas::criar(&placa)?),
             precisa_refazer: true,
             placa,
             superficie,
@@ -84,7 +98,8 @@ impl Video {
     /// `calcular_visao` recebe a largura da imagem dividida pela altura.
     pub fn desenhar(
         &mut self,
-        cena: &Cena<'_>,
+        olhos: DVec3,
+        estilo: usize,
         calcular_visao: impl FnOnce(f32) -> Mat4,
     ) -> Resultado<()> {
         if self.precisa_refazer {
@@ -96,6 +111,15 @@ impl Video {
         let (Some(cadeia), Some(blocos)) = (&self.cadeia, &self.blocos) else {
             return Ok(());
         };
+        let (Some(terreno), Some(texturas)) = (&self.terreno, &self.texturas) else {
+            return Ok(());
+        };
+        let cena = Cena {
+            olhos,
+            estilo,
+            terreno,
+            texturas,
+        };
         let quadro = &self.quadros[self.atual];
         quadro.esperar()?;
         let Some(imagem) = cadeia.pedir_imagem(quadro.imagem_pronta.alca)? else {
@@ -106,7 +130,7 @@ impl Video {
         let visao = calcular_visao(tamanho.width as f32 / tamanho.height as f32);
         quadro.enviar(cadeia, imagem, |comandos| {
             // SAFETY: `enviar` chama isto no meio do desenho.
-            unsafe { blocos.desenhar(comandos, tamanho, visao, cena) };
+            unsafe { blocos.desenhar(comandos, tamanho, visao, &cena) };
         })?;
         self.precisa_refazer = !cadeia.mostrar(imagem)?;
         self.atual = (self.atual + 1) % self.quadros.len();
@@ -126,8 +150,10 @@ impl Video {
         // depois que a nova tomar o lugar dela, ou a janela não aceita outra.
         if let Some(nova) = nova {
             // O formato pode mudar quando a janela vai para outra tela.
-            if self.blocos.as_ref().map(|blocos| blocos.formato) != Some(nova.formato) {
-                self.blocos = Some(Blocos::criar(&self.placa, nova.formato)?);
+            if self.blocos.as_ref().map(|blocos| blocos.formato) != Some(nova.formato)
+                && let Some(texturas) = &self.texturas
+            {
+                self.blocos = Some(Blocos::criar(&self.placa, nova.formato, texturas)?);
             }
             self.cadeia = Some(nova);
         }
@@ -143,6 +169,8 @@ impl Drop for Video {
             mem::forget(mem::take(&mut self.quadros));
             mem::forget(self.cadeia.take());
             mem::forget(self.blocos.take());
+            mem::forget(self.terreno.take());
+            mem::forget(self.texturas.take());
         }
     }
 }
