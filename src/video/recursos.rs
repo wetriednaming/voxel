@@ -117,3 +117,27 @@ pub fn criar_receita(
         unsafe { api.destroy_pipeline(alca, None) }
     }))
 }
+
+pub fn criar_imagem(
+    placa: &Rc<Placa>,
+    descricao: &vk::ImageCreateInfo<'_>,
+) -> Resultado<Recurso<vk::Image>> {
+    // SAFETY: a placa fica guardada junto com a imagem.
+    let alca = unsafe { placa.api.create_image(descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_image(alca, None) }
+    }))
+}
+
+pub fn reservar_memoria(
+    placa: &Rc<Placa>,
+    descricao: &vk::MemoryAllocateInfo<'_>,
+) -> Resultado<Recurso<vk::DeviceMemory>> {
+    // SAFETY: a placa fica guardada junto com a memória.
+    let alca = unsafe { placa.api.allocate_memory(descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.free_memory(alca, None) }
+    }))
+}

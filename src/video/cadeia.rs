@@ -4,6 +4,7 @@ use ash::{khr, vk};
 
 use super::{
     placa::{Placa, pode_destruir},
+    profundidade::Profundidade,
     recursos::{self, Recurso},
     superficie::Superficie,
 };
@@ -29,6 +30,7 @@ pub struct Imagem {
 /// As imagens que se revezam na janela. É refeita sempre que o tamanho muda.
 pub struct Cadeia {
     pub imagens: Vec<Imagem>,
+    pub profundidade: Profundidade,
     pub tamanho: vk::Extent2D,
     pub formato: vk::Format,
     alca: vk::SwapchainKHR,
@@ -74,11 +76,13 @@ impl Cadeia {
             .present_mode(escolher_modo(&modos))
             .clipped(true)
             .old_swapchain(antiga.map_or(vk::SwapchainKHR::null(), |antiga| antiga.alca));
+        let profundidade = Profundidade::criar(placa, tamanho)?;
         let api = khr::swapchain::Device::new(&placa.instancia.api, &placa.api);
         // SAFETY: os valores saíram dos limites que a própria superfície informou.
         let alca = unsafe { api.create_swapchain(&descricao, None)? };
         let mut cadeia = Self {
             imagens: Vec::new(),
+            profundidade,
             tamanho,
             formato: formato.format,
             alca,
@@ -97,7 +101,7 @@ impl Cadeia {
                 .image(alca)
                 .view_type(vk::ImageViewType::TYPE_2D)
                 .format(self.formato)
-                .subresource_range(imagem_inteira());
+                .subresource_range(imagem_inteira(vk::ImageAspectFlags::COLOR));
             self.imagens.push(Imagem {
                 alca,
                 vista: recursos::criar_vista(&self.placa, &descricao)?,
@@ -201,9 +205,9 @@ impl Drop for Cadeia {
     }
 }
 
-pub fn imagem_inteira() -> vk::ImageSubresourceRange {
+pub fn imagem_inteira(parte: vk::ImageAspectFlags) -> vk::ImageSubresourceRange {
     vk::ImageSubresourceRange::default()
-        .aspect_mask(vk::ImageAspectFlags::COLOR)
+        .aspect_mask(parte)
         .level_count(1)
         .layer_count(1)
 }
