@@ -4,14 +4,14 @@ Prazo: v0.2.0, a etapa Andar, sem data.
 
 ## Onde paramos
 
-O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tipo Minecraft, que acerta câmera, movimento, mão e animação antes de crescer. O [plano](docs/plano.md) diz em que ordem o jogo cresce. O Arthur deu o ok para o código em 29/12/2026, e nada foi escrito ainda. O alvo é o computador dele. A tecnologia é [Rust com Vulkan, em núcleo próprio](docs/decisoes/0003-a-tecnologia.md). O nome continua em aberto.
+O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tipo Minecraft, que acerta câmera, movimento, mão e animação antes de crescer. O [plano](docs/plano.md) diz em que ordem o jogo cresce. O Arthur deu o ok para o código em 29/12/2026, e a primeira parte é a janela. O alvo é o computador dele. A tecnologia é [Rust com Vulkan, em núcleo próprio](docs/decisoes/0003-a-tecnologia.md). O nome continua em aberto.
 
 A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3) dos seis pareceres. As [três dúvidas de profundidade](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) ficaram para depois. A Giulia e a Yuki disseram o que os clones erram além da câmera, e isso entrou no plano.
 
 ## O que vem agora
 
 1. A Claire [abre uma janela com Vulkan](https://github.com/wetriednaming/voxel/issues/21) e [gira a câmera com o mouse](https://github.com/wetriednaming/voxel/issues/22).
-2. Depois vêm [o corpo](https://github.com/wetriednaming/voxel/issues/23), [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
+2. Depois vêm [o corpo](https://github.com/wetriednaming/voxel/issues/23), [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), [a câmera que mostra os passos](https://github.com/wetriednaming/voxel/issues/31), [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 
 ## Cuidado com
 
@@ -23,14 +23,15 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-Instalar o Rust e o Vulkan SDK no computador dele.
+Nada por enquanto além do ok para cada novidade entrar.
 
 ## Onde está cada coisa
 
 - As etapas até o jogo completo: [plano](docs/plano.md).
 - O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md) e [decisão 0003](docs/decisoes/0003-a-tecnologia.md).
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
+- O básico das animações e o que fica para depois: [animações](docs/animacoes.md).
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 18:34.
+Atualizado por Claire em 29/12/2026 às 19:24.

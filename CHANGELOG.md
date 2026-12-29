@@ -5,3 +5,7 @@ O que mudou em cada versão, para quem usa. O formato segue o [Keep a Changelog]
 Ao publicar, "Não lançado" vira `## [0.1.0] - 2027-01-07`, com uma frase, uma imagem ou GIF e só as seções que tiverem conteúdo: Novidades, Correções, Como atualizar e Limitações. O botão "Publicar versão" copia esse trecho para a release.
 
 ## [Não lançado]
+
+### Novidades
+
+- O jogo abre uma janela desenhada com Vulkan.

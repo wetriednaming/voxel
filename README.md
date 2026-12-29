@@ -18,12 +18,12 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 | O que já foi decidido? | [O que é este projeto](docs/decisoes/0001-o-que-e-este-projeto.md), [a direção do jogo](docs/decisoes/0002-a-direcao-do-jogo.md) e [a tecnologia](docs/decisoes/0003-a-tecnologia.md) |
 | O que cada parecer defende? | [Comparação dos pareceres](docs/pesquisa/comparacao.md) |
 | Quando começa o jogo, e por onde? | [O plano](docs/plano.md) |
-| O que falta decidir? | [Quatro perguntas](docs/pesquisa/decidir.md) |
+| O que falta decidir? | [As perguntas em aberto](docs/pesquisa/decidir.md) |
 | Onde estão os textos completos? | [Pesquisa](docs/pesquisa/README.md), com os originais e os autores |
 
 ## Situação
 
-O projeto está em pesquisa. Não há jogo para baixar, nem código dele, nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
+O código começou em 29/12/2026, pela etapa de andar. Por enquanto, ele só abre uma janela. Não há jogo para baixar nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
 
 ## Licença
 

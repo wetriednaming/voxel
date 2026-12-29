@@ -47,6 +47,16 @@ jobs:
       - name: Testes em Python
         if: ${{ !cancelled() && hashFiles('**/test_*.py') != '' }}
         run: python3 -m pytest
+      # A versão do Rust vem do rust-toolchain.toml.
+      - name: Formato do Rust
+        if: ${{ !cancelled() }}
+        run: cargo fmt --check
+      - name: Erros comuns em Rust
+        if: ${{ !cancelled() }}
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Testes em Rust
+        if: ${{ !cancelled() }}
+        run: cargo test --locked
       - name: Formato do Kotlin
         if: ${{ !cancelled() && hashFiles('**/*.kt', '**/*.kts') != '' }}
         env:
