@@ -48,7 +48,6 @@ pub struct Corpo {
     esta_no_chao: bool,
     esta_correndo: bool,
     bateu_de_lado: bool,
-    ia_para_a_frente: bool,
     espera_do_pulo: u32,
     espera_do_toque: u32,
     /// Quanto andou de lado no último passo, em blocos.
@@ -66,7 +65,6 @@ impl Corpo {
             esta_no_chao: false,
             esta_correndo: false,
             bateu_de_lado: false,
-            ia_para_a_frente: false,
             espera_do_pulo: 0,
             espera_do_toque: 0,
             passo: 0.0,
@@ -99,10 +97,11 @@ impl Corpo {
         self.pular_se_pediu(pedido, direcao);
         self.velocidade += empurrao;
 
-        let mut caminho = self.velocidade;
-        if pedido.agachar && self.esta_no_chao && caminho.y <= 0.0 {
-            caminho = segurar_na_borda(mundo, self.pes, caminho);
-        }
+        let caminho = if pedido.agachar {
+            segurar_na_borda(mundo, self.pes, self.velocidade)
+        } else {
+            self.velocidade
+        };
         let andado = mover(mundo, self.pes, caminho);
         self.pes += andado;
         self.sentir_a_batida(caminho, andado);
@@ -130,11 +129,11 @@ impl Corpo {
         let vai_para_a_frente = pedido.frente > 0.0;
         let mut tocou_duas_vezes = false;
         self.espera_do_toque = self.espera_do_toque.saturating_sub(1);
-        if vai_para_a_frente && !self.ia_para_a_frente && self.esta_no_chao {
-            tocou_duas_vezes = self.espera_do_toque > 0;
+        if vai_para_a_frente && pedido.toques_na_frente > 0 && self.esta_no_chao {
+            // Os dois toques podem cair no mesmo passo.
+            tocou_duas_vezes = self.espera_do_toque > 0 || pedido.toques_na_frente > 1;
             self.espera_do_toque = TEMPO_DO_TOQUE_DUPLO;
         }
-        self.ia_para_a_frente = vai_para_a_frente;
         self.esta_correndo = (self.esta_correndo || pedido.correr || tocou_duas_vezes)
             && vai_para_a_frente
             && !pedido.agachar
@@ -191,9 +190,10 @@ impl Corpo {
             }
         }
         self.bateu_de_lado = bateu.x || bateu.z;
-        // A borda segurada pelo agachar também conta: a velocidade não fica guardada
-        // para empurrar o corpo depois.
-        self.velocidade = andado;
+        // O lado que a borda segurou perde a velocidade inteira. O pouco que ainda andou
+        // bastaria para o corpo cair depois de levantar.
+        let segurou = self.velocidade.cmpne(caminho);
+        self.velocidade = DVec3::select(segurou, DVec3::ZERO, andado);
     }
 }
 

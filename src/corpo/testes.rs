@@ -13,9 +13,14 @@ const PASSOS_POR_SEGUNDO: f64 = 20.0;
 const FRENTE: Pedido = Pedido {
     lado: 0.0,
     frente: 1.0,
+    toques_na_frente: 0,
     pular: false,
     correr: false,
     agachar: false,
+};
+const TOCAR: Pedido = Pedido {
+    toques_na_frente: 1,
+    ..FRENTE
 };
 const CORRER: Pedido = Pedido {
     correr: true,
@@ -157,9 +162,9 @@ fn dois_toques_para_a_frente_comecam_a_correr() {
     let mundo = montar(&[]);
     for (espera, corre) in [(5, true), (8, false)] {
         let mut corpo = nascer(&mundo, 0.0, 0.0, 0.0);
-        corpo.andar(FRENTE, NORTE, &mundo);
+        corpo.andar(TOCAR, NORTE, &mundo);
         repetir(&mut corpo, NADA, NORTE, &mundo, espera);
-        corpo.andar(FRENTE, NORTE, &mundo);
+        corpo.andar(TOCAR, NORTE, &mundo);
         assert_eq!(corpo.esta_correndo, corre, "com {espera} passos de espera");
     }
 }
@@ -213,6 +218,73 @@ fn agachado_ele_nao_cai_da_borda() {
     }
 }
 
+/// Onde o corpo ainda se apoia na borda norte da primeira plataforma da pista.
+const ULTIMO_APOIO: f64 = -14.3;
+
+#[test]
+fn agachar_na_borda_nao_guarda_velocidade_para_a_queda() {
+    let mundo = pista::montar();
+    // No passo 22, a borda encurta o caminho pela primeira vez. Antes dele, quem levanta
+    // ainda escorrega com o próprio embalo.
+    for passos in 22..60 {
+        let mut corpo = nascer(&mundo, 0.0, 3.0, -13.0);
+        repetir(&mut corpo, AGACHAR, NORTE, &mundo, passos);
+        assegurar_perto(corpo.pes.z, ULTIMO_APOIO, 1e-5);
+        repetir(&mut corpo, NADA, NORTE, &mundo, 20);
+        assert_eq!(corpo.pes.y, 3.0, "caiu depois de {passos} passos");
+    }
+}
+
+#[test]
+fn a_borda_so_segura_o_lado_que_cairia() {
+    let mundo = pista::montar();
+    let mut corpo = nascer(&mundo, -1.0, 3.0, -14.2);
+    // Para o nordeste, a borda do norte segura, e a plataforma continua para o leste.
+    repetir(&mut corpo, AGACHAR, FRAC_PI_4, &mundo, 20);
+    assert!(corpo.pes.z >= ULTIMO_APOIO);
+    let antes = corpo.pes.x;
+    corpo.andar(AGACHAR, FRAC_PI_4, &mundo);
+    // A 1,3 bloco por segundo na diagonal, sobram 0,046 bloco por passo para o leste.
+    assegurar_perto(corpo.pes.x - antes, 0.046, 0.001);
+}
+
+#[test]
+fn pousar_agachado_na_borda_nao_deixa_cair() {
+    let mundo = pista::montar();
+    for centesimo in 0..60 {
+        let inicio = -13.0 - f64::from(centesimo) / 100.0;
+        let mut corpo = nascer(&mundo, 0.0, 3.0, inicio);
+        let pular = Pedido {
+            pular: true,
+            ..FRENTE
+        };
+        corpo.andar(pular, NORTE, &mundo);
+        while !corpo.esta_no_chao {
+            corpo.andar(AGACHAR, NORTE, &mundo);
+        }
+        if corpo.pes.y < 3.0 {
+            // Passou da borda ainda no ar, e o pulo é livre.
+            continue;
+        }
+        repetir(&mut corpo, AGACHAR, NORTE, &mundo, 20);
+        assert_eq!(corpo.pes.y, 3.0, "caiu saindo de {inicio}");
+        assert!(corpo.pes.z >= ULTIMO_APOIO);
+    }
+}
+
+#[test]
+fn agachar_no_ar_nao_encurta_o_pulo() {
+    let mundo = pista::montar();
+    let mut corpo = nascer(&mundo, 0.0, 3.0, -14.2);
+    let pular = Pedido {
+        pular: true,
+        ..FRENTE
+    };
+    corpo.andar(pular, NORTE, &mundo);
+    repetir(&mut corpo, AGACHAR, NORTE, &mundo, 30);
+    assert!(corpo.pes.y == 0.0 && corpo.pes.z < ULTIMO_APOIO);
+}
+
 #[test]
 fn sem_agachar_ele_cai_da_borda() {
     let mundo = montar(&[([-1, 0, -1], [1, 3, 1])]);
@@ -247,6 +319,7 @@ fn o_corpo_nunca_entra_em_um_bloco() {
             let pedido = Pedido {
                 lado: sortear(3) as f64 - 1.0,
                 frente: sortear(3) as f64 - 1.0,
+                toques_na_frente: 0,
                 pular: sortear(2) == 0,
                 correr: sortear(2) == 0,
                 agachar: sortear(4) == 0,
