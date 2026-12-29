@@ -35,7 +35,7 @@ Quem levantou foi a Claire, em 29/12/2026. Os números são da versão 1.8 do Ja
 A Claire refez as contas com as fórmulas da 1.8. Elas devolveram as mesmas velocidades e a mesma altura de pulo das páginas.
 
 - **Arrancada:** no primeiro passo, o corpo já está a 45% da velocidade. Chega a 90% em 0,2 s.
-- **Parada:** ao soltar a tecla, quem anda ainda desliza 0,25 bloco. Quem corre desliza 0,33.
+- **Parada:** ao soltar a tecla, quem anda ainda desliza 0,25 bloco. Quem corre desliza 0,33. É o mesmo que um freio constante de uns 117 milissegundos, entre os 80 e os 160 que [Sensação E1](originais/sensacao-de-jogo.md) propõe comparar.
 - **No ar:** o embalo dura bem mais, e corrigir o rumo é mais lento.
 
 É rápido para obedecer e tem um resto de peso ao parar. Parar na hora parece robô, e deslizar muito parece gelo.
