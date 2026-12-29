@@ -109,6 +109,41 @@ mod testes {
         assert!(freada.z < -0.1 && freada.x.abs() < 1e-9);
     }
 
+    /// Toca o W duas vezes e devolve a velocidade antes da escada, em blocos por segundo.
+    fn tocar_duas_vezes(espera: u64, solta: u64) -> f64 {
+        let mut partida = Partida::comecar();
+        let avancar = |partida: &mut Partida, tempo: u64| {
+            for _ in 0..tempo {
+                partida.avancar(Duration::from_millis(1));
+            }
+        };
+        avancar(&mut partida, espera);
+        partida.mudar_tecla(KeyCode::KeyW, true);
+        avancar(&mut partida, 60);
+        partida.mudar_tecla(KeyCode::KeyW, false);
+        avancar(&mut partida, solta);
+        partida.mudar_tecla(KeyCode::KeyW, true);
+        avancar(&mut partida, 700);
+        let antes = partida.achar_olhos().z;
+        avancar(&mut partida, 200);
+        (antes - partida.achar_olhos().z) / 0.2
+    }
+
+    #[test]
+    fn dois_toques_correm_em_qualquer_momento_do_passo() {
+        for espera in 100..150 {
+            for solta in [1, 10, 30, 80] {
+                let velocidade = tocar_duas_vezes(espera, solta);
+                assert!(
+                    (velocidade - 5.612).abs() < 0.01,
+                    "com {espera} ms parado e {solta} ms solta, andou a {velocidade}"
+                );
+            }
+        }
+        // Devagar demais, são dois começos de caminhada.
+        assert!((tocar_duas_vezes(100, 600) - 4.317).abs() < 0.01);
+    }
+
     #[test]
     fn soltar_as_teclas_para_o_corpo() {
         let mut partida = Partida::comecar();

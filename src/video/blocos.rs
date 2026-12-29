@@ -32,6 +32,9 @@ struct Dados {
     tamanho: [f32; 4],
 }
 
+// O Vulkan só garante 128 bytes por desenho. Um campo a mais falharia em algumas placas.
+const _: () = assert!(size_of::<Dados>() <= 128);
+
 /// Desenha o chão e as caixas da pista, até o terreno existir.
 pub struct Blocos {
     pub formato: vk::Format,

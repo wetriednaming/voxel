@@ -62,9 +62,15 @@ pub fn mover(mundo: &Mundo, pes: DVec3, caminho: DVec3) -> DVec3 {
     andado
 }
 
-/// Encurta o caminho para os pés não saírem de cima do chão.
+/// Encurta o caminho para os pés não saírem de cima do chão. Vale também no passo em
+/// que o corpo pousa. Sem chão embaixo, o caminho não muda.
 pub fn segurar_na_borda(mundo: &Mundo, pes: DVec3, caminho: DVec3) -> DVec3 {
     let mut seguro = DVec3::new(0.0, caminho.y, 0.0);
+    let descida = mover(mundo, pes, seguro);
+    if caminho.y >= 0.0 || descida.y == caminho.y {
+        return caminho;
+    }
+    let pes = pes + descida;
     for eixo in [X, Z] {
         let mut lado = DVec3::ZERO;
         lado[eixo] = caminho[eixo];
