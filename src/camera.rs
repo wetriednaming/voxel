@@ -1,9 +1,6 @@
 use std::f64::consts::FRAC_PI_2;
 
-use glam::{Mat4, Vec3, Vec4};
-
-/// A altura dos olhos de quem está em pé, em blocos.
-const ALTURA_DOS_OLHOS: f32 = 1.62;
+use glam::{Mat4, Vec4};
 
 /// Nada mais perto que isto aparece, em blocos.
 const PERTO: f32 = 0.05;
@@ -31,12 +28,17 @@ impl Camera {
         self.inclinacao = (self.inclinacao - y * ganho).clamp(-FRAC_PI_2, FRAC_PI_2);
     }
 
-    /// Leva um ponto do mundo, em blocos, para o lugar dele na tela.
+    /// Em radianos, para a direita a partir do norte.
+    pub fn direcao(&self) -> f64 {
+        self.direcao
+    }
+
+    /// Leva um ponto para o lugar dele na tela. O ponto é medido em blocos, a partir
+    /// dos olhos: longe do zero, um `f32` não guardaria o lugar exato no mundo.
     pub fn calcular_visao(&self, campo_de_visao: f32, proporcao: f32) -> Mat4 {
         projetar(campo_de_visao, proporcao)
             * Mat4::from_rotation_x(-self.inclinacao as f32)
             * Mat4::from_rotation_y(self.direcao as f32)
-            * Mat4::from_translation(Vec3::new(0.0, -ALTURA_DOS_OLHOS, 0.0))
     }
 }
 
@@ -55,6 +57,8 @@ fn projetar(campo_de_visao: f32, proporcao: f32) -> Mat4 {
 
 #[cfg(test)]
 mod testes {
+    use glam::Vec3;
+
     use super::*;
 
     const GANHO: f64 = 0.15;
@@ -73,7 +77,7 @@ mod testes {
             .collect()
     }
 
-    /// Onde um ponto do mundo cai na tela, de -1 a 1. `None` quando está atrás.
+    /// Onde um ponto cai na tela, de -1 a 1. `None` quando está atrás.
     fn achar_na_tela(camera: &Camera, ponto: Vec3) -> Option<(f32, f32)> {
         let visao = camera.calcular_visao(70_f32.to_radians(), 16.0 / 9.0);
         let lugar = visao * ponto.extend(1.0);
@@ -121,17 +125,17 @@ mod testes {
 
     #[test]
     fn o_ponto_a_frente_dos_olhos_fica_no_meio_da_tela() {
-        let (x, y) = achar_na_tela(&Camera::default(), Vec3::new(0.0, 1.62, -5.0)).unwrap();
+        let (x, y) = achar_na_tela(&Camera::default(), Vec3::new(0.0, 0.0, -5.0)).unwrap();
         assert!(x.abs() < 1e-6 && y.abs() < 1e-6);
         assert_eq!(
-            achar_na_tela(&Camera::default(), Vec3::new(0.0, 1.62, 5.0)),
+            achar_na_tela(&Camera::default(), Vec3::new(0.0, 0.0, 5.0)),
             None
         );
     }
 
     #[test]
     fn o_mundo_vai_para_o_lado_contrario_do_mouse() {
-        let ponto = Vec3::new(0.0, 1.62, -5.0);
+        let ponto = Vec3::new(0.0, 0.0, -5.0);
         let mut para_a_direita = Camera::default();
         para_a_direita.girar((100.0, 0.0), GANHO);
         assert!(achar_na_tela(&para_a_direita, ponto).unwrap().0 < 0.0);
@@ -144,14 +148,14 @@ mod testes {
     fn um_quarto_de_volta_para_a_direita_olha_para_o_leste() {
         let mut camera = Camera::default();
         camera.girar((600.0, 0.0), GANHO);
-        let (x, _) = achar_na_tela(&camera, Vec3::new(5.0, 1.62, 0.0)).unwrap();
+        let (x, _) = achar_na_tela(&camera, Vec3::new(5.0, 0.0, 0.0)).unwrap();
         assert!(x.abs() < 1e-5);
     }
 
     #[test]
     fn o_campo_de_visao_vai_ate_a_borda_da_tela() {
         // A 35° do centro, o ponto fica na borda de cima de um campo de 70°.
-        let altura = 1.62 + 5.0 * 35_f32.to_radians().tan();
+        let altura = 5.0 * 35_f32.to_radians().tan();
         let (_, y) = achar_na_tela(&Camera::default(), Vec3::new(0.0, altura, -5.0)).unwrap();
         assert!((y + 1.0).abs() < 1e-5);
     }

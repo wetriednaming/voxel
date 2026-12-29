@@ -9,7 +9,7 @@ use naga::{
     valid::{Capabilities, ValidationFlags, Validator},
 };
 
-const SHADERS: [&str; 1] = ["chao"];
+const SHADERS: [&str; 1] = ["blocos"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");

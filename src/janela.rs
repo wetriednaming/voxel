@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 use winit::{
     application::ApplicationHandler,
@@ -9,23 +9,37 @@ use winit::{
     window::{Window, WindowId},
 };
 
-use crate::{Resultado, ajustes::Ajustes, camera::Camera, mouse::Mouse, video::Video};
+use crate::{
+    Resultado,
+    ajustes::Ajustes,
+    mouse::Mouse,
+    partida::Partida,
+    video::{Cena, Video},
+};
 
 /// Abre a janela e só devolve quando ela fecha.
 pub fn abrir() -> Resultado<()> {
     let ciclo = EventLoop::new()?;
-    let mut jogo = Jogo::default();
+    let mut jogo = Jogo {
+        video: None,
+        janela: None,
+        mouse: Mouse::default(),
+        ajustes: Ajustes::default(),
+        partida: Partida::comecar(),
+        ultimo_quadro: Instant::now(),
+        falha: None,
+    };
     ciclo.run_app(&mut jogo)?;
     jogo.falha.map_or(Ok(()), Err)
 }
 
-#[derive(Default)]
 struct Jogo {
     video: Option<Video>,
     janela: Option<Arc<Window>>,
     mouse: Mouse,
-    camera: Camera,
     ajustes: Ajustes,
+    partida: Partida,
+    ultimo_quadro: Instant,
     falha: Option<Box<dyn std::error::Error>>,
 }
 
@@ -44,8 +58,17 @@ impl Jogo {
         let Some(video) = &mut self.video else {
             return Ok(());
         };
+        let agora = Instant::now();
+        self.partida.avancar(agora - self.ultimo_quadro);
+        self.ultimo_quadro = agora;
         let campo = self.ajustes.campo_em_radianos();
-        video.desenhar(|proporcao| self.camera.calcular_visao(campo, proporcao))
+        let cena = Cena {
+            olhos: self.partida.achar_olhos(),
+            caixas: &self.partida.mundo.caixas,
+        };
+        video.desenhar(&cena, |proporcao| {
+            self.partida.calcular_visao(campo, proporcao)
+        })
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
@@ -129,12 +152,20 @@ impl ApplicationHandler for Jogo {
                 event:
                     KeyEvent {
                         physical_key: PhysicalKey::Code(tecla),
-                        state: ElementState::Pressed,
+                        state,
                         ..
                     },
                 ..
-            } => self.apertar(tecla, janela),
+            } => {
+                self.partida.mudar_tecla(tecla, state.is_pressed());
+                if state.is_pressed() {
+                    self.apertar(tecla, janela);
+                }
+            }
             _ => {}
+        }
+        if !self.mouse.esta_preso() {
+            self.partida.soltar_teclas();
         }
     }
 
@@ -143,7 +174,7 @@ impl ApplicationHandler for Jogo {
         if let DeviceEvent::MouseMotion { delta } = evento
             && self.mouse.esta_preso()
         {
-            self.camera.girar(delta, self.ajustes.calcular_ganho());
+            self.partida.girar(delta, self.ajustes.calcular_ganho());
         }
     }
 

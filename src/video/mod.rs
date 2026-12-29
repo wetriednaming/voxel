@@ -1,9 +1,10 @@
 //! Tudo o que fala com a placa de vídeo. O resto do jogo só conhece o `Video`.
 
+mod blocos;
 mod cadeia;
-mod chao;
 mod instancia;
 mod placa;
+mod profundidade;
 mod quadro;
 mod recursos;
 mod superficie;
@@ -12,12 +13,12 @@ mod validacao;
 use std::{mem, rc::Rc, sync::Arc};
 
 use ash::vk;
-use glam::Mat4;
+use glam::{DVec3, Mat4};
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
-use crate::Resultado;
+use crate::{Resultado, mundo::Caixa};
+use blocos::Blocos;
 use cadeia::Cadeia;
-use chao::Chao;
 use instancia::Instancia;
 use placa::{Placa, pode_destruir};
 use quadro::Quadro;
@@ -29,11 +30,17 @@ pub use validacao::contar_erros_de_validacao;
 /// prepara um quadro enquanto a placa desenha o outro.
 const QUADROS_NA_FILA: usize = 2;
 
+/// O que aparece em um quadro.
+pub struct Cena<'a> {
+    pub olhos: DVec3,
+    pub caixas: &'a [Caixa],
+}
+
 pub struct Video {
     quadros: Vec<Quadro>,
     atual: usize,
     cadeia: Option<Cadeia>,
-    chao: Option<Chao>,
+    blocos: Option<Blocos>,
     precisa_refazer: bool,
     placa: Rc<Placa>,
     superficie: Rc<Superficie>,
@@ -52,7 +59,7 @@ impl Video {
             quadros,
             atual: 0,
             cadeia: None,
-            chao: None,
+            blocos: None,
             precisa_refazer: true,
             placa,
             superficie,
@@ -75,14 +82,18 @@ impl Video {
     /// Desenha um quadro. Não faz nada enquanto a janela está minimizada.
     ///
     /// `calcular_visao` recebe a largura da imagem dividida pela altura.
-    pub fn desenhar(&mut self, calcular_visao: impl FnOnce(f32) -> Mat4) -> Resultado<()> {
+    pub fn desenhar(
+        &mut self,
+        cena: &Cena<'_>,
+        calcular_visao: impl FnOnce(f32) -> Mat4,
+    ) -> Resultado<()> {
         if self.precisa_refazer {
             self.refazer_cadeia()?;
         }
         if self.precisa_refazer {
             return Ok(());
         }
-        let (Some(cadeia), Some(chao)) = (&self.cadeia, &self.chao) else {
+        let (Some(cadeia), Some(blocos)) = (&self.cadeia, &self.blocos) else {
             return Ok(());
         };
         let quadro = &self.quadros[self.atual];
@@ -93,7 +104,10 @@ impl Video {
         };
         let tamanho = cadeia.tamanho;
         let visao = calcular_visao(tamanho.width as f32 / tamanho.height as f32);
-        quadro.enviar(&cadeia.imagens[imagem as usize], tamanho, chao, visao)?;
+        quadro.enviar(cadeia, imagem, |comandos| {
+            // SAFETY: `enviar` chama isto no meio do desenho.
+            unsafe { blocos.desenhar(comandos, tamanho, visao, cena) };
+        })?;
         self.precisa_refazer = !cadeia.mostrar(imagem)?;
         self.atual = (self.atual + 1) % self.quadros.len();
         Ok(())
@@ -112,8 +126,8 @@ impl Video {
         // depois que a nova tomar o lugar dela, ou a janela não aceita outra.
         if let Some(nova) = nova {
             // O formato pode mudar quando a janela vai para outra tela.
-            if self.chao.as_ref().map(|chao| chao.formato) != Some(nova.formato) {
-                self.chao = Some(Chao::criar(&self.placa, nova.formato)?);
+            if self.blocos.as_ref().map(|blocos| blocos.formato) != Some(nova.formato) {
+                self.blocos = Some(Blocos::criar(&self.placa, nova.formato)?);
             }
             self.cadeia = Some(nova);
         }
@@ -128,7 +142,7 @@ impl Drop for Video {
             eprintln!("A placa de vídeo não terminou o trabalho antes de o jogo fechar.");
             mem::forget(mem::take(&mut self.quadros));
             mem::forget(self.cadeia.take());
-            mem::forget(self.chao.take());
+            mem::forget(self.blocos.take());
         }
     }
 }

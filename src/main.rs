@@ -1,7 +1,14 @@
 mod ajustes;
 mod camera;
+mod colisao;
+mod comandos;
+mod corpo;
 mod janela;
 mod mouse;
+mod mundo;
+mod partida;
+mod pista;
+mod relogio;
 mod video;
 
 use std::{error::Error, process::ExitCode};

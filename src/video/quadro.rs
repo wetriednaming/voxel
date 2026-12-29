@@ -1,18 +1,14 @@
 use std::rc::Rc;
 
 use ash::vk;
-use glam::Mat4;
 
 use super::{
-    cadeia::{Imagem, imagem_inteira},
-    chao::Chao,
+    blocos::CEU,
+    cadeia::{Cadeia, imagem_inteira},
     placa::Placa,
     recursos::{self, Recurso},
 };
 use crate::Resultado;
-
-/// A cor do céu, em valores lineares.
-const CEU: [f32; 4] = [0.27, 0.50, 0.74, 1.0];
 
 /// O que um quadro precisa para ser preparado enquanto outro ainda é desenhado.
 pub struct Quadro {
@@ -54,15 +50,15 @@ impl Quadro {
         .map_err(Into::into)
     }
 
-    /// Só pode ser chamada depois de `esperar`.
+    /// Só pode ser chamada depois de `esperar`. `desenhar` põe os comandos do desenho.
     pub fn enviar(
         &self,
-        imagem: &Imagem,
-        tamanho: vk::Extent2D,
-        chao: &Chao,
-        visao: Mat4,
+        cadeia: &Cadeia,
+        indice: u32,
+        desenhar: impl FnOnce(vk::CommandBuffer),
     ) -> Resultado<()> {
-        self.gravar(imagem, tamanho, chao, visao)?;
+        self.gravar(cadeia, indice, desenhar)?;
+        let imagem = &cadeia.imagens[indice as usize];
         let comandos = [vk::CommandBufferSubmitInfo::default().command_buffer(self.comandos)];
         let espera = [vk::SemaphoreSubmitInfo::default()
             .semaphore(self.imagem_pronta.alca)
@@ -86,12 +82,12 @@ impl Quadro {
 
     fn gravar(
         &self,
-        imagem: &Imagem,
-        tamanho: vk::Extent2D,
-        chao: &Chao,
-        visao: Mat4,
+        cadeia: &Cadeia,
+        indice: u32,
+        desenhar: impl FnOnce(vk::CommandBuffer),
     ) -> Resultado<()> {
         let api = &self.placa.api;
+        let imagem = &cadeia.imagens[indice as usize];
         let inicio = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
         let fundo = [vk::RenderingAttachmentInfo::default()
@@ -102,17 +98,25 @@ impl Quadro {
             .clear_value(vk::ClearValue {
                 color: vk::ClearColorValue { float32: CEU },
             })];
+        // Zero é o infinito, como a câmera calcula.
+        let longe = vk::RenderingAttachmentInfo::default()
+            .image_view(cadeia.profundidade.vista.alca)
+            .image_layout(vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .store_op(vk::AttachmentStoreOp::DONT_CARE);
         let desenho = vk::RenderingInfo::default()
-            .render_area(tamanho.into())
+            .render_area(cadeia.tamanho.into())
             .layer_count(1)
-            .color_attachments(&fundo);
+            .color_attachments(&fundo)
+            .depth_attachment(&longe);
         // SAFETY: a placa já terminou o uso anterior destes comandos.
         unsafe {
             api.reset_command_pool(self.reserva.alca, vk::CommandPoolResetFlags::empty())?;
             api.begin_command_buffer(self.comandos, &inicio)?;
             self.mudar_uso(imagem.alca, Uso::Desenhar);
+            self.mudar_uso(cadeia.profundidade.imagem.alca, Uso::Medir);
             api.cmd_begin_rendering(self.comandos, &desenho);
-            chao.desenhar(self.comandos, tamanho, visao, CEU);
+            desenhar(self.comandos);
             api.cmd_end_rendering(self.comandos);
             self.mudar_uso(imagem.alca, Uso::Mostrar);
             api.end_command_buffer(self.comandos)?;
@@ -122,19 +126,35 @@ impl Quadro {
 
     /// Precisa ser chamada entre o começo e o fim da gravação dos comandos.
     unsafe fn mudar_uso(&self, imagem: vk::Image, uso: Uso) {
-        let saida = vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
+        let cor = vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
         let escrita = vk::AccessFlags2::COLOR_ATTACHMENT_WRITE;
-        let barreira = vk::ImageMemoryBarrier2::default()
-            .image(imagem)
-            .subresource_range(imagem_inteira())
-            .src_stage_mask(saida)
-            .dst_stage_mask(saida);
+        let barreira = vk::ImageMemoryBarrier2::default().image(imagem);
         let barreira = match uso {
             Uso::Desenhar => barreira
+                .subresource_range(imagem_inteira(vk::ImageAspectFlags::COLOR))
+                .src_stage_mask(cor)
+                .dst_stage_mask(cor)
                 .old_layout(vk::ImageLayout::UNDEFINED)
                 .new_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
                 .dst_access_mask(escrita),
+            Uso::Medir => {
+                let teste = vk::PipelineStageFlags2::EARLY_FRAGMENT_TESTS
+                    | vk::PipelineStageFlags2::LATE_FRAGMENT_TESTS;
+                let grava = vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE;
+                // Os dois quadros da fila dividem a mesma imagem de profundidade.
+                barreira
+                    .subresource_range(imagem_inteira(vk::ImageAspectFlags::DEPTH))
+                    .src_stage_mask(teste)
+                    .src_access_mask(grava)
+                    .dst_stage_mask(teste)
+                    .dst_access_mask(grava | vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_READ)
+                    .old_layout(vk::ImageLayout::UNDEFINED)
+                    .new_layout(vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL)
+            }
             Uso::Mostrar => barreira
+                .subresource_range(imagem_inteira(vk::ImageAspectFlags::COLOR))
+                .src_stage_mask(cor)
+                .dst_stage_mask(cor)
                 .old_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
                 .new_layout(vk::ImageLayout::PRESENT_SRC_KHR)
                 .src_access_mask(escrita),
@@ -149,5 +169,6 @@ impl Quadro {
 #[derive(Clone, Copy)]
 enum Uso {
     Desenhar,
+    Medir,
     Mostrar,
 }
