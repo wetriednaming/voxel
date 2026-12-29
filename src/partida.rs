@@ -6,7 +6,8 @@ use glam::{DVec3, Mat4};
 use winit::keyboard::KeyCode;
 
 use crate::{
-    camera::Camera, comandos::Comandos, corpo::Corpo, mundo::Mundo, pista, relogio::Relogio,
+    ajustes::Ajustes, animacao::Animacao, camera::Camera, comandos::Comandos, corpo::Corpo,
+    mundo::Mundo, pista, relogio::Relogio,
 };
 
 pub struct Partida {
@@ -17,6 +18,24 @@ pub struct Partida {
     corpo: Corpo,
     /// Onde o corpo estava no passo anterior.
     antes: Corpo,
+    animacao: Animacao,
+}
+
+/// De onde e como o jogador vê o mundo em um quadro.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Olhar {
+    pub olhos: DVec3,
+    camera: Camera,
+    campo_de_visao: f32,
+    inclinacao: f32,
+}
+
+impl Olhar {
+    /// Recebe a largura da imagem dividida pela altura.
+    pub fn calcular_visao(&self, proporcao: f32) -> Mat4 {
+        self.camera
+            .calcular_visao(self.campo_de_visao, self.inclinacao, proporcao)
+    }
 }
 
 impl Partida {
@@ -29,6 +48,7 @@ impl Partida {
             relogio: Relogio::default(),
             antes: corpo.clone(),
             corpo,
+            animacao: Animacao::default(),
         }
     }
 
@@ -49,20 +69,33 @@ impl Partida {
     pub fn avancar(&mut self, tempo: Duration) {
         for _ in 0..self.relogio.avancar(tempo) {
             self.antes = self.corpo.clone();
+            // O desenho chega agora ao fim do passo anterior, e só agora mostra o pouso.
+            self.animacao.pousar(self.antes.queda);
             let pedido = self.comandos.ler();
             self.corpo.andar(pedido, self.camera.direcao(), &self.mundo);
         }
+        self.animacao.avancar(&self.corpo, tempo.as_secs_f64());
     }
 
     /// Os olhos ficam entre o passo anterior e o atual. Desenhar só nos passos faria o
     /// mundo tremer.
-    pub fn achar_olhos(&self) -> DVec3 {
+    fn achar_olhos(&self) -> DVec3 {
         let fracao = self.relogio.medir_fracao();
         achar_olhos_do_corpo(&self.antes).lerp(achar_olhos_do_corpo(&self.corpo), fracao)
     }
 
-    pub fn calcular_visao(&self, campo_de_visao: f32, proporcao: f32) -> Mat4 {
-        self.camera.calcular_visao(campo_de_visao, proporcao)
+    pub fn olhar(&self, ajustes: &Ajustes) -> Olhar {
+        let fracao = self.relogio.medir_fracao();
+        let andado = self.antes.andado + (self.corpo.andado - self.antes.andado) * fracao;
+        let efeito = self.animacao.calcular(andado, ajustes.intensidade());
+        let (seno, cosseno) = self.camera.direcao().sin_cos();
+        let desvio = DVec3::new(cosseno * efeito.lado, efeito.altura, seno * efeito.lado);
+        Olhar {
+            olhos: self.achar_olhos() + desvio,
+            camera: self.camera,
+            campo_de_visao: ajustes.campo_em_radianos() * efeito.abertura as f32,
+            inclinacao: efeito.inclinacao as f32,
+        }
     }
 }
 
@@ -99,9 +132,9 @@ mod testes {
         partida.avancar(Duration::from_millis(250));
         partida.avancar(Duration::from_millis(250));
         partida.soltar_teclas();
-        let (visao, olhos) = (partida.calcular_visao(1.2, 1.0), partida.achar_olhos());
+        let (camera, olhos) = (partida.camera, partida.achar_olhos());
         partida.girar((600.0, 0.0), 0.15);
-        assert_ne!(partida.calcular_visao(1.2, 1.0), visao);
+        assert_ne!(partida.camera, camera);
         assert_eq!(partida.achar_olhos(), olhos);
         partida.avancar(Duration::from_millis(250));
         let freada = partida.achar_olhos() - olhos;
@@ -116,5 +149,74 @@ mod testes {
         partida.soltar_teclas();
         partida.avancar(Duration::from_millis(250));
         assert_eq!(partida.achar_olhos().z, 0.0);
+    }
+
+    /// Corre, pula, cai e gira, e devolve o olhar de cada quadro.
+    fn jogar(ajustes: &Ajustes) -> (Vec<Olhar>, Vec<DVec3>) {
+        let mut partida = Partida::comecar();
+        partida.mudar_tecla(KeyCode::KeyW, true);
+        partida.mudar_tecla(KeyCode::ControlLeft, true);
+        partida.mudar_tecla(KeyCode::Space, true);
+        (0..1200)
+            .map(|_| {
+                partida.girar((0.5, 0.1), 0.15);
+                partida.avancar(QUADRO);
+                (partida.olhar(ajustes), partida.corpo.pes)
+            })
+            .unzip()
+    }
+
+    #[test]
+    fn os_efeitos_nao_mudam_a_mira_nem_o_corpo() {
+        let (com, pes_com) = jogar(&Ajustes::default());
+        let (sem, pes_sem) = jogar(&Ajustes::sem_efeitos());
+        assert_eq!(pes_com, pes_sem);
+        assert_ne!(com, sem);
+        for (com, sem) in com.iter().zip(&sem) {
+            assert_eq!(com.camera, sem.camera);
+            // O ponto na mira sem efeito continua no meio da tela com efeito.
+            let frente = sem.calcular_visao(1.5).inverse() * glam::Vec4::new(0.0, 0.0, 1.0, 1.0);
+            let lugar = com.calcular_visao(1.5) * frente;
+            assert!((lugar.x / lugar.w).abs() < 1e-4 && (lugar.y / lugar.w).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn no_zero_a_camera_fica_exatamente_nos_olhos() {
+        let ajustes = Ajustes::sem_efeitos();
+        let mut partida = Partida::comecar();
+        partida.mudar_tecla(KeyCode::KeyW, true);
+        partida.mudar_tecla(KeyCode::ControlLeft, true);
+        for _ in 0..200 {
+            partida.avancar(QUADRO);
+            let olhar = partida.olhar(&ajustes);
+            assert_eq!(olhar.olhos, partida.achar_olhos());
+            assert_eq!(
+                (olhar.inclinacao, olhar.campo_de_visao),
+                (0.0, ajustes.campo_em_radianos())
+            );
+        }
+    }
+
+    #[test]
+    fn depois_do_pulo_a_camera_cede_e_volta() {
+        let mut partida = Partida::comecar();
+        let ajustes = Ajustes::default();
+        // O corpo nasce sem tocar o chão, e só pula depois de apoiar os pés.
+        for _ in 0..240 {
+            partida.avancar(QUADRO);
+        }
+        partida.mudar_tecla(KeyCode::Space, true);
+        partida.avancar(QUADRO);
+        partida.mudar_tecla(KeyCode::Space, false);
+        let mut fundo: f64 = 0.0;
+        let mut fim = 0.0;
+        for _ in 0..3 * 60 * 4 {
+            partida.avancar(QUADRO);
+            fim = partida.olhar(&ajustes).olhos.y - partida.achar_olhos().y;
+            fundo = fundo.min(fim);
+        }
+        assert!(fundo < -0.05, "a câmera cedeu só {fundo}");
+        assert!(fim.abs() < 1e-4);
     }
 }

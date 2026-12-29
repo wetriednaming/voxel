@@ -34,9 +34,11 @@ impl Camera {
     }
 
     /// Leva um ponto para o lugar dele na tela. O ponto é medido em blocos, a partir
-    /// dos olhos: longe do zero, um `f32` não guardaria o lugar exato no mundo.
-    pub fn calcular_visao(&self, campo_de_visao: f32, proporcao: f32) -> Mat4 {
+    /// dos olhos: longe do zero, um `f32` não guardaria o lugar exato no mundo. A
+    /// inclinação gira a imagem em volta da mira.
+    pub fn calcular_visao(&self, campo_de_visao: f32, inclinacao: f32, proporcao: f32) -> Mat4 {
         projetar(campo_de_visao, proporcao)
+            * Mat4::from_rotation_z(inclinacao)
             * Mat4::from_rotation_x(-self.inclinacao as f32)
             * Mat4::from_rotation_y(self.direcao as f32)
     }
@@ -79,7 +81,7 @@ mod testes {
 
     /// Onde um ponto cai na tela, de -1 a 1. `None` quando está atrás.
     fn achar_na_tela(camera: &Camera, ponto: Vec3) -> Option<(f32, f32)> {
-        let visao = camera.calcular_visao(70_f32.to_radians(), 16.0 / 9.0);
+        let visao = camera.calcular_visao(70_f32.to_radians(), 0.0, 16.0 / 9.0);
         let lugar = visao * ponto.extend(1.0);
         (lugar.w > 0.0).then(|| (lugar.x / lugar.w, lugar.y / lugar.w))
     }

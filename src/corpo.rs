@@ -8,6 +8,7 @@ use crate::{
     colisao::{mover, segurar_na_borda},
     comandos::Pedido,
     mundo::Mundo,
+    relogio::PASSO,
 };
 
 const OLHOS_EM_PE: f64 = 1.62;
@@ -39,6 +40,10 @@ const TEMPO_DO_TOQUE_DUPLO: u32 = 7;
 pub struct Corpo {
     pub pes: DVec3,
     pub altura_dos_olhos: f64,
+    /// Quantos blocos já andou com os pés no chão. O ar e a parede não contam.
+    pub andado: f64,
+    /// A velocidade com que chegou ao chão neste passo. Fora do pouso, é zero.
+    pub queda: f64,
     velocidade: DVec3,
     esta_no_chao: bool,
     esta_correndo: bool,
@@ -46,6 +51,8 @@ pub struct Corpo {
     ia_para_a_frente: bool,
     espera_do_pulo: u32,
     espera_do_toque: u32,
+    /// Quanto andou de lado no último passo, em blocos.
+    passo: f64,
 }
 
 impl Corpo {
@@ -53,6 +60,8 @@ impl Corpo {
         Self {
             pes,
             altura_dos_olhos: OLHOS_EM_PE,
+            andado: 0.0,
+            queda: 0.0,
             velocidade: DVec3::ZERO,
             esta_no_chao: false,
             esta_correndo: false,
@@ -60,7 +69,21 @@ impl Corpo {
             ia_para_a_frente: false,
             espera_do_pulo: 0,
             espera_do_toque: 0,
+            passo: 0.0,
         }
+    }
+
+    pub fn esta_no_chao(&self) -> bool {
+        self.esta_no_chao
+    }
+
+    pub fn esta_correndo(&self) -> bool {
+        self.esta_correndo
+    }
+
+    /// O quanto andou de lado no último passo, em blocos por segundo.
+    pub fn medir_velocidade(&self) -> f64 {
+        self.passo / PASSO.as_secs_f64()
     }
 
     /// Avança um passo. A direção é a da câmera, em radianos.
@@ -157,7 +180,16 @@ impl Corpo {
 
     fn sentir_a_batida(&mut self, caminho: DVec3, andado: DVec3) {
         let bateu = caminho.cmpne(andado);
+        let estava_no_chao = self.esta_no_chao;
         self.esta_no_chao = bateu.y && caminho.y < 0.0;
+        self.passo = andado.x.hypot(andado.z);
+        self.queda = 0.0;
+        if self.esta_no_chao {
+            self.andado += self.passo;
+            if !estava_no_chao {
+                self.queda = -caminho.y / PASSO.as_secs_f64();
+            }
+        }
         self.bateu_de_lado = bateu.x || bateu.z;
         // A borda segurada pelo agachar também conta: a velocidade não fica guardada
         // para empurrar o corpo depois.
