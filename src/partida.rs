@@ -65,14 +65,21 @@ impl Partida {
     }
 
     pub fn avancar(&mut self, tempo: Duration) {
-        for _ in 0..self.relogio.avancar(tempo) {
-            self.antes = self.corpo.clone();
-            // O desenho chega agora ao fim do passo anterior, e só agora mostra o pouso.
-            self.animacao.pousar(self.antes.queda);
-            let pedido = self.comandos.ler();
-            self.corpo.andar(pedido, self.camera.direcao(), &self.mundo);
+        for trecho in self.relogio.avancar(tempo) {
+            self.animacao
+                .avancar(&self.corpo, trecho.tempo.as_secs_f64());
+            if trecho.termina_em_passo {
+                self.dar_um_passo();
+            }
         }
-        self.animacao.avancar(&self.corpo, tempo.as_secs_f64());
+    }
+
+    fn dar_um_passo(&mut self) {
+        self.antes = self.corpo.clone();
+        // O desenho chega agora ao fim do passo anterior, e só agora mostra o pouso.
+        self.animacao.pousar(self.antes.queda);
+        let pedido = self.comandos.ler();
+        self.corpo.andar(pedido, self.camera.direcao(), &self.mundo);
     }
 
     /// Os olhos ficam entre o passo anterior e o atual. Desenhar só nos passos faria o
@@ -103,6 +110,7 @@ fn achar_olhos_do_corpo(corpo: &Corpo) -> DVec3 {
 #[cfg(test)]
 mod testes {
     use super::*;
+    use crate::relogio::PASSO;
 
     const QUADRO: Duration = Duration::from_millis(5);
 
@@ -196,6 +204,69 @@ mod testes {
                 (partida.olhar(ajustes), partida.corpo.pes)
             })
             .unzip()
+    }
+
+    /// Corre, pula e pousa, e devolve o olhar a cada 100 ms de jogo.
+    fn jogar_em_quadros(quadro: u64, espera: u64) -> Vec<Olhar> {
+        let mut partida = Partida::comecar();
+        partida.avancar(Duration::from_millis(espera));
+        let mut olhares = Vec::new();
+        for decimo in 0..60 {
+            partida.mudar_tecla(KeyCode::Space, decimo == 20);
+            partida.mudar_tecla(KeyCode::KeyW, (30..40).contains(&decimo));
+            partida.mudar_tecla(KeyCode::ControlLeft, (30..40).contains(&decimo));
+            for _ in 0..100 / quadro {
+                partida.avancar(Duration::from_millis(quadro));
+            }
+            olhares.push(partida.olhar(&Ajustes::default()));
+        }
+        olhares
+    }
+
+    #[test]
+    fn a_camera_e_a_mesma_com_o_jogo_rapido_e_com_o_jogo_pesado() {
+        // As esperas põem o pouso no fim, no meio e fora do compasso do quadro longo.
+        for espera in [0, 50, 20] {
+            let (rapido, pesado) = (jogar_em_quadros(1, espera), jogar_em_quadros(100, espera));
+            for (decimo, (rapido, pesado)) in rapido.iter().zip(&pesado).enumerate() {
+                let desvio = (rapido.olhos - pesado.olhos).length();
+                assert!(desvio < 1e-9, "aos {decimo} décimos, {desvio} de desvio");
+                let abertura = (rapido.campo_de_visao - pesado.campo_de_visao).abs();
+                assert!(
+                    abertura < 1e-6,
+                    "aos {decimo} décimos, {abertura} de abertura"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn no_instante_do_pouso_a_camera_ainda_nao_cedeu() {
+        let mut partida = Partida::comecar();
+        for _ in 0..40 {
+            partida.avancar(PASSO);
+        }
+        partida.mudar_tecla(KeyCode::Space, true);
+        partida.avancar(PASSO);
+        partida.mudar_tecla(KeyCode::Space, false);
+        for _ in 0..10 {
+            partida.avancar(PASSO);
+        }
+        partida.avancar(2 * PASSO);
+        assert_eq!(partida.antes.pes.y, 0.0);
+        assert!((partida.olhar(&Ajustes::default()).olhos.y - 1.62).abs() < 1e-9);
+        partida.avancar(PASSO);
+        assert!(partida.olhar(&Ajustes::default()).olhos.y < 1.60);
+    }
+
+    #[test]
+    fn nascer_no_chao_nao_e_uma_queda() {
+        let mut partida = Partida::comecar();
+        for _ in 0..100 {
+            partida.avancar(QUADRO);
+            let altura = partida.olhar(&Ajustes::default()).olhos.y;
+            assert!((altura - 1.62).abs() < 1e-9, "a câmera foi para {altura}");
+        }
     }
 
     #[test]

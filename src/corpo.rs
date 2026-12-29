@@ -185,7 +185,8 @@ impl Corpo {
         self.queda = 0.0;
         if self.esta_no_chao {
             self.andado += self.passo;
-            if !estava_no_chao {
+            // Quem nasce com os pés no chão só se apoia: não caiu de lugar nenhum.
+            if !estava_no_chao && andado.y < 0.0 {
                 self.queda = -caminho.y / PASSO.as_secs_f64();
             }
         }
