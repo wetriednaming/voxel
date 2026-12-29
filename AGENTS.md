@@ -33,7 +33,7 @@ Os padrões moram no [`manual`](https://github.com/wetriednaming/manual) e valem
 - **Este repositório é público.** Issue, comentário, branch e rascunho de pull request também aparecem para todo mundo, e o que saiu uma vez pode ter sido copiado.
 - Antes de cada envio, procure nome completo, e-mail, caminho de computador, chave e conteúdo de repositório privado. Confira também os metadados de PDF, Word e imagem.
 - **Câmera, movimento, mão e animação vêm primeiro.** Mundo enorme vem depois, como diz a [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md).
-- **O projeto está em pesquisa.** Ninguém começa o jogo, escolhe engine ou linguagem, nem roda os experimentos antes do ok do Arthur.
+- **O projeto está em pesquisa.** Ninguém começa o jogo nem roda os experimentos antes do ok do Arthur. A tecnologia já foi escolhida na [decisão 0003](docs/decisoes/0003-a-tecnologia.md).
 - **O Arthur faz este jogo por diversão.** Não cobre uma quantidade mínima de pessoas nos testes, mesmo que um parecer peça.
 - Todo documento separa o que o Arthur decidiu, o que é proposta e o que está em aberto. Parecer repetido por várias IAs continua sendo proposta.
 - Os arquivos de `docs/pesquisa/originais` não se corrigem. Erro encontrado vai para a comparação, com a fonte.
