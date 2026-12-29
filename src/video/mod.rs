@@ -66,6 +66,9 @@ impl Video {
         if self.precisa_refazer {
             self.refazer_cadeia()?;
         }
+        if self.precisa_refazer {
+            return Ok(());
+        }
         let Some(cadeia) = &self.cadeia else {
             return Ok(());
         };
@@ -88,9 +91,13 @@ impl Video {
             width: janela.width,
             height: janela.height,
         };
-        let antiga = self.cadeia.take();
-        self.cadeia = Cadeia::criar(&self.placa, &self.superficie, pedido, antiga.as_ref())?;
-        self.precisa_refazer = self.cadeia.is_none();
+        let nova = Cadeia::criar(&self.placa, &self.superficie, pedido, self.cadeia.as_ref())?;
+        self.precisa_refazer = nova.is_none();
+        // Minimizada, a janela continua presa à cadeia atual. Ela só pode sair
+        // depois que a nova tomar o lugar dela, ou a janela não aceita outra.
+        if nova.is_some() {
+            self.cadeia = nova;
+        }
         Ok(())
     }
 }
