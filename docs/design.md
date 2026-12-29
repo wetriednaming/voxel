@@ -15,11 +15,11 @@ O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gos
 
 **[Fresh Moves](https://modrinth.com/resourcepack/tras-fresh-player)**, escolhido pelo Arthur em 29/12/2026. É um pacote para o Minecraft que refaz a animação do jogador parado, andando e nadando. O Arthur acha o andar padrão do Minecraft sem graça.
 
-- **Serve para:** a mão, na etapa Mexer, e o corpo, quando ele existir.
-- **Não serve para:** velocidade, pulo e freio. Pela descrição, o pacote só muda a aparência, e o movimento se acerta na etapa Andar.
-- **Não se copia nada dele.** A licença aparece diferente no GitHub e no Modrinth, e as nossas animações são próprias.
+- **Serve para:** o corpo, na etapa Mexer. Para a mão em primeira pessoa, ele quase não ajuda.
+- **Não serve para:** velocidade, pulo e freio. O pacote só muda a aparência.
+- **Não se copia nada dele.** As nossas animações são próprias.
 
-Ninguém da equipe testou o pacote. O que está aqui vem da página dele.
+O que aprendemos com ele e o que entra em cada etapa estão em [as animações](animacoes.md).
 
 ## O que falta escolher
 
