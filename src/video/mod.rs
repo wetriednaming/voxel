@@ -8,7 +8,7 @@ mod recursos;
 mod superficie;
 mod validacao;
 
-use std::{rc::Rc, sync::Arc};
+use std::{mem, rc::Rc, sync::Arc};
 
 use ash::vk;
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
@@ -16,7 +16,7 @@ use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 use crate::Resultado;
 use cadeia::Cadeia;
 use instancia::Instancia;
-use placa::Placa;
+use placa::{Placa, pode_destruir};
 use quadro::Quadro;
 use superficie::Superficie;
 
@@ -98,8 +98,10 @@ impl Video {
 impl Drop for Video {
     fn drop(&mut self) {
         // Nada pode ser destruído enquanto a placa ainda usa.
-        if let Err(erro) = self.placa.esperar_parar() {
-            eprintln!("A placa de vídeo não terminou o trabalho antes de fechar: {erro}.");
+        if !pode_destruir(self.placa.esperar_parar()) {
+            eprintln!("A placa de vídeo não terminou o trabalho antes de o jogo fechar.");
+            mem::forget(mem::take(&mut self.quadros));
+            mem::forget(self.cadeia.take());
         }
     }
 }

@@ -1,16 +1,16 @@
-use std::rc::Rc;
+use std::{cell::Cell, mem, rc::Rc};
 
 use ash::{khr, vk};
 
 use super::{
-    placa::Placa,
+    placa::{Placa, pode_destruir},
     recursos::{self, Recurso},
     superficie::Superficie,
 };
 use crate::Resultado;
 
 /// Quanto esperar a tela largar uma cadeia antiga, em nanossegundos. É muito mais
-/// do que ela precisa, e evita que o jogo nunca feche se o driver falhar.
+/// do que ela precisa. Passado esse tempo, a cadeia é abandonada, e não destruída.
 const ESPERA_MAXIMA: u64 = 2_000_000_000;
 
 pub struct Imagem {
@@ -22,6 +22,8 @@ pub struct Imagem {
     /// Abre quando a tela larga o semáforo e a cadeia. Esperar a placa parar não
     /// garante isso, porque mostrar a imagem não conta como trabalho dela.
     apresentou: Recurso<vk::Fence>,
+    /// Sem isto, a cerca de uma imagem que nunca chegou à tela seria esperada à toa.
+    foi_para_a_tela: Cell<bool>,
 }
 
 /// As imagens que se revezam na janela. É refeita sempre que o tamanho muda.
@@ -31,7 +33,7 @@ pub struct Cadeia {
     alca: vk::SwapchainKHR,
     api: khr::swapchain::Device,
     placa: Rc<Placa>,
-    _superficie: Rc<Superficie>,
+    superficie: Rc<Superficie>,
 }
 
 impl Cadeia {
@@ -80,7 +82,7 @@ impl Cadeia {
             alca,
             api,
             placa: Rc::clone(placa),
-            _superficie: Rc::clone(superficie),
+            superficie: Rc::clone(superficie),
         };
         cadeia.preparar_imagens(formato.format)?;
         Ok(Some(cadeia))
@@ -99,6 +101,7 @@ impl Cadeia {
                 vista: recursos::criar_vista(&self.placa, &descricao)?,
                 desenho_pronto: recursos::criar_semaforo(&self.placa)?,
                 apresentou: recursos::criar_cerca(&self.placa)?,
+                foi_para_a_tela: Cell::new(false),
             });
         }
         Ok(())
@@ -136,10 +139,21 @@ impl Cadeia {
                 self.placa.api.wait_for_fences(&cercas, true, u64::MAX)?;
                 self.placa.api.reset_fences(&cercas)?;
             }
+            imagem.foi_para_a_tela.set(false);
             pedido = pedido.push_next(&mut aviso_da_tela);
         }
         // SAFETY: a imagem foi pedida e desenhada neste mesmo quadro.
-        match unsafe { self.api.queue_present(self.placa.fila, &pedido) } {
+        let resposta = unsafe { self.api.queue_present(self.placa.fila, &pedido) };
+        // Só a falta de memória impede o pedido de entrar na fila. Nos outros erros
+        // ele entra, e a cerca ainda abre.
+        let entrou_na_fila = !matches!(
+            resposta,
+            Err(vk::Result::ERROR_OUT_OF_HOST_MEMORY | vk::Result::ERROR_OUT_OF_DEVICE_MEMORY)
+        );
+        imagem
+            .foi_para_a_tela
+            .set(entrou_na_fila && self.placa.avisa_quando_apresentou);
+        match resposta {
             Ok(esta_diferente) => Ok(!esta_diferente),
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => Ok(false),
             Err(erro) => Err(erro.into()),
@@ -147,20 +161,36 @@ impl Cadeia {
     }
 }
 
-impl Drop for Cadeia {
-    fn drop(&mut self) {
+impl Cadeia {
+    /// Espera a tela largar as imagens que foram mesmo mandadas para ela.
+    fn esperar_a_tela(&self) -> Result<(), vk::Result> {
         let cercas: Vec<_> = self
             .imagens
             .iter()
+            .filter(|imagem| imagem.foi_para_a_tela.get())
             .map(|imagem| imagem.apresentou.alca)
             .collect();
-        if !cercas.is_empty() {
-            // SAFETY: as cercas pertencem às imagens desta cadeia. Sem o aviso da
-            // tela, elas nunca fecham, e a espera acaba na hora.
-            let espera = unsafe { self.placa.api.wait_for_fences(&cercas, true, ESPERA_MAXIMA) };
-            if let Err(erro) = espera {
-                eprintln!("A tela não largou as imagens antigas a tempo: {erro}.");
-            }
+        if cercas.is_empty() {
+            return Ok(());
+        }
+        // SAFETY: as cercas pertencem às imagens desta cadeia.
+        unsafe { self.placa.api.wait_for_fences(&cercas, true, ESPERA_MAXIMA) }
+    }
+}
+
+impl Drop for Cadeia {
+    fn drop(&mut self) {
+        let espera = self.esperar_a_tela();
+        if !pode_destruir(espera) {
+            eprintln!(
+                "A tela não largou as imagens antigas a tempo. Elas ficam até o jogo fechar."
+            );
+            // Destruir o que a tela ainda usa pode derrubar o jogo. Sem dono, tudo
+            // isto e a placa continuam vivos, e o sistema recolhe no fim.
+            mem::forget(mem::take(&mut self.imagens));
+            mem::forget(Rc::clone(&self.placa));
+            mem::forget(Rc::clone(&self.superficie));
+            return;
         }
         // As vistas saem antes da cadeia, que é a dona das imagens.
         self.imagens.clear();

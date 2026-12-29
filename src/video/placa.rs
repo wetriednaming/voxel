@@ -82,9 +82,9 @@ impl Placa {
         })
     }
 
-    pub fn esperar_parar(&self) -> Resultado<()> {
+    pub fn esperar_parar(&self) -> Result<(), vk::Result> {
         // SAFETY: só uma linha de execução usa a placa.
-        unsafe { self.api.device_wait_idle() }.map_err(Into::into)
+        unsafe { self.api.device_wait_idle() }
     }
 }
 
@@ -93,6 +93,12 @@ impl Drop for Placa {
         // SAFETY: quem usa a placa guarda um `Rc` dela, então já saiu.
         unsafe { self.api.destroy_device(None) };
     }
+}
+
+/// Diz se dá para destruir o que foi esperado. Uma placa perdida não usa mais nada,
+/// mas qualquer outro erro quer dizer que ela ainda pode estar usando.
+pub fn pode_destruir(espera: Result<(), vk::Result>) -> bool {
+    matches!(espera, Ok(()) | Err(vk::Result::ERROR_DEVICE_LOST))
 }
 
 fn pontuar(tipo: vk::PhysicalDeviceType) -> u32 {
@@ -182,6 +188,14 @@ fn pode_avisar(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Resultado<b
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn nao_destroi_o_que_a_placa_ainda_pode_usar() {
+        assert!(pode_destruir(Ok(())));
+        assert!(pode_destruir(Err(vk::Result::ERROR_DEVICE_LOST)));
+        assert!(!pode_destruir(Err(vk::Result::TIMEOUT)));
+        assert!(!pode_destruir(Err(vk::Result::ERROR_OUT_OF_HOST_MEMORY)));
+    }
 
     #[test]
     fn placa_dedicada_ganha_da_integrada() {
