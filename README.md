@@ -17,6 +17,7 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 | :-- | :-- |
 | O que já foi decidido? | [O que é este projeto](docs/decisoes/0001-o-que-e-este-projeto.md) e [a direção do jogo](docs/decisoes/0002-a-direcao-do-jogo.md) |
 | O que cada parecer defende? | [Comparação dos pareceres](docs/pesquisa/comparacao.md) |
+| Quando começa o jogo, e por onde? | [O plano](docs/plano.md) |
 | O que falta decidir? | [Quatro perguntas](docs/pesquisa/decidir.md) |
 | Onde estão os textos completos? | [Pesquisa](docs/pesquisa/README.md), com os originais e os autores |
 
