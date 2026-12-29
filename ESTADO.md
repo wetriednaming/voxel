@@ -24,8 +24,6 @@ O repositório guarda os originais, a comparação dos pareceres e as perguntas 
 ## Depende do Arthur
 
 - Dizer quem escreveu o estudo de sensação de jogo. O arquivo não informa.
-- Ligar a entrada automática no quadro para o `voxel`. Recomendo, porque ainda há duas vagas das cinco. Até lá, quem abre a issue a coloca no quadro.
-- Subir a `docs/imagens/previa.png` em Settings, General, Social preview. O GitHub só aceita essa imagem pelo site.
 
 ## Onde está cada coisa
 
@@ -33,4 +31,4 @@ O repositório guarda os originais, a comparação dos pareceres e as perguntas 
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 17:16.
+Atualizado por Claire em 29/12/2026 às 17:23.
