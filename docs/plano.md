@@ -1,17 +1,14 @@
 # O plano
 
-O código começa quando o Arthur der o ok, até 12/01/2027. O jogo nasce pequeno e bom de controlar, e só depois cresce.
+O jogo nasce pequeno e bom de controlar, e só depois cresce.
 
 O Arthur aprovou este plano em 29/12/2026.
 
-## O que falta para começar
+## Onde estamos
 
-| Falta | Quem | Onde |
-| :-- | :-- | :-- |
-| Dizer qual é o computador mais fraco que precisa rodar bem | Arthur | [Pergunta 5](pesquisa/decidir.md) |
-| Dar o ok para começar | Arthur | Na conversa com a Claire |
+Na etapa Andar. O Arthur deu o ok para o código em 29/12/2026, e as tarefas estão na [versão v0.2.0](https://github.com/wetriednaming/voxel/milestone/2).
 
-A [direção](decisoes/0002-a-direcao-do-jogo.md) e a [tecnologia](decisoes/0003-a-tecnologia.md) já estão decididas, e o [alvo da câmera](pesquisa/camera-e-movimento.md) já foi levantado. Nome, limite de altura e número de jogadores não seguram o começo.
+A [direção](decisoes/0002-a-direcao-do-jogo.md), a [tecnologia](decisoes/0003-a-tecnologia.md) e o [alvo da câmera](pesquisa/camera-e-movimento.md) já existem. O jogo é testado no computador do Arthur. Nome, limite de altura e número de jogadores se decidem no caminho.
 
 ## As etapas
 
