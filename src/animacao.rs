@@ -9,11 +9,11 @@ use crate::corpo::Corpo;
 /// segundo. Mais curta que isso, a câmera treme em vez de balançar.
 const PASSADA: f64 = 4.0;
 
-/// Quanto a cabeça sobe e desce, e vai para os lados, em blocos. É pouco de propósito:
-/// balanço forte enjoa. Pelo mesmo motivo, a imagem não inclina e o pé não dá tranco
-/// ao bater no chão.
-const ALTURA_DO_BALANCO: f64 = 0.022;
-const LARGURA_DO_BALANCO: f64 = 0.02;
+/// Quanto a cabeça sobe e desce, e vai para os lados, em blocos. O Arthur escolheu
+/// jogando: com pouco mais da metade disso, a sensação de movimento some. Para não
+/// enjoar, a imagem não inclina e o pé não dá tranco ao bater no chão.
+const ALTURA_DO_BALANCO: f64 = 0.0385;
+const LARGURA_DO_BALANCO: f64 = 0.035;
 
 /// A velocidade de quem anda, em blocos por segundo. Nela, o balanço está em 100%.
 const ANDANDO: f64 = 4.317;

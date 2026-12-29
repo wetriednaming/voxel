@@ -183,7 +183,7 @@ fn nem_na_corrida_a_cabeca_se_mexe_rapido() {
         let antes = animacao.calcular(andado, CHEIO);
         let depois = animacao.calcular(andado + trecho, CHEIO);
         let caminho = (depois.lado - antes.lado).hypot(depois.altura - antes.altura);
-        assert!(caminho / trecho * CORRENDO < 0.7);
+        assert!(caminho / trecho * CORRENDO < 1.0);
     }
 }
 
