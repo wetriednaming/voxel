@@ -1,0 +1,21 @@
+# modo=malha .NET=10.0.5 AVX2=True threads=12 semente=20261229 mundo=512x256x512
+# geracao=439 ms (12 threads) iluminacao=526 ms (1 thread, busca em largura do mundo inteiro)
+# chunks internos com pelo menos uma face: 862
+algoritmo;chave_de_fusao;quads_total;quads_por_chunk;reducao_vs_faces;us_mediana;us_p99;us_media  (tempo de cada chunk = mediana de 5 rodadas intercaladas)
+ingenuo;Tipo;1839233;2134;1.00x;201.3;216.1;179.9
+bits_sem_fusao;Tipo;1839233;2134;1.00x;105.4;121.9;105.3
+guloso_escalar;Tipo;764017;886;2.41x;246.5;331.6;240.0
+guloso_binario;Tipo;764017;886;2.41x;133.4;181.4;133.8
+ingenuo;TipoAO;1839233;2134;1.00x;213.4;243.4;195.0
+bits_sem_fusao;TipoAO;1839233;2134;1.00x;128.1;171.9;127.5
+guloso_escalar;TipoAO;1372454;1592;1.34x;268.7;383.3;262.5
+guloso_binario;TipoAO;1372454;1592;1.34x;187.0;311.3;189.6
+ingenuo;TipoAOLuz;1839233;2134;1.00x;212.9;245.0;195.5
+bits_sem_fusao;TipoAOLuz;1839233;2134;1.00x;129.3;175.3;129.2
+guloso_escalar;TipoAOLuz;1470800;1706;1.25x;269.9;386.2;263.5
+guloso_binario;TipoAOLuz;1470800;1706;1.25x;193.9;324.3;196.6
+ingenuo;TipoAOLuzSuave;1839233;2134;1.00x;244.5;329.7;232.7
+bits_sem_fusao;TipoAOLuzSuave;1839233;2134;1.00x;195.4;335.6;195.4
+guloso_escalar;TipoAOLuzSuave;1489828;1728;1.23x;349.9;571.9;343.9
+guloso_binario;TipoAOLuzSuave;1489828;1728;1.23x;272.1;501.9;273.4
+copiar_borda_34;-;-;-;-;29.2;64.2;31.2

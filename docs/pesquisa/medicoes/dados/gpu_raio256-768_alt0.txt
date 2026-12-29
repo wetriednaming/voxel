@@ -1,0 +1,32 @@
+# NVIDIA GeForce RTX 4060/PCIe/SSE2 | 4.6.0 NVIDIA 621.14 | .NET 10.0.5 | janela oculta, alvo fora da tela, sem apresentacao
+# quads no bloco de 512x512: sem fusao=2328100 gulosa=1852644; memoria: 32B/vertice=284.2 MiB, 20B=177.6, 8B/quad=17.8, 8B/quad gulosa=14.1
+# camera em <256.5, 132.62, 256.5> (0 blocos acima da altura dos olhos); campo de visao vertical 70 graus; 8 direcoes; cada caso = 8 x (40 de aquecimento + 120 medidos) quadros; ate 3 quadros em voo
+raio_blocos;caso;chunks_na_cena;chunks_desenhados;quads_desenhados;cpu_ms_mediana;cpu_ms_p99;gpu_ms_mediana;gpu_ms_p99;ms_por_quadro_medio;fps_equivalente
+256;vazio (so limpar cor e profundidade);0;0;0;0.003;0.035;0.004;0.004;0.038;26244
+256;A 32B/vertice, 1 draw por chunk;1092;336;716530;0.023;0.038;0.384;1.743;0.420;2379
+256;B = A + multi-draw indireto (CPU);1092;336;716530;0.019;0.031;0.385;1.756;0.420;2384
+256;C = B com 20B/vertice;1092;336;716530;0.019;0.031;0.329;0.369;0.353;2831
+256;D = B com 8B/quad (vertex pulling);1092;336;716530;0.019;0.030;0.313;1.645;0.340;2939
+256;D sem ordenar por distancia;1092;336;716530;0.019;0.036;0.316;0.357;0.344;2907
+256;E = D + malha gulosa;1092;336;565427;0.019;0.030;0.251;0.275;0.269;3713
+256;F = D + selecao na GPU (compute);1092;336;716530;0.006;0.011;0.330;0.381;0.358;2794
+256;G = F + descarte por direcao da face;1092;336;412024;0.006;0.017;0.279;0.325;0.307;3256
+256;H = G + oclusao em duas fases;1092;38;55326;0.007;0.012;0.142;0.242;0.164;6112
+256;I = H + malha gulosa;1092;41;37479;0.007;0.046;0.138;0.223;0.156;6398
+256;J = H + sombra 2048 com PCF 3x3;1092;38;55326;0.009;0.013;0.905;2.374;0.961;1040
+256;H em 960x540;1092;37;55046;0.006;0.011;0.067;0.131;0.092;10858
+256;H em 2560x1440;1092;38;55308;0.007;0.011;0.227;0.319;0.242;4127
+768;vazio (so limpar cor e profundidade);0;0;0;0.003;0.042;0.004;0.004;0.037;26734
+768;A 32B/vertice, 1 draw por chunk;9828;2935;6263886;0.191;0.257;3.127;4.648;3.277;305
+768;B = A + multi-draw indireto (CPU);9828;2935;6263886;0.125;0.205;3.129;4.621;3.276;305
+768;C = B com 20B/vertice;9828;2935;6263886;0.122;0.203;2.595;4.061;2.708;369
+768;D = B com 8B/quad (vertex pulling);9828;2935;6263886;0.122;0.204;2.517;3.959;2.635;379
+768;D sem ordenar por distancia;9828;2935;6263886;0.171;0.248;2.519;3.972;2.640;379
+768;E = D + malha gulosa;9828;2935;4982791;0.121;0.202;1.992;3.404;2.083;480
+768;F = D + selecao na GPU (compute);9828;2935;6263886;0.007;0.012;2.540;4.007;2.662;376
+768;G = F + descarte por direcao da face;9828;2935;3549945;0.007;0.024;1.851;3.344;1.951;513
+768;H = G + oclusao em duas fases;9828;94;126088;0.007;0.012;0.229;0.301;0.219;4561
+768;I = H + malha gulosa;9828;99;81636;0.008;0.012;0.195;0.251;0.203;4935
+768;J = H + sombra 2048 com PCF 3x3;9828;94;126088;0.010;0.013;1.309;2.741;1.355;738
+768;H em 960x540;9828;97;130118;0.007;0.011;0.094;0.199;0.131;7625
+768;H em 2560x1440;9828;97;130886;0.007;0.012;0.313;0.419;0.316;3163

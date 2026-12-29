@@ -1,0 +1,26 @@
+# modo=repr .NET=10.0.5 AVX2=True threads=12 semente=20261229 mundo=512x256x512
+# geracao=392 ms (12 threads) iluminacao=523 ms (1 thread, busca em largura do mundo inteiro)
+chunk;representacao;MB_mundo;bytes_por_bloco;ns_leitura_uniforme;ns_leitura_passeio;ns_bloco_desempacotar;us_codificar_chunk;ns_escrita_primeiras_200k;ns_escrita_seguintes_200k;bytes_por_bloco_apos_200k_edicoes
+16;densa_u16;128.25;2.0039;96.99;9.00;0.080;2.9;15.1;10.6;2.0039
+16;paleta_potencia2;15.42;0.2409;35.91;9.53;0.292;8.1;1343.2;167.2;0.4711
+16;paleta_bits_exatos;12.70;0.1984;31.26;9.54;0.832;12.2;2496.5;304.8;0.4158
+16;rle_coluna;35.54;0.5553;109.83;11.28;0.775;5.7;774.1;627.6;0.5728
+16;octree_ponteiros;34.18;0.5340;44.69;11.61;1.342;25.8;183.5;139.3;0.6900
+32;densa_u16;128.03;2.0005;86.01;9.88;0.063;18.1;9.1;9.0;2.0005
+32;paleta_potencia2;18.57;0.2901;24.61;9.54;0.314;73.6;1062.3;54.3;0.6826
+32;paleta_bits_exatos;17.09;0.2670;22.36;9.69;0.837;106.3;2651.1;43.7;0.4857
+32;rle_coluna;23.60;0.3687;54.36;11.51;1.757;44.7;1687.3;1705.6;0.3869
+32;octree_ponteiros;33.99;0.5311;43.44;12.93;1.319;202.2;151.6;133.9;0.6875
+64;densa_u16;128.00;2.0001;84.03;10.50;0.062;55.6;9.1;7.4;2.0001
+64;paleta_potencia2;36.01;0.5626;36.72;10.48;0.363;526.8;609.7;47.6;0.7727
+64;paleta_bits_exatos;23.64;0.3693;26.26;9.98;0.844;953.5;1658.5;43.3;0.5183
+64;octree_ponteiros;33.97;0.5308;57.02;17.50;1.522;1625.1;175.5;167.8;0.6872
+
+estados_aleatorios;densa;paleta_pot2;paleta_exata;rle_coluna;octree  (bytes por bloco, chunk 32, pior caso: tipo sorteado por bloco)
+1;2.000;0.001;0.001;0.188;0.000
+2;2.000;0.126;0.126;2.126;4.532
+4;2.000;0.251;0.251;3.095;4.572
+16;2.000;0.501;0.502;3.825;4.572
+64;2.000;1.016;0.755;4.007;4.572
+256;2.000;1.016;1.016;4.048;4.572
+1024;2.000;2.063;1.313;4.059;4.572

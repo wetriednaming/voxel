@@ -1,36 +1,41 @@
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/banner-escuro.svg">
-    <img alt="Modelo: de onde nasce todo projeto novo" src="docs/imagens/banner-claro.svg">
+    <img alt="Voxel: sandbox voxel feito para rodar liso" src="docs/imagens/banner-claro.svg">
   </picture>
 </p>
 
-> **Este é o `modelo`.** Projeto novo nasce pelo botão "Use this template" e pelo [protocolo começar](https://github.com/wetriednaming/manual/blob/main/protocolos/comecar.md).
->
-> No projeto novo, troque o que está entre chaves duplas e apague o que não tiver conteúdo. Refaça as imagens com o [kit](https://github.com/wetriednaming/manual/tree/main/marca/kit), tire de `exemplos` as linguagens que não usar e apague este aviso.
->
-> <!-- {{Apague este aviso.}} -->
+O Voxel é um jogo de mundo de blocos que a gente quer fazer: mundos enormes, construção, sobrevivência, multiplayer e mods. Por enquanto, ele tem 31 experimentos propostos, nenhum bloco e um nome provisório.
 
-{{Uma frase: o que o projeto faz e para quem.}}
+![Colina verde de blocos, com árvores e céu azul, desenhada por um programa de teste](docs/imagens/medicao-chao-com-sombra.webp)
 
-{{Captura ou GIF do projeto funcionando.}}
+_Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoes/README.md), que só serviu para comparar ideias._
 
-## O que faz
+## O que tem aqui
 
-- {{O que dá para fazer hoje, com o verbo na frente.}}
-
-## Como rodar
-
-{{Passos testados, do zero até abrir. Chaves ficam no `.env`, copiado do `.env.example`.}}
+| Pergunta | Resposta |
+| :-- | :-- |
+| O que já foi decidido? | [O que é este projeto](docs/decisoes/0001-o-que-e-este-projeto.md) |
+| O que cada parecer defende? | [Comparação dos pareceres](docs/pesquisa/comparacao.md) |
+| O que falta decidir? | [Cinco perguntas](docs/pesquisa/decidir.md) |
+| Onde estão os textos completos? | [Pesquisa](docs/pesquisa/README.md), com os originais e os autores |
 
 ## Situação
 
-{{O que já funciona e o que falta, em uma frase.}} O ponto onde paramos está no [`ESTADO.md`](ESTADO.md), e o que mudou em cada versão, no [`CHANGELOG.md`](CHANGELOG.md).
+O projeto está em pesquisa. Não há jogo para baixar, nem código dele, nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
 
 ## Equipe
 
-{{Quem fez o quê.}} Projeto da [We Tried Naming](https://github.com/wetriednaming).
+| Quem | O que fez até aqui |
+| :-- | :-- |
+| Arthur | Teve a ideia e toma as decisões |
+| Claire | Escreveu a ideia, o relatório de engenharia e as medições, e organizou o repositório |
+| Giulia e Yuki | Juntaram o acervo e organizaram a proposta |
+| Yuna | Escreveu o parecer de concepção |
+| Gemini | Consultor de fora: engenharia e confiabilidade |
+
+Fora o Arthur, todos são IAs. Projeto da [We Tried Naming](https://github.com/wetriednaming).
 
 ## Licença
 
-{{A licença escolhida, ou: Este repositório não tem licença de uso. Dá para ler, mas não para reutilizar.}}
+Este repositório não tem licença de uso. Dá para ler, mas não para reutilizar.

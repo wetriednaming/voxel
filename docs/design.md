@@ -1,35 +1,19 @@
 # A cara do projeto
 
-O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gosto.md) e as [regras de interface](https://github.com/wetriednaming/manual/blob/main/design/regras.md) valem aqui. Este arquivo guarda só o que é deste projeto.
+O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gosto.md) e as [regras de interface](https://github.com/wetriednaming/manual/blob/main/design/regras.md) valem aqui. Os dois links só abrem para a equipe. Este arquivo guarda só o que é deste projeto.
 
-- **Conceito:** {{uma frase.}}
-- **Assinatura visual:** {{o que só este projeto tem.}}
-- **Referências:** {{duas ou três, com o que aproveitar de cada uma.}}
+**O visual do jogo ainda não começou.** Ele depende do centro do jogo, que é a primeira pergunta de [o que decidir](pesquisa/decidir.md).
 
-## Cores
+## O que já se sabe
 
-| Função     | Claro   | Escuro  | Onde entra |
-| :--------- | :------ | :------ | :--------- |
-| Fundo      | {{hex}} | {{hex}} | {{onde}}   |
-| Superfície | {{hex}} | {{hex}} | {{onde}}   |
-| Texto      | {{hex}} | {{hex}} | {{onde}}   |
-| Ação       | {{hex}} | {{hex}} | {{onde}}   |
-| Foco       | {{hex}} | {{hex}} | {{onde}}   |
-| Erro       | {{hex}} | {{hex}} | {{onde}}   |
-| Sucesso    | {{hex}} | {{hex}} | {{onde}}   |
-| Destaque   | {{hex}} | {{hex}} | {{onde}}   |
+- O visual é original. Quem olhar uma captura não pode confundir com o Minecraft.
+- O desempenho faz parte do projeto, então a aparência precisa caber no tempo de cada quadro.
+- As imagens das [medições](pesquisa/medicoes/README.md) são de teste. As cores e as formas delas não são proposta de visual.
 
-## Fontes
+## O que falta escolher
 
-| Uso    | Fonte     | Tamanhos     |
-| :----- | :-------- | :----------- |
-| Título | {{fonte}} | {{tamanhos}} |
-| Texto  | {{fonte}} | {{tamanhos}} |
+- **Conceito:** a frase que resume a aparência do mundo.
+- **Assinatura visual:** o que só este jogo tem.
+- **Referências, cores e fontes:** saem lado a lado quando houver um conceito.
 
-## Aprovado
-
-- {{Tela ou peça, data e caminho da imagem.}}
-
-## Recusado
-
-- {{O que não funcionou e por quê.}}
+O banner e a prévia do link seguem a marca da We Tried Naming, e não a do jogo.
