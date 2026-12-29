@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-O Voxel é um jogo de mundo de blocos que a gente quer fazer: mundos enormes, construção, sobrevivência, multiplayer e mods. Por enquanto, ele tem 31 experimentos propostos, nenhum bloco e um nome provisório.
+O Voxel é um jogo de mundo de blocos que a gente quer fazer: mundos enormes, construção, sobrevivência, multiplayer e mods. Por enquanto, ele tem 42 experimentos propostos, nenhum bloco e um nome provisório.
 
 ![Colina verde de blocos, com árvores e céu azul, desenhada por um programa de teste](docs/imagens/medicao-chao-com-sombra.webp)
 

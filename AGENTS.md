@@ -35,7 +35,7 @@ Os padrões moram no [`manual`](https://github.com/wetriednaming/manual) e valem
 - **O projeto está em pesquisa.** Ninguém começa o jogo, escolhe engine ou linguagem, nem roda os experimentos antes do ok do Arthur.
 - Todo documento separa o que o Arthur decidiu, o que é proposta e o que está em aberto. Parecer repetido por várias IAs continua sendo proposta.
 - Os arquivos de `docs/pesquisa/originais` não se corrigem. Erro encontrado vai para a comparação, com a fonte.
-- Três documentos numeram os experimentos com E. Diga sempre de quem é: `Claire E5`, `Gemini E5` ou `Sensação E5`.
+- Três documentos numeram os experimentos com E. Diga sempre de quem é: `Claire E5`, `Gemini E5` ou `Sensação E5`. O estudo de profundidade usa V, de V1 a V11.
 - Código de outro projeto não entra aqui. Estude a ideia e escreva do seu jeito: a licença do Sodium proíbe uso em produto concorrente, e as de Cubyz e Veloren são GPL.
 - Não invente fala, voto nem resultado de outra pessoa da equipe.
 
