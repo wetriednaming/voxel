@@ -1,0 +1,8 @@
+# NVIDIA GeForce RTX 4060/PCIe/SSE2 | 4.6.0 NVIDIA 621.14 | .NET 10.0.5 | janela oculta, alvo fora da tela, sem apresentacao
+# quads no bloco de 512x512: sem fusao=2328100 gulosa=1852644; memoria: 32B/vertice=284.2 MiB, 20B=177.6, 8B/quad=17.8, 8B/quad gulosa=14.1
+# camera em <256.5, 192.62, 256.5> (60 blocos acima da altura dos olhos); campo de visao vertical 70 graus; 8 direcoes; cada caso = 8 x (40 de aquecimento + 120 medidos) quadros; ate 3 quadros em voo
+raio_blocos;caso;chunks_na_cena;chunks_desenhados;quads_desenhados;cpu_ms_mediana;cpu_ms_p99;gpu_ms_mediana;gpu_ms_p99;ms_por_quadro_medio;fps_equivalente
+1280;E = D + malha gulosa;27300;7953;13482857;0.297;0.406;5.242;6.764;5.471;183
+1280;G = F + descarte por direcao da face;27300;7953;9461272;0.007;0.048;4.615;6.233;4.876;205
+1280;H = G + oclusao em duas fases;27300;2380;3240558;0.009;0.022;1.731;3.213;1.847;541
+1280;I = H + malha gulosa;27300;2471;2217473;0.008;0.048;1.267;2.690;1.325;755

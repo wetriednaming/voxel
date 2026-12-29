@@ -1,0 +1,18 @@
+# modo=ffi .NET=10.0.5 AVX2=True threads=12 semente=20261229 mundo=512x256x512
+caso;ns_por_chamada (mediana de 7)
+laco_sem_chamada;0.45
+funcao_gerenciada_nao_inline;1.36
+nativa_com_transicao_do_GC (GetCurrentThreadId);2.72
+nativa_sem_transicao (GetCurrentProcessId);1.59
+
+copia;bytes;ns_mediana
+origem fria (512 blocos alternados);4096;49
+origem quente (mesmo bloco);4096;35
+origem fria (512 blocos alternados);16384;374
+origem quente (mesmo bloco);16384;236
+origem fria (512 blocos alternados);65536;3963
+origem quente (mesmo bloco);65536;1467
+origem fria (512 blocos alternados);78608;2805
+origem quente (mesmo bloco);78608;1164
+origem fria (512 blocos alternados);262144;11212
+origem quente (mesmo bloco);262144;7002

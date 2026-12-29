@@ -1,0 +1,8 @@
+# modo=geracao .NET=10.0.5 AVX2=True threads=12 semente=20261229 mundo=512x256x512
+etapa;threads;ms_mediana;ms_min;ms_max;ms_por_chunk;hash  (mediana de 7 rodadas depois de uma de aquecimento; 2048 chunks de 32)
+gerar;1;1196;1165;1523;0.584;5f5ef913b73a8377
+gerar;2;869;816;912;0.424;5f5ef913b73a8377
+gerar;4;504;471;600;0.246;5f5ef913b73a8377
+gerar;6;398;379;450;0.194;5f5ef913b73a8377
+gerar;12;378;361;409;0.185;5f5ef913b73a8377
+iluminar;1;603;585;646;0.294;5f5ef913b73a8377

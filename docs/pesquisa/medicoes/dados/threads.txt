@@ -1,0 +1,9 @@
+# modo=threads .NET=10.0.5 AVX2=True threads=12 semente=20261229 mundo=512x256x512
+# geracao=379 ms (12 threads) iluminacao=526 ms (1 thread, busca em largura do mundo inteiro)
+# 862 chunks por passada; cada valor = mediana de 5 rodadas de 2 passadas
+carga;1t;2t;3t;4t;5t;6t;8t;10t;12t  (chunks por segundo; entre parenteses, ganho sobre 1 thread)
+copia_sem_trava+guloso_binario;4178 (1.00x);5727 (1.37x);10211 (2.44x);11332 (2.71x);13530 (3.24x);15616 (3.74x);19462 (4.66x);21609 (5.17x);22627 (5.42x)
+copia_sem_trava+bits_sem_fusao;6402 (1.00x);10082 (1.57x);14171 (2.21x);16752 (2.62x);20875 (3.26x);21920 (3.42x);29168 (4.56x);31899 (4.98x);33883 (5.29x)
+trava_global_na_copia+guloso_binario;4354 (1.00x);5245 (1.20x);9026 (2.07x);9854 (2.26x);13405 (3.08x);14039 (3.22x);17066 (3.92x);18927 (4.35x);19145 (4.40x)
+trava_global_na_tarefa_inteira;4254 (1.00x);4133 (0.97x);4168 (0.98x);4088 (0.96x);4220 (0.99x);4161 (0.98x);4158 (0.98x);4028 (0.95x);4135 (0.97x)
+27_travas_de_leitura_na_copia+guloso_binario;4017 (1.00x);5781 (1.44x);10211 (2.54x);11929 (2.97x);14940 (3.72x);16624 (4.14x);20227 (5.03x);22744 (5.66x);23301 (5.80x)

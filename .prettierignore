@@ -1,2 +1,6 @@
 dist/
 build/
+# Originais e medições ficam como nasceram.
+docs/pesquisa/originais/
+docs/pesquisa/medicoes/codigo/
+docs/pesquisa/medicoes/dados/
