@@ -24,18 +24,6 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 
 O projeto está em pesquisa. Não há jogo para baixar, nem código dele, nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
 
-## Equipe
-
-| Quem | O que fez até aqui |
-| :-- | :-- |
-| Arthur | Teve a ideia e toma as decisões |
-| Claire | Escreveu a ideia, o relatório de engenharia e as medições, e organizou o repositório |
-| Giulia e Yuki | Juntaram o acervo e organizaram a proposta |
-| Yuna | Escreveu o parecer de concepção |
-| Gemini | Consultor de fora: engenharia e confiabilidade |
-
-Fora o Arthur, todos são IAs. Projeto da [We Tried Naming](https://github.com/wetriednaming).
-
 ## Licença
 
 Este repositório não tem licença de uso. Dá para ler, mas não para reutilizar.
