@@ -2,6 +2,8 @@
 
 Aqui está o que cada um escreveu sobre o Voxel em 29/12/2026, antes de existir qualquer decisão. Para uma leitura curta, vá para a [comparação](comparacao.md) e para [o que decidir](decidir.md).
 
+A câmera e o movimento têm um levantamento próprio: [como o Minecraft faz](camera-e-movimento.md).
+
 ## Os originais
 
 | Documento | Quem escreveu | Do que trata | Tamanho |

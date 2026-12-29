@@ -11,7 +11,7 @@ O Arthur aprovou este plano em 29/12/2026. Só a tecnologia ainda é proposta.
 | Dizer o que os clones de Minecraft erram além da câmera | Giulia e Yuki | [Issue 2](https://github.com/wetriednaming/voxel/issues/2) |
 | Escolher a tecnologia | Arthur | [Issue 5](https://github.com/wetriednaming/voxel/issues/5) |
 
-A [direção](decisoes/0002-a-direcao-do-jogo.md) já está decidida, e o [alvo da câmera](https://github.com/wetriednaming/voxel/issues/4) já foi levantado. Nome, limite de altura e número de jogadores não seguram o começo.
+A [direção](decisoes/0002-a-direcao-do-jogo.md) já está decidida, e o [alvo da câmera](pesquisa/camera-e-movimento.md) já foi levantado. Nome, limite de altura e número de jogadores não seguram o começo.
 
 ## As etapas
 

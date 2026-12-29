@@ -11,8 +11,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## O que vem agora
 
 1. A Giulia e a Yuki dizem [o que os clones de Minecraft erram além da câmera](https://github.com/wetriednaming/voxel/issues/2).
-2. A Claire [levanta como o Minecraft faz a câmera e o movimento](https://github.com/wetriednaming/voxel/issues/4), com números e fontes.
-3. A Claire [monta a escolha da tecnologia](https://github.com/wetriednaming/voxel/issues/5), cada integrante opina uma vez e o Arthur decide.
+2. A Claire [monta a escolha da tecnologia](https://github.com/wetriednaming/voxel/issues/5), cada integrante opina uma vez e o Arthur decide.
 
 ## Cuidado com
 
@@ -31,6 +30,7 @@ Nada por enquanto. As [quatro perguntas](docs/pesquisa/decidir.md) que faltam es
 - As etapas até o jogo completo: [plano](docs/plano.md).
 - O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md) e [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md).
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
+- O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 18:11.
+Atualizado por Claire em 29/12/2026 às 18:14.
