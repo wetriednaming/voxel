@@ -6,7 +6,8 @@ use glam::{DVec3, Mat4};
 use winit::keyboard::KeyCode;
 
 use crate::{
-    camera::Camera, comandos::Comandos, corpo::Corpo, mundo::Mundo, pista, relogio::Relogio,
+    ajustes::Ajustes, animacao::Animacao, camera::Camera, comandos::Comandos, corpo::Corpo,
+    mundo::Mundo, pista, relogio::Relogio,
 };
 
 pub struct Partida {
@@ -17,6 +18,22 @@ pub struct Partida {
     corpo: Corpo,
     /// Onde o corpo estava no passo anterior.
     antes: Corpo,
+    animacao: Animacao,
+}
+
+/// De onde e como o jogador vê o mundo em um quadro.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Olhar {
+    pub olhos: DVec3,
+    camera: Camera,
+    campo_de_visao: f32,
+}
+
+impl Olhar {
+    /// Recebe a largura da imagem dividida pela altura.
+    pub fn calcular_visao(&self, proporcao: f32) -> Mat4 {
+        self.camera.calcular_visao(self.campo_de_visao, proporcao)
+    }
 }
 
 impl Partida {
@@ -29,6 +46,7 @@ impl Partida {
             relogio: Relogio::default(),
             antes: corpo.clone(),
             corpo,
+            animacao: Animacao::default(),
         }
     }
 
@@ -47,22 +65,41 @@ impl Partida {
     }
 
     pub fn avancar(&mut self, tempo: Duration) {
-        for _ in 0..self.relogio.avancar(tempo) {
-            self.antes = self.corpo.clone();
-            let pedido = self.comandos.ler();
-            self.corpo.andar(pedido, self.camera.direcao(), &self.mundo);
+        for trecho in self.relogio.avancar(tempo) {
+            self.animacao
+                .avancar(&self.corpo, trecho.tempo.as_secs_f64());
+            if trecho.termina_em_passo {
+                self.dar_um_passo();
+            }
         }
+    }
+
+    fn dar_um_passo(&mut self) {
+        self.antes = self.corpo.clone();
+        // O desenho chega agora ao fim do passo anterior, e só agora mostra o pouso.
+        self.animacao.pousar(self.antes.queda);
+        let pedido = self.comandos.ler();
+        self.corpo.andar(pedido, self.camera.direcao(), &self.mundo);
     }
 
     /// Os olhos ficam entre o passo anterior e o atual. Desenhar só nos passos faria o
     /// mundo tremer.
-    pub fn achar_olhos(&self) -> DVec3 {
+    fn achar_olhos(&self) -> DVec3 {
         let fracao = self.relogio.medir_fracao();
         achar_olhos_do_corpo(&self.antes).lerp(achar_olhos_do_corpo(&self.corpo), fracao)
     }
 
-    pub fn calcular_visao(&self, campo_de_visao: f32, proporcao: f32) -> Mat4 {
-        self.camera.calcular_visao(campo_de_visao, proporcao)
+    pub fn olhar(&self, ajustes: &Ajustes) -> Olhar {
+        let fracao = self.relogio.medir_fracao();
+        let andado = self.antes.andado + (self.corpo.andado - self.antes.andado) * fracao;
+        let efeito = self.animacao.calcular(andado, ajustes.intensidade());
+        let (seno, cosseno) = self.camera.direcao().sin_cos();
+        let desvio = DVec3::new(cosseno * efeito.lado, efeito.altura, seno * efeito.lado);
+        Olhar {
+            olhos: self.achar_olhos() + desvio,
+            camera: self.camera,
+            campo_de_visao: ajustes.campo_em_radianos() * efeito.abertura as f32,
+        }
     }
 }
 
@@ -73,6 +110,7 @@ fn achar_olhos_do_corpo(corpo: &Corpo) -> DVec3 {
 #[cfg(test)]
 mod testes {
     use super::*;
+    use crate::relogio::PASSO;
 
     const QUADRO: Duration = Duration::from_millis(5);
 
@@ -99,9 +137,9 @@ mod testes {
         partida.avancar(Duration::from_millis(250));
         partida.avancar(Duration::from_millis(250));
         partida.soltar_teclas();
-        let (visao, olhos) = (partida.calcular_visao(1.2, 1.0), partida.achar_olhos());
+        let (camera, olhos) = (partida.camera, partida.achar_olhos());
         partida.girar((600.0, 0.0), 0.15);
-        assert_ne!(partida.calcular_visao(1.2, 1.0), visao);
+        assert_ne!(partida.camera, camera);
         assert_eq!(partida.achar_olhos(), olhos);
         partida.avancar(Duration::from_millis(250));
         let freada = partida.achar_olhos() - olhos;
@@ -151,5 +189,134 @@ mod testes {
         partida.soltar_teclas();
         partida.avancar(Duration::from_millis(250));
         assert_eq!(partida.achar_olhos().z, 0.0);
+    }
+
+    /// Corre, pula, cai e gira, e devolve o olhar de cada quadro.
+    fn jogar(ajustes: &Ajustes) -> (Vec<Olhar>, Vec<DVec3>) {
+        let mut partida = Partida::comecar();
+        partida.mudar_tecla(KeyCode::KeyW, true);
+        partida.mudar_tecla(KeyCode::ControlLeft, true);
+        partida.mudar_tecla(KeyCode::Space, true);
+        (0..1200)
+            .map(|_| {
+                partida.girar((0.5, 0.1), 0.15);
+                partida.avancar(QUADRO);
+                (partida.olhar(ajustes), partida.corpo.pes)
+            })
+            .unzip()
+    }
+
+    /// Corre, pula e pousa, e devolve o olhar a cada 100 ms de jogo.
+    fn jogar_em_quadros(quadro: u64, espera: u64) -> Vec<Olhar> {
+        let mut partida = Partida::comecar();
+        partida.avancar(Duration::from_millis(espera));
+        let mut olhares = Vec::new();
+        for decimo in 0..60 {
+            partida.mudar_tecla(KeyCode::Space, decimo == 20);
+            partida.mudar_tecla(KeyCode::KeyW, (30..40).contains(&decimo));
+            partida.mudar_tecla(KeyCode::ControlLeft, (30..40).contains(&decimo));
+            for _ in 0..100 / quadro {
+                partida.avancar(Duration::from_millis(quadro));
+            }
+            olhares.push(partida.olhar(&Ajustes::default()));
+        }
+        olhares
+    }
+
+    #[test]
+    fn a_camera_e_a_mesma_com_o_jogo_rapido_e_com_o_jogo_pesado() {
+        // As esperas põem o pouso no fim, no meio e fora do compasso do quadro longo.
+        for espera in [0, 50, 20] {
+            let (rapido, pesado) = (jogar_em_quadros(1, espera), jogar_em_quadros(100, espera));
+            for (decimo, (rapido, pesado)) in rapido.iter().zip(&pesado).enumerate() {
+                let desvio = (rapido.olhos - pesado.olhos).length();
+                assert!(desvio < 1e-9, "aos {decimo} décimos, {desvio} de desvio");
+                let abertura = (rapido.campo_de_visao - pesado.campo_de_visao).abs();
+                assert!(
+                    abertura < 1e-6,
+                    "aos {decimo} décimos, {abertura} de abertura"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn no_instante_do_pouso_a_camera_ainda_nao_cedeu() {
+        let mut partida = Partida::comecar();
+        for _ in 0..40 {
+            partida.avancar(PASSO);
+        }
+        partida.mudar_tecla(KeyCode::Space, true);
+        partida.avancar(PASSO);
+        partida.mudar_tecla(KeyCode::Space, false);
+        for _ in 0..10 {
+            partida.avancar(PASSO);
+        }
+        partida.avancar(2 * PASSO);
+        assert_eq!(partida.antes.pes.y, 0.0);
+        assert!((partida.olhar(&Ajustes::default()).olhos.y - 1.62).abs() < 1e-9);
+        partida.avancar(PASSO);
+        assert!(partida.olhar(&Ajustes::default()).olhos.y < 1.60);
+    }
+
+    #[test]
+    fn nascer_no_chao_nao_e_uma_queda() {
+        let mut partida = Partida::comecar();
+        for _ in 0..100 {
+            partida.avancar(QUADRO);
+            let altura = partida.olhar(&Ajustes::default()).olhos.y;
+            assert!((altura - 1.62).abs() < 1e-9, "a câmera foi para {altura}");
+        }
+    }
+
+    #[test]
+    fn os_efeitos_nao_mudam_a_mira_nem_o_corpo() {
+        let (com, pes_com) = jogar(&Ajustes::default());
+        let (sem, pes_sem) = jogar(&Ajustes::sem_efeitos());
+        assert_eq!(pes_com, pes_sem);
+        assert_ne!(com, sem);
+        for (com, sem) in com.iter().zip(&sem) {
+            assert_eq!(com.camera, sem.camera);
+            // O ponto na mira sem efeito continua no meio da tela com efeito.
+            let frente = sem.calcular_visao(1.5).inverse() * glam::Vec4::new(0.0, 0.0, 1.0, 1.0);
+            let lugar = com.calcular_visao(1.5) * frente;
+            assert!((lugar.x / lugar.w).abs() < 1e-4 && (lugar.y / lugar.w).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn no_zero_a_camera_fica_exatamente_nos_olhos() {
+        let ajustes = Ajustes::sem_efeitos();
+        let mut partida = Partida::comecar();
+        partida.mudar_tecla(KeyCode::KeyW, true);
+        partida.mudar_tecla(KeyCode::ControlLeft, true);
+        for _ in 0..200 {
+            partida.avancar(QUADRO);
+            let olhar = partida.olhar(&ajustes);
+            assert_eq!(olhar.olhos, partida.achar_olhos());
+            assert_eq!(olhar.campo_de_visao, ajustes.campo_em_radianos());
+        }
+    }
+
+    #[test]
+    fn depois_do_pulo_a_camera_cede_e_volta() {
+        let mut partida = Partida::comecar();
+        let ajustes = Ajustes::default();
+        // O corpo nasce sem tocar o chão, e só pula depois de apoiar os pés.
+        for _ in 0..240 {
+            partida.avancar(QUADRO);
+        }
+        partida.mudar_tecla(KeyCode::Space, true);
+        partida.avancar(QUADRO);
+        partida.mudar_tecla(KeyCode::Space, false);
+        let mut fundo: f64 = 0.0;
+        let mut fim = 0.0;
+        for _ in 0..3 * 60 * 4 {
+            partida.avancar(QUADRO);
+            fim = partida.olhar(&ajustes).olhos.y - partida.achar_olhos().y;
+            fundo = fundo.min(fim);
+        }
+        assert!(fundo < -0.03, "a câmera cedeu só {fundo}");
+        assert!(fim.abs() < 1e-4);
     }
 }

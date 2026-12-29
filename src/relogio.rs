@@ -7,6 +7,13 @@ pub const PASSO: Duration = Duration::from_millis(50);
 /// Depois de uma travada, o jogo não corre para recuperar mais que isto.
 const ATRASO_MAXIMO: Duration = Duration::from_millis(250);
 
+/// Um pedaço do tempo de um quadro, que nunca atravessa um passo.
+pub struct Trecho {
+    pub tempo: Duration,
+    /// O corpo dá um passo no fim deste trecho.
+    pub termina_em_passo: bool,
+}
+
 /// Transforma o tempo dos quadros, que varia, em passos sempre iguais.
 #[derive(Default)]
 pub struct Relogio {
@@ -14,15 +21,25 @@ pub struct Relogio {
 }
 
 impl Relogio {
-    /// Devolve quantos passos o corpo deve dar agora.
-    pub fn avancar(&mut self, tempo: Duration) -> u32 {
-        self.sobra += tempo.min(ATRASO_MAXIMO);
-        let mut passos = 0;
-        while self.sobra >= PASSO {
-            self.sobra -= PASSO;
-            passos += 1;
+    /// Corta o tempo do quadro em cada passo do corpo. Assim, a animação muda no
+    /// instante certo, mesmo em um quadro longo.
+    pub fn avancar(&mut self, tempo: Duration) -> Vec<Trecho> {
+        let mut falta = tempo.min(ATRASO_MAXIMO);
+        let mut trechos = Vec::new();
+        while !falta.is_zero() {
+            let tempo = falta.min(PASSO - self.sobra);
+            falta -= tempo;
+            self.sobra += tempo;
+            let termina_em_passo = self.sobra == PASSO;
+            if termina_em_passo {
+                self.sobra = Duration::ZERO;
+            }
+            trechos.push(Trecho {
+                tempo,
+                termina_em_passo,
+            });
         }
-        passos
+        trechos
     }
 
     /// Quanto já passou do próximo passo, de 0 a 1.
@@ -35,9 +52,12 @@ impl Relogio {
 mod testes {
     use super::*;
 
-    fn contar_passos(quadro: Duration, quadros: u32) -> u32 {
+    fn contar_passos(quadro: Duration, quadros: u32) -> usize {
         let mut relogio = Relogio::default();
-        (0..quadros).map(|_| relogio.avancar(quadro)).sum()
+        (0..quadros)
+            .flat_map(|_| relogio.avancar(quadro))
+            .filter(|trecho| trecho.termina_em_passo)
+            .count()
     }
 
     #[test]
@@ -54,7 +74,12 @@ mod testes {
     #[test]
     fn a_fracao_mostra_quanto_falta_para_o_proximo_passo() {
         let mut relogio = Relogio::default();
-        assert_eq!(relogio.avancar(Duration::from_millis(60)), 1);
+        let trechos: Vec<_> = relogio
+            .avancar(Duration::from_millis(60))
+            .iter()
+            .map(|trecho| (trecho.tempo.as_millis(), trecho.termina_em_passo))
+            .collect();
+        assert_eq!(trechos, [(50, true), (10, false)]);
         assert!((relogio.medir_fracao() - 0.2).abs() < 1e-9);
     }
 }

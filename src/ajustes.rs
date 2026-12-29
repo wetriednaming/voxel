@@ -2,14 +2,26 @@
 
 use std::ops::RangeInclusive;
 
+use winit::keyboard::KeyCode;
+
+use crate::animacao::Intensidade;
+
 const SENSIBILIDADES: RangeInclusive<i32> = 0..=200;
 const CAMPOS_DE_VISAO: RangeInclusive<i32> = 30..=110;
 
+/// Os efeitos da câmera vão de 0% a 200%, de 50 em 50, e voltam ao zero.
+const PASSO_DO_EFEITO: i32 = 50;
+const EFEITO_MAXIMO: i32 = 200;
+
+/// Tudo em porcentagem, menos o campo de visão.
 pub struct Ajustes {
-    /// Em porcentagem, na mesma escala do Minecraft.
+    /// Na mesma escala do Minecraft.
     sensibilidade: i32,
     /// Na vertical, em graus.
     campo_de_visao: i32,
+    balanco: i32,
+    pouso: i32,
+    corrida: i32,
 }
 
 impl Default for Ajustes {
@@ -17,17 +29,27 @@ impl Default for Ajustes {
         Self {
             sensibilidade: 100,
             campo_de_visao: 70,
+            balanco: 100,
+            pouso: 100,
+            corrida: 100,
         }
     }
 }
 
 impl Ajustes {
-    pub fn mudar_sensibilidade(&mut self, passo: i32) {
-        self.sensibilidade = somar(self.sensibilidade, passo, SENSIBILIDADES);
-    }
-
-    pub fn mudar_campo_de_visao(&mut self, passo: i32) {
-        self.campo_de_visao = somar(self.campo_de_visao, passo, CAMPOS_DE_VISAO);
+    /// Devolve `false` quando a tecla não muda nenhum ajuste.
+    pub fn apertar(&mut self, tecla: KeyCode) -> bool {
+        match tecla {
+            KeyCode::ArrowLeft => somar(&mut self.sensibilidade, -1, SENSIBILIDADES),
+            KeyCode::ArrowRight => somar(&mut self.sensibilidade, 1, SENSIBILIDADES),
+            KeyCode::ArrowDown => somar(&mut self.campo_de_visao, -1, CAMPOS_DE_VISAO),
+            KeyCode::ArrowUp => somar(&mut self.campo_de_visao, 1, CAMPOS_DE_VISAO),
+            KeyCode::Digit1 => avancar_efeito(&mut self.balanco),
+            KeyCode::Digit2 => avancar_efeito(&mut self.pouso),
+            KeyCode::Digit3 => avancar_efeito(&mut self.corrida),
+            _ => return false,
+        }
+        true
     }
 
     /// Quantos graus a câmera gira a cada unidade que o mouse anda. A curva é a do
@@ -41,16 +63,40 @@ impl Ajustes {
         (self.campo_de_visao as f32).to_radians()
     }
 
+    pub fn intensidade(&self) -> Intensidade {
+        Intensidade {
+            balanco: f64::from(self.balanco) / 100.0,
+            pouso: f64::from(self.pouso) / 100.0,
+            corrida: f64::from(self.corrida) / 100.0,
+        }
+    }
+
     pub fn descrever(&self) -> String {
         format!(
-            "sensibilidade {}% (← →), campo de visão {}° (↓ ↑)",
-            self.sensibilidade, self.campo_de_visao
+            "sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3)",
+            self.sensibilidade, self.campo_de_visao, self.balanco, self.pouso, self.corrida
         )
     }
 }
 
-fn somar(valor: i32, passo: i32, limites: RangeInclusive<i32>) -> i32 {
-    (valor + passo).clamp(*limites.start(), *limites.end())
+fn somar(valor: &mut i32, passo: i32, limites: RangeInclusive<i32>) {
+    *valor = (*valor + passo).clamp(*limites.start(), *limites.end());
+}
+
+fn avancar_efeito(valor: &mut i32) {
+    *valor = (*valor + PASSO_DO_EFEITO) % (EFEITO_MAXIMO + PASSO_DO_EFEITO);
+}
+
+#[cfg(test)]
+impl Ajustes {
+    pub fn sem_efeitos() -> Self {
+        Self {
+            balanco: 0,
+            pouso: 0,
+            corrida: 0,
+            ..Self::default()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -65,6 +111,12 @@ mod testes {
         .calcular_ganho()
     }
 
+    fn repetir(ajustes: &mut Ajustes, tecla: KeyCode, vezes: u32) {
+        for _ in 0..vezes {
+            assert!(ajustes.apertar(tecla));
+        }
+    }
+
     #[test]
     fn a_sensibilidade_gira_o_mesmo_que_no_minecraft() {
         for (sensibilidade, graus) in [(0, 0.0096), (50, 0.05145), (100, 0.15), (200, 0.6144)] {
@@ -75,11 +127,26 @@ mod testes {
     #[test]
     fn os_ajustes_param_nos_limites() {
         let mut ajustes = Ajustes::default();
-        ajustes.mudar_sensibilidade(1000);
-        ajustes.mudar_campo_de_visao(1000);
+        repetir(&mut ajustes, KeyCode::ArrowRight, 300);
+        repetir(&mut ajustes, KeyCode::ArrowUp, 300);
         assert_eq!((ajustes.sensibilidade, ajustes.campo_de_visao), (200, 110));
-        ajustes.mudar_sensibilidade(-1000);
-        ajustes.mudar_campo_de_visao(-1000);
+        repetir(&mut ajustes, KeyCode::ArrowLeft, 300);
+        repetir(&mut ajustes, KeyCode::ArrowDown, 300);
         assert_eq!((ajustes.sensibilidade, ajustes.campo_de_visao), (0, 30));
+    }
+
+    #[test]
+    fn cada_efeito_tem_o_proprio_ajuste_ate_zero() {
+        let mut ajustes = Ajustes::default();
+        repetir(&mut ajustes, KeyCode::Digit1, 3);
+        repetir(&mut ajustes, KeyCode::Digit2, 1);
+        repetir(&mut ajustes, KeyCode::Digit3, 2);
+        let esperado = Intensidade {
+            balanco: 0.0,
+            pouso: 1.5,
+            corrida: 2.0,
+        };
+        assert_eq!(ajustes.intensidade(), esperado);
+        assert!(!ajustes.apertar(KeyCode::KeyW));
     }
 }

@@ -1,4 +1,5 @@
 mod ajustes;
+mod animacao;
 mod camera;
 mod colisao;
 mod comandos;

@@ -61,24 +61,19 @@ impl Jogo {
         let agora = Instant::now();
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
-        let campo = self.ajustes.campo_em_radianos();
+        let olhar = self.partida.olhar(&self.ajustes);
         let cena = Cena {
-            olhos: self.partida.achar_olhos(),
+            olhos: olhar.olhos,
             caixas: &self.partida.mundo.caixas,
         };
-        video.desenhar(&cena, |proporcao| {
-            self.partida.calcular_visao(campo, proporcao)
-        })
+        video.desenhar(&cena, |proporcao| olhar.calcular_visao(proporcao))
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
-        match tecla {
-            KeyCode::Escape => self.mouse.soltar(janela),
-            KeyCode::ArrowLeft => self.ajustes.mudar_sensibilidade(-1),
-            KeyCode::ArrowRight => self.ajustes.mudar_sensibilidade(1),
-            KeyCode::ArrowDown => self.ajustes.mudar_campo_de_visao(-1),
-            KeyCode::ArrowUp => self.ajustes.mudar_campo_de_visao(1),
-            _ => return,
+        if tecla == KeyCode::Escape {
+            self.mouse.soltar(janela);
+        } else if !self.ajustes.apertar(tecla) {
+            return;
         }
         self.mudar_titulo(janela);
     }
