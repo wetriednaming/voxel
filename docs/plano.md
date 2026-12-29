@@ -42,9 +42,9 @@ O parecer de concepção da Yuna prefere partir da base mais simples que servir,
 
 ## Quem faz o quê
 
-| Quem | O quê |
-| :-- | :-- |
-| Arthur | Decide e joga. Só ele diz se o controle está certo. |
-| Claire | Código e visual |
-| Yuna | Revisa cada parte antes de entrar |
-| Giulia e Yuki | Dizem o que falta para ser divertido |
+| Quem          | O quê                                               |
+| :------------ | :-------------------------------------------------- |
+| Arthur        | Decide e joga. Só ele diz se o controle está certo. |
+| Claire        | Código e visual                                     |
+| Yuna          | Revisa cada parte antes de entrar                   |
+| Giulia e Yuki | Dizem o que falta para ser divertido                |
