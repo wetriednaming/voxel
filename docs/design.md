@@ -11,6 +11,16 @@ O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gos
 - O desempenho faz parte do projeto, então a aparência precisa caber no tempo de cada quadro.
 - As imagens das [medições](pesquisa/medicoes/README.md) são de teste. As cores e as formas delas não são proposta de visual.
 
+## Referência de animação
+
+**[Fresh Moves](https://modrinth.com/resourcepack/tras-fresh-player)**, escolhido pelo Arthur em 29/12/2026. É um pacote para o Minecraft que refaz a animação do jogador parado, andando e nadando. O Arthur acha o andar padrão do Minecraft sem graça.
+
+- **Serve para:** o corpo, na etapa Mexer. Para a mão em primeira pessoa, ele quase não ajuda.
+- **Não serve para:** velocidade, pulo e freio. O pacote só muda a aparência.
+- **Não se copia nada dele.** As nossas animações são próprias.
+
+O que aprendemos com ele e o que entra em cada etapa estão em [as animações](animacoes.md).
+
 ## O que falta escolher
 
 - **Conceito:** a frase que resume a aparência do mundo.

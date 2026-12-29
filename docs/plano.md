@@ -16,13 +16,14 @@ Cada etapa é uma versão. A próxima só começa quando a anterior estiver boa,
 
 | Versão | Etapa | O que dá para fazer | Fica pronta quando |
 | :-- | :-- | :-- | :-- |
-| v0.2.0 | Andar | Olhar, andar, correr, pular e agachar em um terreno pequeno | O Arthur disser que está melhor que o Minecraft |
-| v0.3.0 | Mexer | Mão, animação, quebrar e colocar blocos | Construir for gostoso |
+| v0.2.0 | Andar | Olhar, andar, correr, pular e agachar em um terreno pequeno, com a câmera mostrando os passos | O Arthur disser que está melhor que o Minecraft |
+| v0.3.0 | Mexer | Mão, corpo em terceira pessoa, quebrar e colocar blocos | Construir for gostoso |
 | v0.4.0 | Mundo | Terreno enorme, que carrega sem travar e salva sem perder nada | O Arthur viajar longe sem sentir travada |
 | v0.5.0 | Sobreviver | Itens, criação, perigos e noite | Der vontade de voltar no dia seguinte |
 | v0.6.0 | Juntos | Multiplayer e mods | O Arthur jogar com amigos |
 
 - **A etapa Andar não é protótipo.** É o começo do jogo, e o código dela fica.
+- **As animações começam pelo básico.** O que entra em cada etapa e o que fica para depois está em [as animações](animacoes.md).
 - **As texturas são nossas desde o começo,** com 16 × 16 pixels. Nada do Minecraft entra no repositório, nem de forma provisória.
 - **O multiplayer aparece por último, mas o código nasce preparado para ele.** Quem decide o que acontece no mundo é o servidor, até quando se joga sozinho.
 
