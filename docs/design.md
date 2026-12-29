@@ -2,7 +2,7 @@
 
 O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gosto.md) e as [regras de interface](https://github.com/wetriednaming/manual/blob/main/design/regras.md) valem aqui. Os dois links só abrem para a equipe. Este arquivo guarda só o que é deste projeto.
 
-**O visual do jogo ainda não começou.** Ele depende do centro do jogo, que é a primeira pergunta de [o que decidir](pesquisa/decidir.md).
+**O visual do jogo ainda não começou.** A [direção do jogo](decisoes/0002-a-direcao-do-jogo.md) já existe, mas a aparência continua em aberto.
 
 ## O que já se sabe
 

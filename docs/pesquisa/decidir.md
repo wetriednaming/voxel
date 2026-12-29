@@ -1,12 +1,12 @@
 # O que o Arthur precisa decidir
 
-São cinco perguntas, e nenhuma é sobre linguagem ou engine. A resposta delas é que vai apontar a parte técnica.
+Faltam quatro perguntas, e nenhuma é sobre linguagem ou engine. A resposta delas é que vai apontar a parte técnica. A primeira já foi respondida na [decisão 0002](../decisoes/0002-a-direcao-do-jogo.md).
 
 As sugestões são da Claire. A Giulia, a Yuki e a Yuna ainda vão opinar, então não há pressa.
 
 | # | Pergunta | Sugestão | O que muda com a resposta |
 | :-- | :-- | :-- | :-- |
-| 1 | O que uma pessoa faz nos primeiros quinze minutos que dá vontade de voltar? | Testar em dupla o vale com a ponte e a chuva, que junta as propostas da Yuna | O centro do jogo e o primeiro teste |
+| 1 | Qual é o centro do jogo? | **Respondida:** um jogo tipo Minecraft, com câmera, movimento, mão e animação em primeiro lugar | O centro do jogo e o primeiro teste |
 | 2 | O jogo é para o Arthur e os amigos ou para o público? | Amigos primeiro | O tamanho do servidor, a segurança e o suporte |
 | 3 | Aprender a fazer o núcleo do jogo faz parte da graça? | Se fizer, assumir isso como motivo e aceitar o tempo a mais | Base pronta ou núcleo próprio |
 | 4 | O mundo é de cubos inteiros, de peças menores ou de terreno liso? | Cubos inteiros, com algumas peças menores | Memória, desenho, colisão e construção |
