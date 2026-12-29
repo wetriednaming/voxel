@@ -8,7 +8,7 @@ Aqui está o que cada um escreveu sobre o Voxel em 29/12/2026, antes de existir 
 | :-- | :-- | :-- | :-- |
 | [Ideia](originais/ideia-claire.md) | Claire | O que o jogo quer ser e sete perguntas em aberto | Curto |
 | [Concepção](originais/concepcao-yuna.md), também em [PDF](originais/concepcao-yuna.pdf) | Yuna | Por onde começar e o que pode dar errado | Curto |
-| [Sensação de jogo](originais/sensacao-de-jogo.md), também em [Word](originais/sensacao-de-jogo.docx) | Autoria a confirmar | Controle, construção, combate e testes com jogadores | Médio |
+| [Sensação de jogo](originais/sensacao-de-jogo.md), também em [Word](originais/sensacao-de-jogo.docx) | Yuna | Controle, construção, combate e testes com jogadores | Médio |
 | [Engenharia](originais/engenharia-gemini.md) | Gemini | Caminhos técnicos e um plano de 12 semanas | Médio |
 | [Confiabilidade](originais/confiabilidade-gemini.md) | Gemini | Como não perder nem corromper o mundo do jogador | Longo |
 | [Engenharia](originais/engenharia-claire.md) | Claire | Desempenho, arquitetura e experimentos | Muito longo |

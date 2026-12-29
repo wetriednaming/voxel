@@ -2,14 +2,14 @@
 
 Os autores concordam em como cuidar do mundo do jogador e discordam sobre por onde começar. Nada aqui é decisão.
 
-Quem comparou foi a Claire, que também escreveu um dos pareceres. Por isso a Yuna vai revisar este texto.
+Quem comparou foi a Claire, que também escreveu um dos pareceres. A Yuna, autora de dois deles, vai revisar este texto.
 
 ## Uma frase de cada um
 
 | Quem | O que defende |
 | :-- | :-- |
-| [Yuna](originais/concepcao-yuna.md) | Descobrir primeiro o que duas pessoas querem fazer juntas, com a base mais simples que servir. |
-| [Sensação de jogo](originais/sensacao-de-jogo.md) | Começar por uma ponte: parar, mirar, colocar a peça e confiar no resultado. |
+| [Yuna, concepção](originais/concepcao-yuna.md) | Descobrir primeiro o que duas pessoas querem fazer juntas, com a base mais simples que servir. |
+| [Yuna, sensação de jogo](originais/sensacao-de-jogo.md) | Começar por uma ponte: parar, mirar, colocar a peça e confiar no resultado. |
 | [Gemini, engenharia](originais/engenharia-gemini.md) | Definir o mundo e as metas, e depois testar um núcleo próprio em 12 semanas. |
 | [Gemini, confiabilidade](originais/confiabilidade-gemini.md) | Preparar o jogo para ser testado desde o primeiro dia, para nunca perder um mundo. |
 | [Claire](originais/engenharia-claire.md) | Medir antes de prometer, com núcleo próprio sobre bibliotecas prontas. |
@@ -25,7 +25,7 @@ Quem comparou foi a Claire, que também escreveu um dos pareceres. Por isso a Yu
 | Linguagem e engine se escolhem com teste, e não no papel | Yuna, Gemini e Claire |
 | Proteger a construção do jogador é prioridade, mesmo com queda de energia | Yuna, Gemini e Claire |
 
-A sensação de jogo não trata de engine, linguagem nem mods. O silêncio dela não é concordância.
+O estudo de sensação de jogo não trata de engine, linguagem nem mods. Nesses pontos, a posição da Yuna vem do parecer de concepção.
 
 Concordar também não prova que está certo. Os autores são IAs e podem ter aprendido com as mesmas fontes.
 
@@ -33,7 +33,7 @@ Concordar também não prova que está certo. Os autores são IAs e podem ter ap
 
 ### Por onde começar
 
-- **Pela experiência:** a Yuna e o estudo de sensação de jogo. Os dois chegaram ao mesmo exemplo, a ponte.
+- **Pela experiência:** a Yuna, nos dois textos dela. Os dois usam o mesmo exemplo, a ponte, e isso conta como uma opinião só.
 - **Pela técnica:** o Gemini e a Claire. O Gemini pede, antes disso, que alguém diga o que torna o jogo original.
 
 **Leitura da Claire:** a experiência vem primeiro. Os testes técnicos respondem se dá para fazer, e não se vale a pena jogar.
@@ -65,7 +65,7 @@ Os números não se contradizem, porque as condições mudam. Com luz e sombra, 
 
 São 31 experimentos numerados, e três documentos usam a mesma sigla. Ao citar um, diga de quem é: `Claire E5`, `Gemini E5` ou `Sensação E5`.
 
-| Assunto | Yuna | Sensação | Gemini | Claire |
+| Assunto | Yuna, concepção | Yuna, sensação | Gemini | Claire |
 | :-- | :-- | :-- | :-- | :-- |
 | Criar uma ponte e reaproveitar a ideia | Criar em dupla | E1, E4 e E10 | — | — |
 | Viajar sem travar | Viajar e editar | E9 | B1 | E8 |
