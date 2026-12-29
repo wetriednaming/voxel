@@ -1,4 +1,6 @@
-use ash::{ext, vk};
+use std::ffi::CStr;
+
+use ash::{ext, khr, vk};
 use winit::raw_window_handle::RawDisplayHandle;
 
 use super::validacao::{self, Mensageiro};
@@ -11,6 +13,8 @@ pub struct Instancia {
     mensageiro: Option<Mensageiro>,
     pub api: ash::Instance,
     pub entrada: ash::Entry,
+    /// O sistema sabe avisar quando a tela larga uma imagem.
+    pub avisa_quando_apresentou: bool,
 }
 
 impl Instancia {
@@ -29,6 +33,16 @@ impl Instancia {
 
         let valida = validacao::pode_ligar(&entrada)?;
         let mut extensoes = ash_window::enumerate_required_extensions(tela)?.to_vec();
+        // SAFETY: a chamada só lê a lista de extensões do sistema.
+        let disponiveis = unsafe { entrada.enumerate_instance_extension_properties(None)? };
+        let do_aviso = [
+            khr::get_surface_capabilities2::NAME,
+            ext::surface_maintenance1::NAME,
+        ];
+        let avisa_quando_apresentou = do_aviso.iter().all(|nome| tem_extensao(&disponiveis, nome));
+        if avisa_quando_apresentou {
+            extensoes.extend(do_aviso.map(CStr::as_ptr));
+        }
         let mut camadas = Vec::new();
         if valida {
             extensoes.push(ext::debug_utils::NAME.as_ptr());
@@ -63,12 +77,19 @@ impl Instancia {
             mensageiro: None,
             api,
             entrada,
+            avisa_quando_apresentou,
         };
         if valida {
             instancia.mensageiro = Some(Mensageiro::criar(&instancia.entrada, &instancia.api)?);
         }
         Ok(instancia)
     }
+}
+
+pub fn tem_extensao(lista: &[vk::ExtensionProperties], nome: &CStr) -> bool {
+    lista
+        .iter()
+        .any(|extensao| extensao.extension_name_as_c_str() == Ok(nome))
 }
 
 impl Drop for Instancia {

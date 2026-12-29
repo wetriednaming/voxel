@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
-use ash::{khr, vk};
+use ash::{ext, khr, vk};
 
 use super::{
-    instancia::{Instancia, VERSAO_DO_VULKAN},
+    instancia::{Instancia, VERSAO_DO_VULKAN, tem_extensao},
     superficie::Superficie,
 };
 use crate::Resultado;
@@ -14,6 +14,9 @@ pub struct Placa {
     pub familia: u32,
     pub fila: vk::Queue,
     pub api: ash::Device,
+    /// Sem isto, a cadeia antiga é destruída logo depois que a placa para. Quase
+    /// sempre basta, mas o Vulkan não garante.
+    pub avisa_quando_apresentou: bool,
     pub instancia: Rc<Instancia>,
 }
 
@@ -48,14 +51,23 @@ impl Placa {
         let filas = [vk::DeviceQueueCreateInfo::default()
             .queue_family_index(familia)
             .queue_priorities(&[1.0])];
-        let extensoes = [khr::swapchain::NAME.as_ptr()];
+        let avisa_quando_apresentou = pode_avisar(instancia, fisica)?;
+        let mut extensoes = vec![khr::swapchain::NAME.as_ptr()];
         let mut recursos = vk::PhysicalDeviceVulkan13Features::default()
             .dynamic_rendering(true)
             .synchronization2(true);
-        let pedido = vk::DeviceCreateInfo::default()
+        let mut aviso = vk::PhysicalDeviceSwapchainMaintenance1FeaturesEXT::default()
+            .swapchain_maintenance1(true);
+        if avisa_quando_apresentou {
+            extensoes.push(ext::swapchain_maintenance1::NAME.as_ptr());
+        }
+        let mut pedido = vk::DeviceCreateInfo::default()
             .queue_create_infos(&filas)
             .enabled_extension_names(&extensoes)
             .push_next(&mut recursos);
+        if avisa_quando_apresentou {
+            pedido = pedido.push_next(&mut aviso);
+        }
         // SAFETY: os recursos pedidos foram conferidos em `tem_o_necessario`.
         let api = unsafe { instancia.api.create_device(fisica, &pedido, None)? };
         // SAFETY: a fila 0 desta família foi pedida logo acima.
@@ -65,6 +77,7 @@ impl Placa {
             familia,
             fila,
             api,
+            avisa_quando_apresentou,
             instancia: Rc::clone(instancia),
         })
     }
@@ -129,9 +142,7 @@ fn tem_o_necessario(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Result
             .api
             .enumerate_device_extension_properties(fisica)?
     };
-    let mostra_na_janela = extensoes
-        .iter()
-        .any(|extensao| extensao.extension_name_as_c_str() == Ok(khr::swapchain::NAME));
+    let mostra_na_janela = tem_extensao(&extensoes, khr::swapchain::NAME);
     let mut novos = vk::PhysicalDeviceVulkan13Features::default();
     let mut recursos = vk::PhysicalDeviceFeatures2::default().push_next(&mut novos);
     // SAFETY: a placa tem Vulkan 1.3, então conhece as duas estruturas.
@@ -143,6 +154,29 @@ fn tem_o_necessario(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Result
     Ok(mostra_na_janela
         && novos.dynamic_rendering == vk::TRUE
         && novos.synchronization2 == vk::TRUE)
+}
+
+fn pode_avisar(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Resultado<bool> {
+    // SAFETY: a placa veio da lista desta mesma instância.
+    let extensoes = unsafe {
+        instancia
+            .api
+            .enumerate_device_extension_properties(fisica)?
+    };
+    if !instancia.avisa_quando_apresentou
+        || !tem_extensao(&extensoes, ext::swapchain_maintenance1::NAME)
+    {
+        return Ok(false);
+    }
+    let mut aviso = vk::PhysicalDeviceSwapchainMaintenance1FeaturesEXT::default();
+    let mut recursos = vk::PhysicalDeviceFeatures2::default().push_next(&mut aviso);
+    // SAFETY: a placa tem a extensão, então conhece a estrutura.
+    unsafe {
+        instancia
+            .api
+            .get_physical_device_features2(fisica, &mut recursos)
+    };
+    Ok(aviso.swapchain_maintenance1 == vk::TRUE)
 }
 
 #[cfg(test)]

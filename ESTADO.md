@@ -33,4 +33,4 @@ Nada por enquanto além do ok para cada novidade entrar.
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 18:51.
+Atualizado por Claire em 29/12/2026 às 19:02.

@@ -4,6 +4,7 @@ mod cadeia;
 mod instancia;
 mod placa;
 mod quadro;
+mod recursos;
 mod superficie;
 mod validacao;
 
@@ -70,7 +71,7 @@ impl Video {
         };
         let quadro = &self.quadros[self.atual];
         quadro.esperar()?;
-        let Some(imagem) = cadeia.pedir_imagem(quadro.imagem_pronta)? else {
+        let Some(imagem) = cadeia.pedir_imagem(quadro.imagem_pronta.alca)? else {
             self.precisa_refazer = true;
             return Ok(());
         };

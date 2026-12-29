@@ -2,15 +2,26 @@ use std::rc::Rc;
 
 use ash::{khr, vk};
 
-use super::{placa::Placa, superficie::Superficie};
+use super::{
+    placa::Placa,
+    recursos::{self, Recurso},
+    superficie::Superficie,
+};
 use crate::Resultado;
+
+/// Quanto esperar a tela largar uma cadeia antiga, em nanossegundos. É muito mais
+/// do que ela precisa, e evita que o jogo nunca feche se o driver falhar.
+const ESPERA_MAXIMA: u64 = 2_000_000_000;
 
 pub struct Imagem {
     pub alca: vk::Image,
-    pub vista: vk::ImageView,
+    pub vista: Recurso<vk::ImageView>,
     /// Um por imagem, e não por quadro: a tela pode segurar a imagem por mais
     /// tempo que o quadro que a desenhou.
-    pub desenho_pronto: vk::Semaphore,
+    pub desenho_pronto: Recurso<vk::Semaphore>,
+    /// Abre quando a tela larga o semáforo e a cadeia. Esperar a placa parar não
+    /// garante isso, porque mostrar a imagem não conta como trabalho dela.
+    apresentou: Recurso<vk::Fence>,
 }
 
 /// As imagens que se revezam na janela. É refeita sempre que o tamanho muda.
@@ -83,18 +94,11 @@ impl Cadeia {
                 .view_type(vk::ImageViewType::TYPE_2D)
                 .format(formato)
                 .subresource_range(imagem_inteira());
-            // SAFETY: a imagem pertence a esta cadeia e tem este formato.
-            let vista = unsafe { self.placa.api.create_image_view(&descricao, None)? };
-            // SAFETY: a placa existe enquanto a cadeia existir.
-            let desenho_pronto = unsafe {
-                self.placa
-                    .api
-                    .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)?
-            };
             self.imagens.push(Imagem {
                 alca,
-                vista,
-                desenho_pronto,
+                vista: recursos::criar_vista(&self.placa, &descricao)?,
+                desenho_pronto: recursos::criar_semaforo(&self.placa)?,
+                apresentou: recursos::criar_cerca(&self.placa)?,
             });
         }
         Ok(())
@@ -115,13 +119,25 @@ impl Cadeia {
     }
 
     /// Devolve `false` quando a cadeia não combina mais com a janela.
-    pub fn mostrar(&self, imagem: u32) -> Resultado<bool> {
-        let avisos = [self.imagens[imagem as usize].desenho_pronto];
-        let (cadeias, indices) = ([self.alca], [imagem]);
-        let pedido = vk::PresentInfoKHR::default()
+    pub fn mostrar(&self, indice: u32) -> Resultado<bool> {
+        let imagem = &self.imagens[indice as usize];
+        let avisos = [imagem.desenho_pronto.alca];
+        let cercas = [imagem.apresentou.alca];
+        let (cadeias, indices) = ([self.alca], [indice]);
+        let mut aviso_da_tela = vk::SwapchainPresentFenceInfoEXT::default().fences(&cercas);
+        let mut pedido = vk::PresentInfoKHR::default()
             .wait_semaphores(&avisos)
             .swapchains(&cadeias)
             .image_indices(&indices);
+        if self.placa.avisa_quando_apresentou {
+            // SAFETY: a imagem foi pedida de novo, então a apresentação anterior
+            // dela já acabou e a cerca abre logo.
+            unsafe {
+                self.placa.api.wait_for_fences(&cercas, true, u64::MAX)?;
+                self.placa.api.reset_fences(&cercas)?;
+            }
+            pedido = pedido.push_next(&mut aviso_da_tela);
+        }
         // SAFETY: a imagem foi pedida e desenhada neste mesmo quadro.
         match unsafe { self.api.queue_present(self.placa.fila, &pedido) } {
             Ok(esta_diferente) => Ok(!esta_diferente),
@@ -133,16 +149,23 @@ impl Cadeia {
 
 impl Drop for Cadeia {
     fn drop(&mut self) {
-        // SAFETY: o `Video` espera a placa parar antes de largar uma cadeia.
-        unsafe {
-            for imagem in &self.imagens {
-                self.placa.api.destroy_image_view(imagem.vista, None);
-                self.placa
-                    .api
-                    .destroy_semaphore(imagem.desenho_pronto, None);
+        let cercas: Vec<_> = self
+            .imagens
+            .iter()
+            .map(|imagem| imagem.apresentou.alca)
+            .collect();
+        if !cercas.is_empty() {
+            // SAFETY: as cercas pertencem às imagens desta cadeia. Sem o aviso da
+            // tela, elas nunca fecham, e a espera acaba na hora.
+            let espera = unsafe { self.placa.api.wait_for_fences(&cercas, true, ESPERA_MAXIMA) };
+            if let Err(erro) = espera {
+                eprintln!("A tela não largou as imagens antigas a tempo: {erro}.");
             }
-            self.api.destroy_swapchain(self.alca, None);
         }
+        // As vistas saem antes da cadeia, que é a dona das imagens.
+        self.imagens.clear();
+        // SAFETY: a placa parou, e a tela já largou as imagens.
+        unsafe { self.api.destroy_swapchain(self.alca, None) };
     }
 }
 
