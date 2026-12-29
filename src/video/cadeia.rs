@@ -30,6 +30,7 @@ pub struct Imagem {
 pub struct Cadeia {
     pub imagens: Vec<Imagem>,
     pub tamanho: vk::Extent2D,
+    pub formato: vk::Format,
     alca: vk::SwapchainKHR,
     api: khr::swapchain::Device,
     placa: Rc<Placa>,
@@ -79,22 +80,23 @@ impl Cadeia {
         let mut cadeia = Self {
             imagens: Vec::new(),
             tamanho,
+            formato: formato.format,
             alca,
             api,
             placa: Rc::clone(placa),
             superficie: Rc::clone(superficie),
         };
-        cadeia.preparar_imagens(formato.format)?;
+        cadeia.preparar_imagens()?;
         Ok(Some(cadeia))
     }
 
-    fn preparar_imagens(&mut self, formato: vk::Format) -> Resultado<()> {
+    fn preparar_imagens(&mut self) -> Resultado<()> {
         // SAFETY: a cadeia acabou de ser criada nesta placa.
         for alca in unsafe { self.api.get_swapchain_images(self.alca)? } {
             let descricao = vk::ImageViewCreateInfo::default()
                 .image(alca)
                 .view_type(vk::ImageViewType::TYPE_2D)
-                .format(formato)
+                .format(self.formato)
                 .subresource_range(imagem_inteira());
             self.imagens.push(Imagem {
                 alca,

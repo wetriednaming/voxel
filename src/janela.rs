@@ -3,12 +3,13 @@ use std::sync::Arc;
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalSize, PhysicalSize},
-    event::WindowEvent,
+    event::{DeviceEvent, DeviceId, ElementState, KeyEvent, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    keyboard::{KeyCode, PhysicalKey},
     window::{Window, WindowId},
 };
 
-use crate::{Resultado, video::Video};
+use crate::{Resultado, ajustes::Ajustes, camera::Camera, mouse::Mouse, video::Video};
 
 /// Abre a janela e só devolve quando ela fecha.
 pub fn abrir() -> Resultado<()> {
@@ -22,6 +23,9 @@ pub fn abrir() -> Resultado<()> {
 struct Jogo {
     video: Option<Video>,
     janela: Option<Arc<Window>>,
+    mouse: Mouse,
+    camera: Camera,
+    ajustes: Ajustes,
     falha: Option<Box<dyn std::error::Error>>,
 }
 
@@ -34,6 +38,43 @@ impl Jogo {
         self.video = Some(Video::criar(Arc::clone(&janela))?);
         self.janela = Some(janela);
         Ok(())
+    }
+
+    fn desenhar(&mut self) -> Resultado<()> {
+        let Some(video) = &mut self.video else {
+            return Ok(());
+        };
+        let campo = self.ajustes.campo_em_radianos();
+        video.desenhar(|proporcao| self.camera.calcular_visao(campo, proporcao))
+    }
+
+    fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
+        match tecla {
+            KeyCode::Escape => self.mouse.soltar(janela),
+            KeyCode::ArrowLeft => self.ajustes.mudar_sensibilidade(-1),
+            KeyCode::ArrowRight => self.ajustes.mudar_sensibilidade(1),
+            KeyCode::ArrowDown => self.ajustes.mudar_campo_de_visao(-1),
+            KeyCode::ArrowUp => self.ajustes.mudar_campo_de_visao(1),
+            _ => return,
+        }
+        self.mudar_titulo(janela);
+    }
+
+    fn acompanhar_a_janela(&mut self, janela: &Window) {
+        if self.mouse.esta_preso() {
+            self.mouse.acompanhar(janela);
+            self.mudar_titulo(janela);
+        }
+    }
+
+    /// Enquanto não há menu, o título mostra os ajustes e como voltar ao jogo.
+    fn mudar_titulo(&self, janela: &Window) {
+        let volta = if self.mouse.esta_preso() {
+            "Esc solta o mouse"
+        } else {
+            "clique para jogar"
+        };
+        janela.set_title(&format!("Voxel: {}, {volta}", self.ajustes.descrever()));
     }
 
     fn fechar_se_falhou(&mut self, ciclo: &ActiveEventLoop, resultado: Resultado<()>) {
@@ -53,26 +94,68 @@ impl ApplicationHandler for Jogo {
     }
 
     fn window_event(&mut self, ciclo: &ActiveEventLoop, _: WindowId, evento: WindowEvent) {
-        let Some(video) = &mut self.video else { return };
+        let (Some(video), Some(janela)) = (&mut self.video, self.janela.clone()) else {
+            return;
+        };
+        let janela = &*janela;
         match evento {
             WindowEvent::CloseRequested => ciclo.exit(),
             WindowEvent::Resized(tamanho) => {
                 video.mudar_tamanho();
                 ciclo.set_control_flow(escolher_ritmo(tamanho));
+                self.acompanhar_a_janela(janela);
             }
+            WindowEvent::Moved(_) => self.acompanhar_a_janela(janela),
             WindowEvent::RedrawRequested => {
-                let resultado = video.desenhar();
+                let resultado = self.desenhar();
                 self.fechar_se_falhou(ciclo, resultado);
             }
+            WindowEvent::Focused(true) => {
+                self.mouse.prender_na_abertura(janela);
+                self.mudar_titulo(janela);
+            }
+            WindowEvent::Focused(false) => {
+                self.mouse.soltar(janela);
+                self.mudar_titulo(janela);
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                ..
+            } => {
+                self.mouse.prender(janela);
+                self.mudar_titulo(janela);
+            }
+            WindowEvent::KeyboardInput {
+                event:
+                    KeyEvent {
+                        physical_key: PhysicalKey::Code(tecla),
+                        state: ElementState::Pressed,
+                        ..
+                    },
+                ..
+            } => self.apertar(tecla, janela),
             _ => {}
         }
     }
 
-    fn about_to_wait(&mut self, _: &ActiveEventLoop) {
-        if let Some(janela) = &self.janela
-            && esta_visivel(janela.inner_size())
+    /// O movimento vem direto do mouse, sem a aceleração do sistema.
+    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, evento: DeviceEvent) {
+        if let DeviceEvent::MouseMotion { delta } = evento
+            && self.mouse.esta_preso()
         {
+            self.camera.girar(delta, self.ajustes.calcular_ganho());
+        }
+    }
+
+    fn about_to_wait(&mut self, ciclo: &ActiveEventLoop) {
+        let (Some(video), Some(janela)) = (&self.video, &self.janela) else {
+            return;
+        };
+        if esta_visivel(janela.inner_size()) {
+            let resultado = video.esperar_a_vez();
+            // O sistema entrega o que o mouse andou antes de pedir o desenho.
             janela.request_redraw();
+            self.fechar_se_falhou(ciclo, resultado);
         }
     }
 }

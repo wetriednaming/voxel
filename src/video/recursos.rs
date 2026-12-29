@@ -1,7 +1,7 @@
 //! Objetos do Vulkan que se destroem sozinhos. Assim, quando uma criação falha no
 //! meio, o que já foi criado não fica vivo.
 
-use std::rc::Rc;
+use std::{rc::Rc, slice};
 
 use ash::vk;
 
@@ -74,5 +74,46 @@ pub fn criar_reserva(placa: &Rc<Placa>) -> Resultado<Recurso<vk::CommandPool>> {
     Ok(Recurso::guardar(placa, alca, |api, alca| {
         // SAFETY: vale a garantia de `Recurso::drop`.
         unsafe { api.destroy_command_pool(alca, None) }
+    }))
+}
+
+pub fn criar_entrada(
+    placa: &Rc<Placa>,
+    descricao: &vk::PipelineLayoutCreateInfo<'_>,
+) -> Resultado<Recurso<vk::PipelineLayout>> {
+    // SAFETY: a placa fica guardada junto com a entrada.
+    let alca = unsafe { placa.api.create_pipeline_layout(descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_pipeline_layout(alca, None) }
+    }))
+}
+
+pub fn criar_shader(placa: &Rc<Placa>, codigo: &[u32]) -> Resultado<Recurso<vk::ShaderModule>> {
+    let descricao = vk::ShaderModuleCreateInfo::default().code(codigo);
+    // SAFETY: o código foi conferido na compilação do jogo.
+    let alca = unsafe { placa.api.create_shader_module(&descricao, None)? };
+    Ok(Recurso::guardar(placa, alca, |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_shader_module(alca, None) }
+    }))
+}
+
+pub fn criar_receita(
+    placa: &Rc<Placa>,
+    descricao: &vk::GraphicsPipelineCreateInfo<'_>,
+) -> Resultado<Recurso<vk::Pipeline>> {
+    // SAFETY: a placa fica guardada junto com a receita.
+    let resposta = unsafe {
+        placa.api.create_graphics_pipelines(
+            vk::PipelineCache::null(),
+            slice::from_ref(descricao),
+            None,
+        )
+    };
+    let receitas = resposta.map_err(|(_, erro)| erro)?;
+    Ok(Recurso::guardar(placa, receitas[0], |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_pipeline(alca, None) }
     }))
 }

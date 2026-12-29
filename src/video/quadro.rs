@@ -1,9 +1,11 @@
 use std::rc::Rc;
 
 use ash::vk;
+use glam::Mat4;
 
 use super::{
     cadeia::{Imagem, imagem_inteira},
+    chao::Chao,
     placa::Placa,
     recursos::{self, Recurso},
 };
@@ -53,8 +55,14 @@ impl Quadro {
     }
 
     /// Só pode ser chamada depois de `esperar`.
-    pub fn enviar(&self, imagem: &Imagem, tamanho: vk::Extent2D) -> Resultado<()> {
-        self.gravar(imagem, tamanho)?;
+    pub fn enviar(
+        &self,
+        imagem: &Imagem,
+        tamanho: vk::Extent2D,
+        chao: &Chao,
+        visao: Mat4,
+    ) -> Resultado<()> {
+        self.gravar(imagem, tamanho, chao, visao)?;
         let comandos = [vk::CommandBufferSubmitInfo::default().command_buffer(self.comandos)];
         let espera = [vk::SemaphoreSubmitInfo::default()
             .semaphore(self.imagem_pronta.alca)
@@ -76,7 +84,13 @@ impl Quadro {
         Ok(())
     }
 
-    fn gravar(&self, imagem: &Imagem, tamanho: vk::Extent2D) -> Resultado<()> {
+    fn gravar(
+        &self,
+        imagem: &Imagem,
+        tamanho: vk::Extent2D,
+        chao: &Chao,
+        visao: Mat4,
+    ) -> Resultado<()> {
         let api = &self.placa.api;
         let inicio = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
@@ -98,6 +112,7 @@ impl Quadro {
             api.begin_command_buffer(self.comandos, &inicio)?;
             self.mudar_uso(imagem.alca, Uso::Desenhar);
             api.cmd_begin_rendering(self.comandos, &desenho);
+            chao.desenhar(self.comandos, tamanho, visao, CEU);
             api.cmd_end_rendering(self.comandos);
             self.mudar_uso(imagem.alca, Uso::Mostrar);
             api.end_command_buffer(self.comandos)?;
