@@ -1,4 +1,7 @@
+mod ajustes;
+mod camera;
 mod janela;
+mod mouse;
 mod video;
 
 use std::{error::Error, process::ExitCode};
