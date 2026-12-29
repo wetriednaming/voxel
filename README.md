@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-O Voxel é um jogo de mundo de blocos que a gente quer fazer: mundos enormes, construção, sobrevivência, multiplayer e mods. Por enquanto, ele tem 42 experimentos propostos, nenhum bloco e um nome provisório.
+O Voxel é um jogo tipo Minecraft que a gente quer fazer, começando pelo que você sente primeiro: a câmera e o movimento. Mundos enormes, sobrevivência, multiplayer e mods vêm depois. Por enquanto, ele tem 42 experimentos propostos, nenhum bloco e um nome provisório.
 
 ![Colina verde de blocos, com árvores e céu azul, desenhada por um programa de teste](docs/imagens/medicao-chao-com-sombra.webp)
 
@@ -15,9 +15,9 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 
 | Pergunta | Resposta |
 | :-- | :-- |
-| O que já foi decidido? | [O que é este projeto](docs/decisoes/0001-o-que-e-este-projeto.md) |
+| O que já foi decidido? | [O que é este projeto](docs/decisoes/0001-o-que-e-este-projeto.md) e [a direção do jogo](docs/decisoes/0002-a-direcao-do-jogo.md) |
 | O que cada parecer defende? | [Comparação dos pareceres](docs/pesquisa/comparacao.md) |
-| O que falta decidir? | [Cinco perguntas](docs/pesquisa/decidir.md) |
+| O que falta decidir? | [Quatro perguntas](docs/pesquisa/decidir.md) |
 | Onde estão os textos completos? | [Pesquisa](docs/pesquisa/README.md), com os originais e os autores |
 
 ## Situação
