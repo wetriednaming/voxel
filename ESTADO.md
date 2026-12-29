@@ -12,6 +12,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 1. A Yuna revisa [a câmera que gira com o mouse](https://github.com/wetriednaming/voxel/issues/22).
 2. Depois vêm [o corpo](https://github.com/wetriednaming/voxel/issues/23), [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), [a câmera que mostra os passos](https://github.com/wetriednaming/voxel/issues/31), [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
+3. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
 
@@ -34,4 +35,4 @@ Nada por enquanto além do ok para cada novidade entrar.
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 19:40.
+Atualizado por Claire em 29/12/2026 às 19:55.
