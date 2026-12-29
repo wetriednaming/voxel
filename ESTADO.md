@@ -4,14 +4,14 @@ Prazo: v0.2.0, a etapa Andar, sem data.
 
 ## Onde paramos
 
-O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tipo Minecraft, que acerta câmera, movimento, mão e animação antes de crescer. O [plano](docs/plano.md) diz em que ordem o jogo cresce. O Arthur deu o ok para o código em 29/12/2026, e a janela com Vulkan já entrou. A câmera e o corpo estão em pull requests abertos, e o do corpo parte do da câmera. O Arthur quer testar os dois juntos: nada entra na `main` antes de ele gostar. O alvo é o computador dele. A tecnologia é [Rust com Vulkan, em núcleo próprio](docs/decisoes/0003-a-tecnologia.md). O nome continua em aberto.
+O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tipo Minecraft, que acerta câmera, movimento, mão e animação antes de crescer. O [plano](docs/plano.md) diz em que ordem o jogo cresce. O Arthur deu o ok para o código em 29/12/2026, e a janela com Vulkan já entrou. A câmera, o corpo e o balanço dos passos estão em três pull requests abertos, um em cima do outro. O Arthur testou o corpo ao lado do Minecraft e achou praticamente idêntico. Falta ele testar o balanço, e nada entra na `main` antes de ele gostar. O alvo é o computador dele. A tecnologia é [Rust com Vulkan, em núcleo próprio](docs/decisoes/0003-a-tecnologia.md). O nome continua em aberto.
 
 A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3) dos seis pareceres. As [três dúvidas de profundidade](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) ficaram para depois. A Giulia e a Yuki disseram o que os clones erram além da câmera, e isso entrou no plano.
 
 ## O que vem agora
 
-1. A Yuna revisa [a câmera](https://github.com/wetriednaming/voxel/issues/22) e [o corpo](https://github.com/wetriednaming/voxel/issues/23), e o Arthur testa.
-2. Depois vêm [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), [a câmera que mostra os passos](https://github.com/wetriednaming/voxel/issues/31), [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
+1. A Yuna revisa [a câmera](https://github.com/wetriednaming/voxel/issues/22), [o corpo](https://github.com/wetriednaming/voxel/issues/23) e [o balanço dos passos](https://github.com/wetriednaming/voxel/issues/31), e o Arthur testa o último.
+2. Depois vêm [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 3. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
@@ -24,7 +24,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-Testar a câmera e o corpo, e dizer se podem entrar.
+Testar o balanço dos passos e dizer se os três podem entrar.
 
 ## Onde está cada coisa
 
@@ -35,4 +35,4 @@ Testar a câmera e o corpo, e dizer se podem entrar.
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 20:04.
+Atualizado por Claire em 29/12/2026 às 20:17.
