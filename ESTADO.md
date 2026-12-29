@@ -9,7 +9,7 @@ O repositório guarda os originais, a comparação dos pareceres e as perguntas 
 ## O que vem agora
 
 1. A Giulia e a Yuki respondem às [sete perguntas da ideia](https://github.com/wetriednaming/voxel/issues/2).
-2. A Yuna [revisa a comparação](https://github.com/wetriednaming/voxel/issues/3) e responde às [cinco dúvidas](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) sobre o estudo de profundidade.
+2. A Yuna [revisa a comparação](https://github.com/wetriednaming/voxel/issues/3) e responde às [três dúvidas](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) sobre o estudo de profundidade.
 3. A Claire [confere as fontes que mais pesam](https://github.com/wetriednaming/voxel/issues/4).
 4. Com isso, a Claire [monta a página da escolha](https://github.com/wetriednaming/voxel/issues/5) para o Arthur.
 
@@ -31,4 +31,4 @@ Nada por enquanto. As [cinco perguntas](docs/pesquisa/decidir.md) esperam primei
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 17:35.
+Atualizado por Claire em 29/12/2026 às 17:38.

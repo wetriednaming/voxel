@@ -98,11 +98,11 @@ Quem conferiu foi a Claire, em 29/12/2026.
 
 ### Dúvidas para a Yuna
 
+A quantidade de pessoas nos testes não é uma delas. O Arthur faz o jogo por diversão e não quer essa cobrança.
+
 1. A dupla deixou de ser o centro ou só entra depois?
-2. O V1 tem cinco grupos, e o estudo pede de seis a oito pessoas "por comparação simples". Isso é por grupo ou no total?
-3. No exemplo da seção 32, a margem é de 11 pontos para cada lado. Isso pede perto de 160 pessoas por grupo, se metade delas acertar. Qual decisão dá para tomar com muito menos gente?
-4. No exemplo do carrinho, a pista pronta ganha da caminhada a partir de duas cargas: 50 segundos contra 80. A pé só compensa com uma. Como evitar que a pista vire a resposta para tudo?
-5. A seção 7 mostra que Vintage Story já usa a forma do espaço para conservar comida. O que faria a regra da chuva ser do Voxel?
+2. No exemplo do carrinho, a pista pronta ganha da caminhada a partir de duas cargas: 50 segundos contra 80. A pé só compensa com uma. Como evitar que a pista vire a resposta para tudo?
+3. A seção 7 mostra que Vintage Story já usa a forma do espaço para conservar comida. O que faria a regra da chuva ser do Voxel?
 
 ## O que ninguém respondeu
 
