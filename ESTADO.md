@@ -23,7 +23,7 @@ O repositório guarda os originais, a comparação dos pareceres e as perguntas 
 
 ## Depende do Arthur
 
-- Aprovar o repositório. Até lá, nenhum pull request é juntado sem ele ver.
+Nada por enquanto. As [cinco perguntas](docs/pesquisa/decidir.md) esperam primeiro a opinião da equipe.
 
 ## Onde está cada coisa
 
@@ -31,4 +31,4 @@ O repositório guarda os originais, a comparação dos pareceres e as perguntas 
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 17:26.
+Atualizado por Claire em 29/12/2026 às 17:30.
