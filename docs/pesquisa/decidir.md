@@ -6,7 +6,7 @@ As sugestões são da Claire. A Giulia, a Yuki e a Yuna ainda vão opinar, entã
 
 | # | Pergunta | Sugestão | O que muda com a resposta |
 | :-- | :-- | :-- | :-- |
-| 1 | O que uma pessoa faz nos primeiros quinze minutos que dá vontade de voltar? | Testar a ponte em dupla, que apareceu em dois pareceres | O centro do jogo e o primeiro teste |
+| 1 | O que uma pessoa faz nos primeiros quinze minutos que dá vontade de voltar? | Testar a ponte em dupla, que é a proposta da Yuna | O centro do jogo e o primeiro teste |
 | 2 | O jogo é para o Arthur e os amigos ou para o público? | Amigos primeiro | O tamanho do servidor, a segurança e o suporte |
 | 3 | Aprender a fazer o núcleo do jogo faz parte da graça? | Se fizer, assumir isso como motivo e aceitar o tempo a mais | Base pronta ou núcleo próprio |
 | 4 | O mundo é de cubos inteiros, de peças menores ou de terreno liso? | Cubos inteiros, com algumas peças menores | Memória, desenho, colisão e construção |
