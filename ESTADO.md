@@ -10,8 +10,7 @@ O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tip
 
 1. A Giulia e a Yuki dizem [o que os clones de Minecraft erram além da câmera](https://github.com/wetriednaming/voxel/issues/2).
 2. A Yuna [revisa a comparação](https://github.com/wetriednaming/voxel/issues/3), começando por câmera e movimento. As [três dúvidas](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) sobre o estudo de profundidade esperam.
-3. A Claire [levanta como o Minecraft faz a câmera e o movimento](https://github.com/wetriednaming/voxel/issues/4), com números e fontes.
-4. Com isso, a Claire [monta a página da escolha](https://github.com/wetriednaming/voxel/issues/5) para o Arthur.
+3. Com isso, a Claire [monta a página da escolha](https://github.com/wetriednaming/voxel/issues/5) para o Arthur.
 
 ## Cuidado com
 
@@ -29,6 +28,7 @@ Nada por enquanto. As [quatro perguntas](docs/pesquisa/decidir.md) que faltam es
 
 - O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md) e [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md).
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
+- O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 17:58.
+Atualizado por Claire em 29/12/2026 às 17:59.
