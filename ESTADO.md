@@ -10,7 +10,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. A Claire monta [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), e o Arthur escolhe o estilo entre opções lado a lado.
+1. [O terreno com texturas](https://github.com/wetriednaming/voxel/issues/24) está pronto para a Yuna revisar, com [três estilos](docs/design.md#texturas-o-estilo-em-escolha). Depois da escolha, a Claire tira os outros dois e a tecla T.
 2. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 3. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
@@ -24,7 +24,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-Nada por enquanto além do ok para cada novidade entrar.
+Escolher o estilo das texturas. A tecla T troca de um para o outro no jogo, e a Claire recomenda a Lisa. Cada novidade também espera o ok dele para entrar.
 
 ## Onde está cada coisa
 
@@ -35,4 +35,4 @@ Nada por enquanto além do ok para cada novidade entrar.
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 20:44.
+Atualizado por Claire em 29/12/2026 às 20:57.
