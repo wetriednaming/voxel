@@ -6,12 +6,12 @@ Prazo: v0.1.0, só a fase de pesquisa, até 12/01/2027.
 
 O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tipo Minecraft, que acerta câmera, movimento, mão e animação antes de crescer. O [plano](docs/plano.md) diz quando começa o código e em que ordem o jogo cresce. Não existe código ainda. Nome, linguagem e engine continuam em aberto.
 
-A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3) dos seis pareceres. As [três dúvidas de profundidade](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) ficaram para depois.
+A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3) dos seis pareceres. As [três dúvidas de profundidade](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) ficaram para depois. A Giulia e a Yuki disseram o que os clones erram além da câmera, e isso entrou no plano.
 
 ## O que vem agora
 
-1. A Giulia e a Yuki dizem [o que os clones de Minecraft erram além da câmera](https://github.com/wetriednaming/voxel/issues/2).
-2. A Claire [monta a escolha da tecnologia](https://github.com/wetriednaming/voxel/issues/5), cada integrante opina uma vez e o Arthur decide.
+1. A Yuna diz uma vez, na [issue 5](https://github.com/wetriednaming/voxel/issues/5), se mudou de posição sobre a tecnologia.
+2. O Arthur escolhe, e a escolha vira a decisão 0003.
 
 ## Cuidado com
 
@@ -23,7 +23,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-Nada por enquanto. As [quatro perguntas](docs/pesquisa/decidir.md) que faltam esperam primeiro a opinião da equipe.
+A [escolha da tecnologia](docs/pesquisa/tecnologia.md) e o computador mais fraco que precisa rodar bem.
 
 ## Onde está cada coisa
 
@@ -33,4 +33,4 @@ Nada por enquanto. As [quatro perguntas](docs/pesquisa/decidir.md) que faltam es
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 18:14.
+Atualizado por Claire em 29/12/2026 às 18:25.

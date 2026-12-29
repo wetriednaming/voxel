@@ -1,8 +1,8 @@
 # O que o Arthur precisa decidir
 
-Faltam quatro perguntas, e nenhuma é sobre linguagem ou engine. A resposta delas é que vai apontar a parte técnica. A primeira já foi respondida na [decisão 0002](../decisoes/0002-a-direcao-do-jogo.md).
+Agora faltam a [escolha da tecnologia](tecnologia.md) e a pergunta 5. A escolha da tecnologia também responde a pergunta 3. As perguntas 2 e 4 podem esperar. A primeira já foi respondida na [decisão 0002](../decisoes/0002-a-direcao-do-jogo.md).
 
-As sugestões são da Claire. A Giulia, a Yuki e a Yuna ainda vão opinar, então não há pressa.
+As sugestões são da Claire.
 
 | # | Pergunta | Sugestão | O que muda com a resposta |
 | :-- | :-- | :-- | :-- |
@@ -14,7 +14,6 @@ As sugestões são da Claire. A Giulia, a Yuki e a Yuna ainda vão opinar, entã
 
 ## O que pode esperar
 
-- **Linguagem, engine e API gráfica:** dependem das respostas 1, 3 e 5 e de teste.
 - **Nome:** Voxel é provisório.
 - **Limite de altura e número de jogadores:** dependem das respostas 1 e 2.
 - **Console e celular:** só se a resposta 2 for o público.
