@@ -22,9 +22,11 @@ Os padrões moram no [`manual`](https://github.com/wetriednaming/manual) e valem
 ## Comandos
 
 - Instalar: `npm ci && pip install pytest ruff`
-- Rodar: ainda não há jogo. O comando entra aqui junto com ele.
-- Testar: `npm run teste` e `python3 -m pytest`. Por enquanto, os dois só testam a pasta `exemplos`.
-- Conferir o formato: `npm run formato && npm run lint && ruff check . && ruff format --check .`
+- Rodar: `cargo run`. O [Rust](https://rustup.rs) baixa sozinho a versão certa. O [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) liga os avisos de erro da placa de vídeo.
+- Se o Windows disser que não consegue abrir um arquivo de `target`, o caminho da pasta é longo demais. Aponte `CARGO_TARGET_DIR` para uma pasta de caminho curto.
+- Testar: `cargo test`, `npm run teste` e `python3 -m pytest`. Os dois últimos só testam a pasta `exemplos`.
+- Conferir o formato: `cargo fmt --check && cargo clippy --all-targets -- -D warnings`
+- Conferir o formato do resto: `npm run formato && npm run lint && ruff check . && ruff format --check .`
 - Conferir este arquivo, o `ESTADO.md` e as lacunas: `python3 ferramentas/conferir.py`
 - Conferir os links: `python3 ferramentas/conferir_links.py`
 
