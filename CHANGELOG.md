@@ -9,3 +9,5 @@ Ao publicar, "Não lançado" vira `## [0.1.0] - 2027-01-07`, com uma frase, uma 
 ### Novidades
 
 - O jogo abre uma janela desenhada com Vulkan.
+- A câmera gira com o mouse, em primeira pessoa, sobre um chão simples.
+- As setas mudam a sensibilidade e o campo de visão. Os dois voltam ao padrão quando o jogo abre.
