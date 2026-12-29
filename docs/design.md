@@ -7,6 +7,7 @@ O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gos
 ## O que já se sabe
 
 - O visual é original. Quem olhar uma captura não pode confundir com o Minecraft.
+- As texturas são nossas, com 16 × 16 pixels.
 - O desempenho faz parte do projeto, então a aparência precisa caber no tempo de cada quadro.
 - As imagens das [medições](pesquisa/medicoes/README.md) são de teste. As cores e as formas delas não são proposta de visual.
 
