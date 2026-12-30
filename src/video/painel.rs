@@ -4,6 +4,7 @@ use ash::vk;
 
 use super::{
     placa::Placa,
+    profundidade,
     receita::{self, Pedido, QUEM_LE_OS_DADOS},
     recursos::{self, Recurso},
 };
@@ -52,12 +53,16 @@ impl Painel {
         let receita = receita::montar(
             placa,
             &Pedido {
-                formato,
+                formato: Some(formato),
+                formato_da_distancia: profundidade::FORMATO,
                 entrada: entrada.alca,
                 shader: SHADER,
+                vertice: c"posicionar",
+                fragmento: c"pintar",
                 leitura: &[],
                 campos: &[],
                 // Fica por cima de tudo, então a distância não importa.
+                corte: vk::CullModeFlags::NONE,
                 distancia: vk::PipelineDepthStencilStateCreateInfo::default(),
                 mistura: misturar_pela_opacidade(),
             },

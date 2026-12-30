@@ -1,0 +1,34 @@
+# mudam em cada milhão de pixels, e a maior mudança, de 0 a 255
+lugar;hora;variante;mudam;maior
+nascimento;0;tudo;0.0;1
+nascimento;0;sem cor;0.0;1
+nascimento;6;tudo;0.0;1
+nascimento;6;sem cor;0.0;0
+nascimento;12;tudo;0.0;1
+nascimento;12;sem cor;0.0;1
+nascimento;18;tudo;0.0;1
+nascimento;18;sem cor;0.0;1
+bosque;0;tudo;0.0;1
+bosque;0;sem cor;0.0;1
+bosque;6;tudo;0.0;1
+bosque;6;sem cor;0.0;0
+bosque;12;tudo;0.0;1
+bosque;12;sem cor;0.0;1
+bosque;18;tudo;0.0;1
+bosque;18;sem cor;0.0;1
+ponte;0;tudo;0.0;1
+ponte;0;sem cor;0.0;1
+ponte;6;tudo;0.0;1
+ponte;6;sem cor;0.0;0
+ponte;12;tudo;0.0;1
+ponte;12;sem cor;0.0;1
+ponte;18;tudo;0.0;1
+ponte;18;sem cor;0.0;1
+alto;0;tudo;0.0;1
+alto;0;sem cor;0.0;1
+alto;6;tudo;0.0;1
+alto;6;sem cor;0.0;0
+alto;12;tudo;0.0;1
+alto;12;sem cor;0.0;1
+alto;18;tudo;0.0;1
+alto;18;sem cor;0.0;1

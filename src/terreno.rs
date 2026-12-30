@@ -80,6 +80,7 @@ pub fn montar() -> Mundo {
     });
     aplainar(&mut mundo, [-3, -14], [8, 5], 3);
     levantar_a_rocha(&mut mundo);
+    cavar_a_gruta(&mut mundo);
     plantar_o_bosque(&mut mundo);
     for (menor, tamanho, bloco) in CAIXAS {
         let menor = IVec3::from_array(menor);
@@ -180,6 +181,16 @@ fn levantar_a_rocha(mundo: &mut Mundo) {
     mundo.encher(fenda.with_z(-14), IVec3::new(-7, MAIOR.y, -6), None);
 }
 
+/// Uma sala dentro da rocha, para ver o sol entrar no escuro. De manhã e ao meio-dia, ele passa
+/// pelo buraco do teto. No entardecer, pela porta.
+fn cavar_a_gruta(mundo: &mut Mundo) {
+    mundo.encher(IVec3::new(-13, 0, -18), IVec3::new(-9, 4, -13), None);
+    let porta = IVec3::new(-14, 0, -16);
+    mundo.encher(porta, porta + IVec3::new(1, 2, 1), None);
+    let buraco = IVec3::new(-12, 4, -15);
+    mundo.encher(buraco, buraco.with_y(MAIOR.y) + IVec3::new(1, 0, 1), None);
+}
+
 fn plantar_o_bosque(mundo: &mut Mundo) {
     let (menor, maior) = (IVec3::new(5, 4, -14), IVec3::new(12, 6, -7));
     mundo.encher(menor, maior, Some(Bloco::Folha));
@@ -262,6 +273,26 @@ mod testes {
             }
             assert_eq!(mundo.tem_bloco(IVec3::new(-8, 2, z)), z < -14);
         }
+    }
+
+    #[test]
+    fn a_gruta_so_abre_pela_porta_e_pelo_teto() {
+        let mundo = montar();
+        let (menor, maior) = (IVec3::new(-13, 0, -18), IVec3::new(-9, 4, -13));
+        let mut abertos = Vec::new();
+        for x in menor.x - 1..=maior.x {
+            for y in menor.y..=maior.y {
+                for z in menor.z - 1..=maior.z {
+                    let lugar = IVec3::new(x, y, z);
+                    let fora = (lugar.cmplt(menor) | lugar.cmpge(maior)).bitmask();
+                    // A luz não passa por uma quina, então só conta quem encosta na sala.
+                    if fora.count_ones() == 1 && !mundo.tem_bloco(lugar) {
+                        abertos.push([x, y, z]);
+                    }
+                }
+            }
+        }
+        assert_eq!(abertos, [[-14, 0, -16], [-14, 1, -16], [-12, 4, -15]]);
     }
 
     #[test]

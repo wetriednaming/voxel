@@ -11,7 +11,7 @@ use crate::{
     relogio::PASSO,
 };
 
-const OLHOS_EM_PE: f64 = 1.62;
+pub const OLHOS_EM_PE: f64 = 1.62;
 const OLHOS_AGACHADO: f64 = 1.54;
 
 const FORCA_NO_CHAO: f64 = 0.1;
