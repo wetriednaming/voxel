@@ -1,34 +1,34 @@
 # em cada milhão de pixels, por quadro
 movimento;lugar;hora;variante;mudam;tremem;vão e voltam
 câmera andando;nascimento;9;sem luz;78384.9;598.7;742533.3
-câmera andando;nascimento;9;tudo;74837.4;602.3;737171.1
+câmera andando;nascimento;9;tudo;74767.1;578.0;737133.0
 câmera andando;nascimento;17.2;sem luz;78384.9;598.7;742533.3
-câmera andando;nascimento;17.2;tudo;54483.8;450.9;719115.5
+câmera andando;nascimento;17.2;tudo;54515.4;444.4;719174.9
 câmera andando;bosque;9;sem luz;122500.7;2365.1;832924.4
-câmera andando;bosque;9;tudo;97806.1;2034.4;804166.7
+câmera andando;bosque;9;tudo;97662.5;2025.1;804240.9
 câmera andando;bosque;17.2;sem luz;122500.7;2365.1;832924.4
-câmera andando;bosque;17.2;tudo;97684.1;2050.6;790722.9
+câmera andando;bosque;17.2;tudo;97759.8;2027.6;790729.6
 câmera andando;ponte;9;sem luz;117735.3;2689.9;745330.3
-câmera andando;ponte;9;tudo;110630.9;2510.5;747036.6
+câmera andando;ponte;9;tudo;110709.9;2500.7;747054.9
 câmera andando;ponte;17.2;sem luz;117735.3;2689.9;745330.3
-câmera andando;ponte;17.2;tudo;75422.9;1879.3;726882.2
-câmera andando;alto;9;sem luz;22163.9;237.1;565845.4
-câmera andando;alto;9;tudo;19063.1;206.7;543046.4
-câmera andando;alto;17.2;sem luz;22163.9;237.1;565845.4
-câmera andando;alto;17.2;tudo;16036.5;128.2;513526.2
+câmera andando;ponte;17.2;tudo;75280.0;1850.5;725451.9
+câmera andando;alto;9;sem luz;22163.8;237.0;565681.4
+câmera andando;alto;9;tudo;18972.3;186.0;541603.0
+câmera andando;alto;17.2;sem luz;22163.8;237.0;565681.4
+câmera andando;alto;17.2;tudo;16083.1;122.0;513001.1
 sol andando;nascimento;9;sem luz;0.0;0.0;0.0
-sol andando;nascimento;9;tudo;0.0;0.0;233.9
+sol andando;nascimento;9;tudo;0.0;0.0;179.4
 sol andando;nascimento;17.2;sem luz;0.0;0.0;0.0
-sol andando;nascimento;17.2;tudo;31.9;0.0;393.5
+sol andando;nascimento;17.2;tudo;31.9;0.0;293.2
 sol andando;bosque;9;sem luz;0.0;0.0;0.0
-sol andando;bosque;9;tudo;0.0;0.0;345.3
+sol andando;bosque;9;tudo;0.0;0.0;251.7
 sol andando;bosque;17.2;sem luz;0.0;0.0;0.0
-sol andando;bosque;17.2;tudo;147.8;0.0;661.2
+sol andando;bosque;17.2;tudo;147.0;0.0;762.0
 sol andando;ponte;9;sem luz;0.0;0.0;0.0
-sol andando;ponte;9;tudo;0.0;0.0;176.5
+sol andando;ponte;9;tudo;0.0;0.0;243.1
 sol andando;ponte;17.2;sem luz;0.0;0.0;0.0
-sol andando;ponte;17.2;tudo;94.0;0.0;278.7
+sol andando;ponte;17.2;tudo;94.0;0.0;368.0
 sol andando;alto;9;sem luz;0.0;0.0;0.0
-sol andando;alto;9;tudo;0.0;0.0;1026.7
+sol andando;alto;9;tudo;0.0;0.0;920.1
 sol andando;alto;17.2;sem luz;0.0;0.0;0.0
-sol andando;alto;17.2;tudo;1.6;0.0;508.8
+sol andando;alto;17.2;tudo;1.6;0.0;701.7
