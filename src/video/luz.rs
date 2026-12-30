@@ -187,14 +187,13 @@ impl Luz {
             placa: Rc::clone(placa),
         };
         // Sem a sombra ligada, ninguém desenha os mapas, mas o shader ainda os cita.
-        enviar_e_esperar(placa, |comandos| {
+        enviar_e_esperar(placa, luz, |comandos, luz| {
             // SAFETY: os comandos estão sendo gravados, e ninguém usa os mapas ainda.
             unsafe {
                 luz.mudar_mapas(comandos, 0..CAMADAS, Uso::Desenhar);
                 luz.mudar_mapas(comandos, 0..CAMADAS, Uso::Ler);
             }
-        })?;
-        Ok(luz)
+        })
     }
 
     /// Guarda o que este quadro precisa saber da luz. A placa já precisa ter terminado o uso

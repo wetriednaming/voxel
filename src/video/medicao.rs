@@ -1,6 +1,6 @@
 //! A bancada que mede a luz. Desenha fora da tela, e a própria placa cronometra cada passada.
 
-use std::{rc::Rc, sync::Arc};
+use std::{process, rc::Rc, sync::Arc};
 
 use ash::vk;
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
@@ -11,7 +11,7 @@ use super::{
     instancia::Instancia,
     luz::{CEU, Luz},
     memoria::{self, Tampao},
-    placa::Placa,
+    placa::{Placa, pode_destruir},
     profundidade::Profundidade,
     recursos::{self, Recurso},
     superficie::Superficie,
@@ -227,7 +227,7 @@ impl Bancada {
                     .layer_count(1),
             )
             .image_extent(self.alvo.tamanho.into())];
-        enviar_e_esperar(&self.placa, |comandos| {
+        enviar_e_esperar(&self.placa, (), |comandos, ()| {
             // SAFETY: `gravar` deixou a imagem pronta para ser copiada.
             unsafe {
                 self.placa.api.cmd_copy_image_to_buffer(
@@ -351,8 +351,10 @@ impl Bancada {
 
 impl Drop for Bancada {
     fn drop(&mut self) {
-        if let Err(erro) = self.placa.esperar_parar() {
-            eprintln!("A placa de vídeo não terminou a medição: {erro}.");
+        // Sair sem destruir nada é o único jeito seguro, porque os campos caem logo depois.
+        if !pode_destruir(self.placa.esperar_parar()) {
+            eprintln!("A placa de vídeo não terminou a medição.");
+            process::exit(1);
         }
         // SAFETY: a placa parou, e só a bancada usa este relógio.
         unsafe { self.placa.api.destroy_query_pool(self.relogio, None) };

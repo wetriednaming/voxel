@@ -63,25 +63,12 @@ impl Jogo {
     }
 
     fn desenhar(&mut self) -> Resultado<()> {
-        if self.video.is_none() {
-            return Ok(());
-        }
-        let agora = Instant::now();
-        let tempo = agora - self.ultimo_quadro;
-        self.partida.avancar(tempo);
-        // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
-        if self.contador.contar(tempo) {
-            self.texto_do_contador = painel::escrever(self.contador.ler());
-            if let Some(janela) = &self.janela
-                && self.partida.dia.esta_andando()
-            {
-                self.mudar_titulo(janela);
-            }
-        }
-        self.ultimo_quadro = agora;
         let Some(video) = &mut self.video else {
             return Ok(());
         };
+        let agora = Instant::now();
+        self.partida.avancar(agora - self.ultimo_quadro);
+        self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
         let luz = (self.partida.dia.iluminar(), self.ajustes.partes());
         let linhas: &[Linha] = if self.ajustes.mostra_fps() {
@@ -89,9 +76,20 @@ impl Jogo {
         } else {
             &[]
         };
-        video.desenhar(olhar.olhos, luz, linhas, |proporcao| {
+        let desenhou = video.desenhar(olhar.olhos, luz, linhas, |proporcao| {
             olhar.calcular_visao(proporcao)
-        })
+        })?;
+        // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
+        if desenhou && self.contador.marcar(agora) {
+            self.texto_do_contador = painel::escrever(self.contador.ler());
+            // A hora no título acompanha o sol, no mesmo ritmo do contador.
+            if let Some(janela) = &self.janela
+                && self.partida.dia.esta_andando()
+            {
+                self.mudar_titulo(janela);
+            }
+        }
+        Ok(())
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
@@ -151,7 +149,7 @@ impl ApplicationHandler for Jogo {
             WindowEvent::CloseRequested => ciclo.exit(),
             WindowEvent::Resized(tamanho) => {
                 video.mudar_tamanho();
-                self.contador.pular_o_proximo();
+                self.contador.pausar();
                 ciclo.set_control_flow(escolher_ritmo(tamanho));
                 self.acompanhar_a_janela(janela);
             }
@@ -180,12 +178,13 @@ impl ApplicationHandler for Jogo {
                     KeyEvent {
                         physical_key: PhysicalKey::Code(tecla),
                         state,
+                        repeat,
                         ..
                     },
                 ..
             } => {
                 self.partida.mudar_tecla(tecla, state.is_pressed());
-                if state.is_pressed() {
+                if state.is_pressed() && (!repeat || Ajustes::aceita_repetir(tecla)) {
                     self.apertar(tecla, janela);
                 }
             }
