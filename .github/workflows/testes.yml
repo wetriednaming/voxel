@@ -94,17 +94,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libasound2-dev mesa-vulkan-drivers vulkan-validationlayers vulkan-tools xvfb libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2
           xvfb-run -a vulkaninfo --summary
+      # Otimizado, porque o jogo compara imagens inteiras, e com a validação ligada.
       - name: Compilar
-        run: cargo build --locked
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "true"
+        run: cargo build --release --locked
       - name: Medir
         if: ${{ !cancelled() }}
-        run: xvfb-run -a target/debug/voxel medir saida
-      - name: Olhar
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a target/debug/voxel olhar saida
+        run: xvfb-run -a target/release/voxel medir saida
       - name: Filmar
         if: ${{ !cancelled() }}
-        run: xvfb-run -a target/debug/voxel filmar saida
+        run: xvfb-run -a target/release/voxel filmar saida
+      - name: Olhar
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a target/release/voxel olhar saida
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
