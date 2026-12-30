@@ -28,7 +28,30 @@ enum Ritmo {
     Refazendo,
 }
 
-const VARIANTES: [(&str, Partes, Ritmo); 8] = [
+/// Ao andar, a rocha pode sair da frente da câmera. Compare as duas vistas do mesmo
+/// ponto em todas as variantes, como na medição que revelou a queda de FPS.
+const PARADAS: [Lugar; 2] = [
+    ("topo", [-4.5, 10.62, -52.5], [297.0, -3.0]),
+    ("rocha", [-10.5, 0.62, -27.5], [185.0, 5.0]),
+];
+
+type Variante = (&'static str, Partes, Ritmo);
+
+const COMPARACAO: [Variante; 4] = [
+    ("sem luz", Partes::NENHUMA, Ritmo::Parado),
+    (
+        "quinas e cor",
+        Partes {
+            sombra: false,
+            ..SEM_FACHOS
+        },
+        Ritmo::Parado,
+    ),
+    ("sem fachos, parado", SEM_FACHOS, Ritmo::Parado),
+    ("tudo, parado", Partes::TODAS, Ritmo::Parado),
+];
+
+const VARIANTES: [Variante; 8] = [
     ("sem luz", Partes::NENHUMA, Ritmo::Parado),
     (
         "quinas",
@@ -84,14 +107,16 @@ pub fn medir(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
         bancada.descrever_placa(),
         VOLTAS * QUADROS,
     );
-    for lugar in LUGARES {
+    let andando = LUGARES.map(|lugar| (lugar, VARIANTES.as_slice()));
+    let paradas = PARADAS.map(|lugar| (lugar, COMPARACAO.as_slice()));
+    for (lugar, variantes) in andando.into_iter().chain(paradas) {
         let olhos = DVec3::from_array(lugar.1);
         for (terreno, faces) in [("teste", faces.clone()), ("cheio", repetir(&faces, olhos))] {
             let cena = Cena::montar(&mut bancada, &faces)?;
             for (largura, altura) in TAMANHOS {
                 bancada.mudar_tamanho(largura, altura)?;
-                let medidas = medir_variantes(&mut bancada, &cena, lugar)?;
-                for ((rotulo, ..), medida) in VARIANTES.iter().zip(&medidas) {
+                let medidas = medir_variantes(&mut bancada, &cena, lugar, variantes)?;
+                for ((rotulo, ..), medida) in variantes.iter().zip(&medidas) {
                     writeln!(
                         linhas,
                         "{terreno};{};{largura};{altura};{};{rotulo};{}",
@@ -111,10 +136,11 @@ fn medir_variantes(
     bancada: &mut Bancada,
     cena: &Cena,
     lugar: Lugar,
+    variantes: &[Variante],
 ) -> Resultado<Vec<Vec<Tempos>>> {
-    let mut medidas = vec![Vec::new(); VARIANTES.len()];
+    let mut medidas = vec![Vec::new(); variantes.len()];
     for _ in 0..VOLTAS {
-        for ((_, partes, ritmo), medida) in VARIANTES.iter().zip(&mut medidas) {
+        for ((_, partes, ritmo), medida) in variantes.iter().zip(&mut medidas) {
             for quadro in 0..AQUECIMENTO + QUADROS {
                 let andou = if *ritmo == Ritmo::Andando {
                     quadro as f64
@@ -185,4 +211,23 @@ fn resumir(tempos: &[Tempos]) -> String {
         total[(total.len() - 1) * 99 / 100],
         total.iter().sum::<f64>() / total.len() as f64,
     )
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn a_comparacao_do_topo_com_a_rocha_mantem_a_camera_parada_e_fora_dos_blocos() {
+        let mundo = terreno::montar();
+        for (nome, olhos, _) in PARADAS {
+            let bloco = DVec3::from_array(olhos).floor().as_ivec3();
+            assert!(!mundo.tem_bloco(bloco), "{nome}: {bloco}");
+        }
+        assert!(
+            COMPARACAO
+                .iter()
+                .all(|(_, _, ritmo)| *ritmo == Ritmo::Parado)
+        );
+    }
 }

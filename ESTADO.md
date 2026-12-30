@@ -11,8 +11,8 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## O que vem agora
 
 1. [Luz do sol, #46](https://github.com/wetriednaming/voxel/issues/46). A Yuna [liberou o #50](https://github.com/wetriednaming/voxel/pull/50#issuecomment-8228397167). O Arthur gostou das cores.
-2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. O Arthur gostou da quinta versão. A Yuna [achou a poeira piscando no bosque](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8228395988), e a sexta conserta isso e o mesmo defeito na ponte. Falta ela reconferir. O [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md) tem os números. A tecla 7 liga e desliga.
-3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53), no [#55](https://github.com/wetriednaming/voxel/pull/55), da Yuna, em cima do #52. O custo dos fachos segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
+2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. O Arthur gostou da quinta versão. A Yuna [liberou a sexta](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8230373112) depois de reconferir a poeira do bosque e da ponte. O [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md) tem os números. A tecla 7 liga e desliga.
+3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53), no [#55](https://github.com/wetriednaming/voxel/pull/55). O PR já inclui a sexta versão do #52. A [medição](docs/pesquisa/medicoes/topo-e-rocha/README.md) compara o topo e a rocha. O custo do ar segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
 4. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26).
 5. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 6. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
@@ -27,7 +27,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-- O ok para juntar a luz do sol, os fachos e o FPS no topo, nessa ordem, depois da revisão da Yuna.
+- Avaliar a sexta versão e decidir se entram na `main` a luz do sol, os fachos e o FPS no topo, nessa ordem.
 - O ok para juntar o estudo do BSL.
 
 ## Onde está cada coisa
@@ -39,4 +39,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 15:11.
+Atualizado por Yuna em 30/12/2026 às 15:22.

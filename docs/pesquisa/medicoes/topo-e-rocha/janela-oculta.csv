@@ -1,0 +1,25 @@
+versão;rodada;vista;fachos;quadros;média;1% low;0,1% low;maior intervalo em ms
+antes;1;topo;não;4176;409;280;192;6.453
+antes;1;rocha;não;6174;609;425;362;3.586
+antes;1;topo;sim;5303;522;316;181;7.407
+antes;1;rocha;sim;5663;558;367;262;5.896
+depois;1;topo;não;6120;604;307;183;9.507
+depois;1;rocha;não;5631;555;222;86;21.456
+depois;1;topo;sim;5644;556;262;101;12.986
+depois;1;rocha;sim;5736;565;325;242;6.058
+depois;2;rocha;sim;5524;546;267;151;10.153
+depois;2;topo;sim;3998;393;300;286;3.562
+depois;2;rocha;não;4864;479;283;164;6.624
+depois;2;topo;não;4568;451;280;189;5.589
+antes;2;rocha;sim;4092;403;292;279;3.642
+antes;2;topo;sim;3900;384;321;279;3.950
+antes;2;rocha;não;4476;439;288;187;7.405
+antes;2;topo;não;4153;410;251;149;8.992
+antes;3;topo;não;4213;415;280;208;7.992
+antes;3;rocha;não;4162;409;268;254;4.049
+antes;3;topo;sim;3755;370;270;250;4.092
+antes;3;rocha;sim;4127;406;285;249;4.908
+depois;3;topo;não;4407;434;332;274;4.723
+depois;3;rocha;não;4429;436;327;318;3.182
+depois;3;topo;sim;4021;396;297;219;5.819
+depois;3;rocha;sim;4042;398;294;286;3.530
