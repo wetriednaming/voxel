@@ -10,7 +10,7 @@ use super::{
     recursos::{self, Recurso},
     texturas::Texturas,
 };
-use crate::{Resultado, malha::Retangulo, texturas::TEXTURAS};
+use crate::{Resultado, malha::Retangulo};
 
 /// A cor do céu, em valores lineares.
 pub const CEU: [f32; 4] = [0.27, 0.50, 0.74, 1.0];
@@ -76,11 +76,10 @@ impl Blocos {
             .height(tamanho.height as f32)
             .max_depth(1.0);
         let bloco = cena.olhos.floor();
-        let primeira = (cena.estilo * TEXTURAS.len()) as i32;
         let dados = Dados {
             visao: visao.to_cols_array(),
             ceu: CEU,
-            bloco: bloco.as_ivec3().extend(primeira).to_array(),
+            bloco: bloco.as_ivec3().extend(0).to_array(),
             sobra: (cena.olhos - bloco).as_vec3().extend(0.0).to_array(),
         };
         // SAFETY: quem chama garante que os comandos estão no meio de um desenho. `Dados`

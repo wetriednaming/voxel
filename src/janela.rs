@@ -59,9 +59,7 @@ impl Jogo {
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
-        video.desenhar(olhar.olhos, self.ajustes.estilo(), |proporcao| {
-            olhar.calcular_visao(proporcao)
-        })
+        video.desenhar(olhar.olhos, |proporcao| olhar.calcular_visao(proporcao))
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {

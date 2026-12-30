@@ -4,7 +4,7 @@
 struct Dados {
     visao: mat4x4<f32>,
     ceu: vec4<f32>,
-    // O bloco onde os olhos estão. O quarto número é a primeira textura do estilo.
+    // O bloco onde os olhos estão. O quarto número não é usado.
     bloco: vec4<i32>,
     // Onde os olhos estão dentro desse bloco.
     sobra: vec4<f32>,
@@ -74,7 +74,7 @@ fn posicionar(face: Face) -> Ponto {
     } else if eixo == 0u {
         luz = 0.8;
     }
-    let textura = dados.bloco.w + i32(face.tipo.y);
+    let textura = i32(face.tipo.y);
     return Ponto(dados.visao * vec4(dos_olhos, 1.0), dos_olhos, lugar, textura, luz);
 }
 

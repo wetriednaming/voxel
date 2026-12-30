@@ -25,7 +25,7 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 
 O código começou em 29/12/2026, pela etapa de andar. Por enquanto, dá para olhar em volta, andar, correr, pular e agachar em um terreno de teste. Não há jogo para baixar nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
 
-![Terreno de blocos com grama, uma rocha cinza com uma fenda, uma escada de pedra e um bosque](docs/imagens/terreno-de-teste.webp)
+![Terreno de blocos com grama, uma rocha cinza, uma escada de pedra, um bosque e um morro ao fundo](docs/imagens/terreno-de-teste.webp)
 
 Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre com o mouse preso.
 
@@ -38,7 +38,6 @@ Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre c
 | Esc | Solta o mouse. Um clique na janela prende de novo |
 | ← e → | Mudam a sensibilidade, na mesma escala do Minecraft |
 | ↓ e ↑ | Mudam o campo de visão |
-| T | Troca o estilo das texturas |
 | 1, 2 e 3 | Mudam o balanço, o pouso e a visão na corrida, de 0% a 200% |
 
 ## Licença

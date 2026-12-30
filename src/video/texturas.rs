@@ -10,12 +10,12 @@ use super::{
 };
 use crate::{
     Resultado,
-    texturas::{ESTILOS, LADO, NIVEIS, TEXTURAS, montar_niveis},
+    texturas::{LADO, NIVEIS, TEXTURAS, montar_niveis},
 };
 
 /// Os números guardados são sRGB, e a placa já entrega a luz.
 const FORMATO: vk::Format = vk::Format::R8G8B8A8_SRGB;
-const CAMADAS: u32 = (ESTILOS.len() * TEXTURAS.len()) as u32;
+const CAMADAS: u32 = TEXTURAS.len() as u32;
 
 /// Todas as texturas em uma imagem só, uma por camada, para trocar de textura sem
 /// trocar de desenho. A ordem dos campos é a ordem de destruir.
