@@ -1,4 +1,4 @@
-// O mesmo desenho de `blocos.wgsl`, com as partes da luz que a medição liga e desliga.
+// O mesmo desenho de `blocos.wgsl`, com as partes da luz que ligam e desligam.
 // `build.rs` troca as chaves abaixo e faz um shader para cada combinação.
 
 const TEM_QUINAS = false;
@@ -24,6 +24,12 @@ struct Sol {
     direcao: vec4<f32>,
     lado: vec4<f32>,
     cima: vec4<f32>,
+    cor: vec4<f32>,
+    // A luz que chega na sombra, no topo e no fundo dos blocos.
+    sombra_em_cima: vec4<f32>,
+    sombra_embaixo: vec4<f32>,
+    horizonte: vec4<f32>,
+    zenite: vec4<f32>,
     // De cada mapa: o desvio do centro, um sobre o raio e o tamanho do pixel, em blocos.
     mapas: array<vec4<f32>, MAPAS>,
 }
@@ -65,12 +71,6 @@ const LADOS_EM_V = 44u;
 const FUNDO_DO_MAPA = 512.0;
 // Quanto da luz sobra na sombra quando a cor está desligada.
 const LUZ_NA_SOMBRA = 0.5;
-
-const COR_DO_SOL = vec3(1.30, 1.06, 0.74);
-const COR_DA_SOMBRA_EM_CIMA = vec3(0.33, 0.40, 0.52);
-const COR_DA_SOMBRA_EMBAIXO = vec3(0.21, 0.20, 0.18);
-const CEU_NO_HORIZONTE = vec3(0.56, 0.68, 0.78);
-const CEU_NO_ALTO = vec3(0.10, 0.27, 0.60);
 
 fn achar_bits(indice: u32) -> vec2<u32> {
     return vec2((LADOS_EM_U >> indice) & 1u, (LADOS_EM_V >> indice) & 1u);
@@ -187,7 +187,7 @@ fn medir_quina(quinas: vec4<f32>, na_face: vec2<f32>) -> f32 {
 fn calcular_ceu(direcao: vec3<f32>) -> vec3<f32> {
     let altura = 1.0 - exp(-3.5 * max(direcao.y, 0.0));
     let perto = max(dot(direcao, sol.direcao.xyz), 0.0);
-    return mix(CEU_NO_HORIZONTE, CEU_NO_ALTO, altura) + COR_DO_SOL * 0.16 * pow(perto, 6.0);
+    return mix(sol.horizonte.rgb, sol.zenite.rgb, altura) + sol.cor.rgb * 0.16 * pow(perto, 6.0);
 }
 
 @fragment
@@ -205,9 +205,9 @@ fn pintar(ponto: Ponto) -> @location(0) vec4<f32> {
     var luz: vec3<f32>;
     if TEM_COR {
         let de_frente = max(dot(normal, sol.direcao.xyz), 0.0);
-        let do_ceu = mix(COR_DA_SOMBRA_EMBAIXO, COR_DA_SOMBRA_EM_CIMA, normal.y * 0.5 + 0.5);
+        let do_ceu = mix(sol.sombra_embaixo.rgb, sol.sombra_em_cima.rgb, normal.y * 0.5 + 0.5);
         // A quina tira a luz do céu inteira, e só metade da do sol, que vem de um lado só.
-        luz = do_ceu * quina + COR_DO_SOL * de_frente * do_sol * mix(1.0, quina, 0.5);
+        luz = do_ceu * quina + sol.cor.rgb * de_frente * do_sol * mix(1.0, quina, 0.5);
     } else {
         var tom = 0.62;
         if ponto.direcao == 3u {
@@ -247,5 +247,5 @@ fn posicionar_ceu(@builtin(vertex_index) indice: u32) -> PontoDoCeu {
 fn pintar_ceu(ponto: PontoDoCeu) -> @location(0) vec4<f32> {
     let direcao = normalize(ponto.direcao);
     let disco = smoothstep(0.9990, 0.9994, dot(direcao, sol.direcao.xyz));
-    return vec4(calcular_ceu(direcao) + COR_DO_SOL * disco, 1.0);
+    return vec4(calcular_ceu(direcao) + sol.cor.rgb * disco, 1.0);
 }

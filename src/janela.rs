@@ -17,6 +17,7 @@ use crate::{
     mouse::Mouse,
     painel::{self, Linha},
     partida::Partida,
+    quinas,
     video::Video,
 };
 
@@ -56,42 +57,52 @@ impl Jogo {
             .with_title("Voxel")
             .with_inner_size(LogicalSize::new(1280, 720));
         let janela = Arc::new(ciclo.create_window(atributos)?);
-        self.video = Some(Video::criar(
-            Arc::clone(&janela),
-            &malha::montar(&self.partida.mundo),
-        )?);
+        let faces = malha::montar(&self.partida.mundo);
+        let com_quinas = quinas::medir(&self.partida.mundo, &faces);
+        self.video = Some(Video::criar(Arc::clone(&janela), &faces, &com_quinas)?);
         self.janela = Some(janela);
         Ok(())
     }
 
     fn desenhar(&mut self) -> Resultado<()> {
-        let Some(video) = &mut self.video else {
+        if self.video.is_none() {
             return Ok(());
-        };
+        }
         let agora = Instant::now();
         let tempo = agora - self.ultimo_quadro;
         self.partida.avancar(tempo);
         // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
         if self.contador.contar(tempo) {
             self.texto_do_contador = painel::escrever(self.contador.ler());
+            if let Some(janela) = &self.janela
+                && self.partida.dia.esta_andando()
+            {
+                self.mudar_titulo(janela);
+            }
         }
         self.ultimo_quadro = agora;
+        let Some(video) = &mut self.video else {
+            return Ok(());
+        };
         let olhar = self.partida.olhar(&self.ajustes);
+        let luz = (self.partida.dia.iluminar(), self.ajustes.partes());
         let linhas: &[Linha] = if self.ajustes.mostra_fps() {
             &self.texto_do_contador
         } else {
             &[]
         };
-        video.desenhar(olhar.olhos, linhas, |proporcao| {
+        video.desenhar(olhar.olhos, luz, linhas, |proporcao| {
             olhar.calcular_visao(proporcao)
         })
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
-        if tecla == KeyCode::Escape {
-            self.mouse.soltar(janela);
-        } else if !self.ajustes.apertar(tecla) {
-            return;
+        match tecla {
+            KeyCode::Escape => self.mouse.soltar(janela),
+            KeyCode::Digit8 => self.partida.dia.pular(),
+            KeyCode::Digit9 => self.partida.dia.andar_ou_parar(),
+            _ if !self.ajustes.apertar(tecla) => return,
+            _ => {}
         }
         self.mudar_titulo(janela);
     }
@@ -110,7 +121,11 @@ impl Jogo {
         } else {
             "clique para jogar"
         };
-        janela.set_title(&format!("Voxel: {}, {volta}", self.ajustes.descrever()));
+        janela.set_title(&format!(
+            "Voxel: {} (8 muda, 9 anda), {}, {volta}",
+            self.partida.dia.descrever(),
+            self.ajustes.descrever()
+        ));
     }
 
     fn fechar_se_falhou(&mut self, ciclo: &ActiveEventLoop, resultado: Resultado<()>) {

@@ -10,12 +10,12 @@ use naga::{
 };
 
 include!("src/texturas/lista.rs");
-include!("src/medicao/variantes.rs");
+include!("src/partes/quantas.rs");
 
 const SHADERS: [&str; 2] = ["blocos", "painel"];
 
-/// As partes de `luz.wgsl` que cada variante liga, na ordem da lista.
-const CHAVES: [&str; 4] = ["TEM_QUINAS", "TEM_SOMBRA", "SOMBRA_EM_PIXELS", "TEM_COR"];
+/// As partes de `luz.wgsl`. A ordem é a dos bits do número de cada variante.
+const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "SOMBRA_EM_PIXELS", "TEM_COR"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");
@@ -69,11 +69,12 @@ fn abrir_textura(origem: &str) -> Result<Vec<u8>, Box<dyn Error>> {
 fn traduzir_variantes() -> Result<(), Box<dyn Error>> {
     let origem = "src/video/luz.wgsl";
     println!("cargo::rerun-if-changed={origem}");
-    println!("cargo::rerun-if-changed=src/medicao/variantes.rs");
+    println!("cargo::rerun-if-changed=src/partes/quantas.rs");
     let texto = fs::read_to_string(origem)?;
-    for (numero, (_, partes)) in VARIANTES.iter().enumerate() {
+    for numero in 0..1 << PARTES {
         let mut variante = texto.clone();
-        for (chave, liga) in CHAVES.iter().zip(partes) {
+        for (parte, chave) in CHAVES.iter().enumerate() {
+            let liga = numero >> parte & 1 == 1;
             let desligada = format!("const {chave} = false;");
             if !variante.contains(&desligada) {
                 return Err(format!("{origem} não tem a linha `{desligada}`").into());

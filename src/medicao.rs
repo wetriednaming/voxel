@@ -1,10 +1,7 @@
 //! Compara o desenho de hoje com cada parte da luz, no terreno de teste. Roda com
 //! `cargo run --release -- medir PASTA`, sem mostrar nenhuma janela.
 
-mod quinas;
-mod variantes {
-    include!("medicao/variantes.rs");
-}
+mod imagens;
 
 use std::{
     fmt::Write as _,
@@ -27,26 +24,67 @@ use crate::{
     Resultado,
     ajustes::Ajustes,
     camera::Camera,
+    dia::Dia,
     malha::{self, Retangulo},
     mundo::{MAIOR, MENOR, Mundo},
+    partes::Partes,
+    quinas::{self, FaceComQuinas},
     terreno,
-    video::medicao::{Bancada, Faces, LADO_DO_MAPA, MAPAS, Pedido, Tempos},
+    video::medicao::{Bancada, Faces, LADO_DO_MAPA, MAPAS, Tempos, Vista},
 };
-pub use quinas::FaceComQuinas;
-pub use variantes::VARIANTES;
+
+/// Hoje quer dizer o desenho de antes da luz.
+const HOJE: Partes = Partes::NENHUMA;
+const SOMBRA: Partes = Partes {
+    sombra: true,
+    em_pixels: true,
+    ..HOJE
+};
+const QUINAS_E_SOMBRA: Partes = Partes {
+    quinas: true,
+    ..SOMBRA
+};
+
+/// Sem nenhuma parte, com cada uma e com elas juntas.
+const VARIANTES: [(&str, Partes); 7] = [
+    ("hoje", HOJE),
+    (
+        "quinas",
+        Partes {
+            quinas: true,
+            ..HOJE
+        },
+    ),
+    (
+        "sombra",
+        Partes {
+            em_pixels: false,
+            ..SOMBRA
+        },
+    ),
+    ("sombra em pixels", SOMBRA),
+    ("quinas e sombra", QUINAS_E_SOMBRA),
+    ("cor", Partes { cor: true, ..HOJE }),
+    (
+        "tudo",
+        Partes {
+            cor: true,
+            ..QUINAS_E_SOMBRA
+        },
+    ),
+];
 
 /// Nome, olhos, e para onde olham, em graus: à direita do norte e para baixo.
-const LUGARES: [(&str, [f64; 3], [f64; 2]); 4] = [
+type Lugar = (&'static str, [f64; 3], [f64; 2]);
+
+const LUGARES: [Lugar; 4] = [
     ("nascimento", [0.5, 1.62, 0.5], [0.0, 0.0]),
     ("bosque", [3.5, 1.62, -4.5], [48.0, 4.0]),
     ("ponte", [-6.5, 4.62, -5.5], [28.0, 12.0]),
     ("alto", [-24.0, 17.0, 14.0], [42.0, 22.0]),
 ];
 
-/// Para onde fica o sol: a sudeste, 37 graus acima do horizonte.
-const SOL: DVec3 = DVec3::new(0.6, 0.5, 0.3);
-
-/// A tela do Arthur, com 1920 × 1080, e uma com o quádruplo de pixels.
+/// Uma tela comum, com 1920 × 1080, e uma com o quádruplo de pixels.
 const TAMANHOS: [(u32, u32); 2] = [(1920, 1080), (3840, 2160)];
 
 /// O mesmo número de `blocos.wgsl`.
@@ -63,11 +101,25 @@ const SO_CONFERE: bool = cfg!(debug_assertions);
 
 const VEZES_DA_MALHA: usize = if SO_CONFERE { 1 } else { 41 };
 
+/// O que se faz com a janela escondida pronta.
+type Tarefa = fn(&ActiveEventLoop, &Path) -> Resultado<()>;
+
+/// Cronometra cada parte da luz.
 pub fn medir(pasta: &str) -> Resultado<()> {
+    rodar_escondido(pasta, medir_tempos)
+}
+
+/// Fotografa o dia e mede quanto a imagem treme.
+pub fn olhar(pasta: &str) -> Resultado<()> {
+    rodar_escondido(pasta, imagens::olhar)
+}
+
+fn rodar_escondido(pasta: &str, tarefa: Tarefa) -> Resultado<()> {
     fs::create_dir_all(pasta)?;
     let ciclo = EventLoop::new()?;
     let mut roteiro = Roteiro {
         pasta: pasta.to_owned(),
+        tarefa,
         resultado: Ok(()),
     };
     ciclo.run_app(&mut roteiro)?;
@@ -76,22 +128,26 @@ pub fn medir(pasta: &str) -> Resultado<()> {
 
 struct Roteiro {
     pasta: String,
+    tarefa: Tarefa,
     resultado: Resultado<()>,
 }
 
 impl ApplicationHandler for Roteiro {
     fn resumed(&mut self, ciclo: &ActiveEventLoop) {
-        self.resultado = rodar(ciclo, Path::new(&self.pasta));
+        self.resultado = (self.tarefa)(ciclo, Path::new(&self.pasta));
         ciclo.exit();
     }
 
     fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, _: WindowEvent) {}
 }
 
-fn rodar(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
+fn criar_bancada(ciclo: &ActiveEventLoop) -> Resultado<Bancada> {
     let atributos = Window::default_attributes().with_visible(false);
-    let janela = Arc::new(ciclo.create_window(atributos)?);
-    let mut bancada = Bancada::criar(&janela)?;
+    Bancada::criar(&Arc::new(ciclo.create_window(atributos)?))
+}
+
+fn medir_tempos(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
+    let mut bancada = criar_bancada(ciclo)?;
     let mundo = terreno::montar();
     let faces = malha::montar(&mundo);
     medir_malha(&mundo, &pasta.join("malha.csv"))?;
@@ -124,27 +180,25 @@ fn rodar(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
                 let mut camera = Camera::default();
                 camera.girar((giro[0], giro[1]), 1.0);
                 let campo = Ajustes::default().campo_em_radianos();
-                let pedir = |variante| Pedido {
+                let ver = |partes| Vista {
                     olhos,
                     visao: camera.calcular_visao(campo, largura as f32 / altura as f32),
-                    sol: SOL,
-                    variante,
+                    iluminacao: Dia::default().iluminar(),
+                    partes,
                 };
-                let variantes = || std::iter::once(None).chain((0..VARIANTES.len()).map(Some));
-                let mut medidas = vec![Vec::new(); VARIANTES.len() + 1];
+                let mut medidas = vec![Vec::new(); VARIANTES.len()];
                 for _ in 0..VOLTAS {
-                    for (variante, medida) in variantes().zip(&mut medidas) {
-                        let pedido = pedir(variante);
+                    for ((_, partes), medida) in VARIANTES.iter().zip(&mut medidas) {
+                        let vista = ver(*partes);
                         for _ in 0..AQUECIMENTO {
-                            bancada.desenhar(&guardadas, &pedido)?;
+                            bancada.desenhar(&guardadas, &vista)?;
                         }
                         for _ in 0..QUADROS {
-                            medida.push(bancada.desenhar(&guardadas, &pedido)?);
+                            medida.push(bancada.desenhar(&guardadas, &vista)?);
                         }
                     }
                 }
-                for (variante, medida) in variantes().zip(&medidas) {
-                    let rotulo = variante.map_or("hoje", |variante| VARIANTES[variante].0);
+                for ((rotulo, partes), medida) in VARIANTES.iter().zip(&medidas) {
                     writeln!(
                         linhas,
                         "{terreno};{};{largura};{altura};{nome};{rotulo};{}",
@@ -152,7 +206,7 @@ fn rodar(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
                         resumir(medida),
                     )?;
                     if altura == TAMANHOS[0].1 {
-                        bancada.desenhar(&guardadas, &pedir(variante))?;
+                        bancada.desenhar(&guardadas, &ver(*partes))?;
                         let arquivo = format!("{terreno}-{nome}-{}.png", rotulo.replace(' ', "-"));
                         guardar_foto(
                             &pasta.join(arquivo),
@@ -174,10 +228,10 @@ fn rodar(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
 /// leva um tempo parecido. Se os dois engasgam igual, a culpa não é da sombra.
 fn medir_controle(bancada: &mut Bancada, faces: &Faces, arquivo: &Path) -> Resultado<()> {
     let casos = [
-        (None, 3840, 2160),
-        (None, 7680, 4320),
-        (Some(3), 1920, 1080),
-        (Some(3), 3840, 2160),
+        ("hoje", HOJE, 3840, 2160),
+        ("hoje", HOJE, 7680, 4320),
+        ("quinas e sombra", QUINAS_E_SOMBRA, 1920, 1080),
+        ("quinas e sombra", QUINAS_E_SOMBRA, 3840, 2160),
     ];
     let (_, olhos, giro) = LUGARES[0];
     let mut camera = Camera::default();
@@ -186,18 +240,18 @@ fn medir_controle(bancada: &mut Bancada, faces: &Faces, arquivo: &Path) -> Resul
         "# quadro lento: o que passa da mediana mais 0,5 ms\n\
          variante;largura;altura;quadros;mediana;p99;maior;lentos em %;excesso mediano dos lentos\n",
     );
-    for (variante, largura, altura) in casos {
+    for (rotulo, partes, largura, altura) in casos {
         bancada.mudar_tamanho(largura, altura)?;
         let campo = Ajustes::default().campo_em_radianos();
-        let pedido = Pedido {
+        let vista = Vista {
             olhos: DVec3::from_array(olhos),
             visao: camera.calcular_visao(campo, 16.0 / 9.0),
-            sol: SOL,
-            variante,
+            iluminacao: Dia::default().iluminar(),
+            partes,
         };
         let mut tempos = Vec::new();
         for quadro in 0..QUADROS * 20 {
-            let medida = bancada.desenhar(faces, &pedido)?;
+            let medida = bancada.desenhar(faces, &vista)?;
             if quadro >= QUADROS {
                 tempos.push(somar(&medida));
             }
@@ -211,8 +265,7 @@ fn medir_controle(bancada: &mut Bancada, faces: &Faces, arquivo: &Path) -> Resul
             .map_or(0.0, |lento| lento - mediana);
         writeln!(
             linhas,
-            "{};{largura};{altura};{};{mediana:.4};{:.4};{:.4};{:.2};{excesso:.4}",
-            variante.map_or("hoje", |variante| VARIANTES[variante].0),
+            "{rotulo};{largura};{altura};{};{mediana:.4};{:.4};{:.4};{:.2};{excesso:.4}",
             tempos.len(),
             achar(0.99),
             achar(1.0),

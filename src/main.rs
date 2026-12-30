@@ -5,13 +5,16 @@ mod colisao;
 mod comandos;
 mod contador;
 mod corpo;
+mod dia;
 mod janela;
 mod malha;
 mod medicao;
 mod mouse;
 mod mundo;
 mod painel;
+mod partes;
 mod partida;
+mod quinas;
 mod relogio;
 mod terreno;
 mod texturas;
@@ -25,6 +28,7 @@ fn main() -> ExitCode {
     let argumentos: Vec<_> = std::env::args().skip(1).collect();
     let resultado = match argumentos.as_slice() {
         [modo, pasta] if modo == "medir" => medicao::medir(pasta),
+        [modo, pasta] if modo == "olhar" => medicao::olhar(pasta),
         _ => janela::abrir(),
     };
     if let Err(erro) = resultado {
