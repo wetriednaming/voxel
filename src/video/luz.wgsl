@@ -32,7 +32,7 @@ struct Sombra {
 struct Sol {
     // Leva um ponto da tela de volta para uma direção no mundo.
     volta: mat4x4<f32>,
-    // Para onde fica o sol.
+    // Para onde fica o sol, e quanto ele está aceso, de 0 a 1.
     direcao: vec4<f32>,
     cor: vec4<f32>,
     // A luz que chega na sombra, no topo e no fundo dos blocos.
@@ -83,6 +83,8 @@ const FUNDO_DO_MAPA = 512.0;
 const ALCANCE_DO_MAPA = 0.96;
 // Quanto da luz sobra na sombra quando a cor está desligada.
 const LUZ_NA_SOMBRA = 0.5;
+// Abaixo deste ângulo com a face, em seno, a luz sem cor some aos poucos.
+const LUZ_RASANTE = 0.12;
 
 // A ordem dos cantos se inverte nas faces que olham contra o eixo. Assim, de frente, toda
 // face gira para o mesmo lado, e a placa pula as que estão de costas.
@@ -215,6 +217,14 @@ fn medir_sol(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
     return soma;
 }
 
+// O mesmo, para quando a cor está desligada. A cor já enfraquece o sol de lado e perto do
+// horizonte. Sem ela, uma parede inteira mudaria de tom no instante em que a luz troca de lado.
+fn medir_sol_sem_cor(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
+    let de_frente = smoothstep(0.0, LUZ_RASANTE, dot(normal, sol.direcao.xyz));
+    // Com o sol e a lua apagados, não há sombra.
+    return mix(1.0, medir_sol(dos_olhos, normal) * de_frente, sol.direcao.w);
+}
+
 fn medir_quina(quinas: vec4<f32>, na_face: vec2<f32>) -> f32 {
     let de_u = mix(quinas.xz, quinas.yw, na_face.x);
     return mix(0.42, 1.0, mix(de_u.x, de_u.y, na_face.y));
@@ -251,8 +261,10 @@ fn pintar(ponto: Ponto) -> @location(0) vec4<f32> {
         quina = medir_quina(ponto.quinas, ponto.na_face);
     }
     var do_sol = 1.0;
-    if TEM_SOMBRA {
+    if TEM_SOMBRA && TEM_COR {
         do_sol = medir_sol(ponto.dos_olhos, normal);
+    } else if TEM_SOMBRA {
+        do_sol = medir_sol_sem_cor(ponto.dos_olhos, normal);
     }
 
     var luz: vec3<f32>;

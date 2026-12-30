@@ -1,4 +1,5 @@
-//! O que se mede olhando a imagem, sem cronômetro: as horas do dia e o tremor.
+//! O que se mede olhando a imagem, sem cronômetro: as horas do dia, o tremor e
+//! as viradas da luz.
 
 use std::{fmt::Write as _, fs, io::BufWriter, path::Path};
 
@@ -17,6 +18,9 @@ use crate::{
 /// Quadros seguidos de cada vez. Com o sol andando, eles passam por mais de um minuto do dia.
 const PASSOS: usize = if SO_CONFERE { 3 } else { 40 };
 
+/// Abaixo de tantos níveis em 255, a diferença mal se vê.
+const A_VISTA: u8 = 8;
+
 /// O que muda de um quadro para o outro: blocos para a frente e horas do dia.
 const MOVIMENTOS: [(&str, f64, f64); 2] = [
     ("câmera andando", PASSO, 0.0),
@@ -30,11 +34,16 @@ const OLHANDO_O_SOL: [(f64, &str, [f64; 2]); 3] = [
     (0.0, "noite", [180.0, -59.0]),
 ];
 
+/// As horas em que a luz troca de lado. Ao meio-dia e à meia-noite, ela passa de uma parede
+/// para a oposta. Às seis e às dezoito, o sol e a lua trocam de lugar.
+const VIRADAS: [f64; 4] = [0.0, 6.0, 12.0, 18.0];
+
 pub fn olhar(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
     let mut bancada = criar_bancada(ciclo)?;
     let faces = bancada.guardar(&malha::montar(&terreno::montar()))?;
     fotografar(&mut bancada, &faces, pasta)?;
-    medir_tremor(&mut bancada, &faces, &pasta.join("tremor.csv"))
+    medir_tremor(&mut bancada, &faces, &pasta.join("tremor.csv"))?;
+    medir_viradas(&mut bancada, &faces, &pasta.join("viradas.csv"))
 }
 
 /// Cada momento do dia com tudo ligado, e a manhã sem a luz.
@@ -99,19 +108,62 @@ fn medir_tremor(bancada: &mut Bancada, faces: &Terreno, arquivo: &Path) -> Resul
     Ok(())
 }
 
+/// Compara a imagem de um segundo do dia antes de cada virada com a de um segundo depois.
+/// Nesse tempo o sol quase não anda, e qualquer salto é defeito.
+fn medir_viradas(bancada: &mut Bancada, faces: &Terreno, arquivo: &Path) -> Resultado<()> {
+    let sem_cor = Partes {
+        cor: false,
+        ..Partes::TODAS
+    };
+    let mut linhas = String::from(
+        "# mudam em cada milhão de pixels, e a maior mudança, de 0 a 255\nlugar;hora;variante;mudam;maior\n",
+    );
+    for lugar in LUGARES {
+        for hora in VIRADAS {
+            for (rotulo, partes) in [("tudo", Partes::TODAS), ("sem cor", sem_cor)] {
+                let mut fotografar_em = |segundos: f64| {
+                    let hora = (hora + segundos / 3600.0).rem_euclid(24.0);
+                    bancada.desenhar(faces, &ver_de(lugar, hora, partes))?;
+                    bancada.fotografar()
+                };
+                let (antes, depois) = (fotografar_em(-1.0)?, fotografar_em(1.0)?);
+                let (mudam, maior) = comparar(&antes, &depois);
+                writeln!(linhas, "{};{hora};{rotulo};{mudam:.1};{maior}", lugar.0)?;
+            }
+        }
+    }
+    fs::write(arquivo, linhas)?;
+    Ok(())
+}
+
+/// Quantos pixels em cada milhão mudam à vista, e a maior mudança.
+fn comparar(antes: &[u8], depois: &[u8]) -> (f64, u8) {
+    let (antes, depois) = (antes.as_chunks().0, depois.as_chunks().0);
+    let diferencas = || antes.iter().zip(depois).map(|(a, b)| medir_diferenca(a, b));
+    let mudam = diferencas().filter(|quanto| *quanto >= A_VISTA).count();
+    (
+        mudam as f64 * 1e6 / antes.len() as f64,
+        diferencas().max().unwrap_or(0),
+    )
+}
+
+/// A diferença do canal que mais mudou.
+fn medir_diferenca(a: &[u8; 3], b: &[u8; 3]) -> u8 {
+    let [vermelho, verde, azul] = [0, 1, 2].map(|cor| a[cor].abs_diff(b[cor]));
+    vermelho.max(verde).max(azul)
+}
+
 /// Quantos pixels mudam de um quadro para o outro, e quantos desses voltam no seguinte. O
 /// que passa e segue é movimento, e o que vai e volta é tremor.
 fn contar_tremor(fotos: &[Vec<u8>]) -> (f64, f64) {
-    let diferenca = |a: &[u8; 3], b: &[u8; 3]| (0..3).map(|cor| a[cor].abs_diff(b[cor])).max();
     let (mut mudam, mut tremem, mut vistos) = (0_u32, 0_u32, 0);
     for tres in fotos.windows(3) {
         let [antes, durante, depois] = [0, 1, 2].map(|foto| tres[foto].as_chunks().0);
         vistos += antes.len();
         for ((antes, durante), depois) in antes.iter().zip(durante).zip(depois) {
-            // Abaixo de 8 níveis em 255, a diferença mal se vê.
-            let mudou = diferenca(antes, durante) >= Some(8);
+            let mudou = medir_diferenca(antes, durante) >= A_VISTA;
             mudam += u32::from(mudou);
-            tremem += u32::from(mudou && diferenca(antes, depois) < Some(4));
+            tremem += u32::from(mudou && medir_diferenca(antes, depois) < 4);
         }
     }
     let por_milhao = |quantos| f64::from(quantos) * 1e6 / vistos as f64;

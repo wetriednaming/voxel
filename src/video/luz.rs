@@ -393,7 +393,7 @@ fn calcular_sol(vista: &Vista) -> Sol {
     let guardar = |valores: Vec3| valores.extend(0.0).to_array();
     Sol {
         volta: vista.visao.inverse().to_cols_array(),
-        direcao: guardar(luz.direcao.as_vec3()),
+        direcao: luz.direcao.as_vec3().extend(luz.forca).to_array(),
         cor: guardar(luz.sol),
         sombra_em_cima: guardar(luz.sombra_em_cima),
         sombra_embaixo: guardar(luz.sombra_embaixo),

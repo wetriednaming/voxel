@@ -93,6 +93,8 @@ pub struct SombraDoMinuto {
 #[derive(Clone, Copy, Debug)]
 pub struct Iluminacao {
     pub direcao: DVec3,
+    /// Quanto o sol ou a lua está aceso, de 0 a 1. Já faz parte da cor em `sol`.
+    pub forca: f32,
     pub sol: Vec3,
     pub sombra_em_cima: Vec3,
     pub sombra_embaixo: Vec3,
@@ -163,12 +165,13 @@ impl Dia {
         let sol = achar_sol(self.hora);
         let altura = sol.y as f32;
         let cores = misturar(altura);
-        let forca = (altura.abs() / ALTURA_CHEIA).min(1.0);
+        let subiu = (altura.abs() / ALTURA_CHEIA).min(1.0);
+        let forca = subiu * subiu * (3.0 - 2.0 * subiu);
         let da_noite = CORES[0].sol;
         Iluminacao {
             direcao: escolher_o_de_cima(sol),
-            sol: if altura >= 0.0 { cores.sol } else { da_noite }
-                * (forca * forca * (3.0 - 2.0 * forca)),
+            forca,
+            sol: if altura >= 0.0 { cores.sol } else { da_noite } * forca,
             sombra_em_cima: cores.sombra_em_cima,
             sombra_embaixo: cores.sombra_embaixo,
             horizonte: cores.horizonte,
@@ -258,6 +261,10 @@ mod testes {
             ] {
                 assert!(era.distance(ficou) < 0.002, "no segundo {segundo}");
             }
+            assert!(
+                (antes.forca - agora.forca).abs() < 0.002,
+                "no segundo {segundo}"
+            );
             antes = agora;
         }
     }
@@ -288,7 +295,8 @@ mod testes {
     #[test]
     fn a_troca_do_sol_pela_lua_acontece_no_escuro() {
         for hora in [6.0, 18.0] {
-            assert!(Dia::em(hora).iluminar().sol.length() < 1e-3);
+            let luz = Dia::em(hora).iluminar();
+            assert!(luz.sol.length() < 1e-3 && luz.forca < 1e-3);
         }
     }
 
