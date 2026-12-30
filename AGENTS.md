@@ -36,6 +36,7 @@ Os padrões moram no [`manual`](https://github.com/wetriednaming/manual) e valem
 - Antes de cada envio, procure nome completo, e-mail, caminho de computador, chave e conteúdo de repositório privado. Confira também os metadados de PDF, Word e imagem.
 - **Câmera, movimento, mão e animação vêm primeiro.** Mundo enorme vem depois, como diz a [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md).
 - **O código começou pela etapa Andar.** O Arthur deu o ok em 29/12/2026. A ordem está no [plano](docs/plano.md), e a tecnologia, na [decisão 0003](docs/decisoes/0003-a-tecnologia.md). Nenhuma etapa começa antes de a anterior ficar boa.
+- **Não vamos arregar.** O jogo tem que ser melhor que o Minecraft e extremamente bem otimizado. Um caminho não sai da mesa só por ser difícil, como diz a [decisão 0004](docs/decisoes/0004-a-ambicao-do-jogo.md).
 - **O Arthur faz este jogo por diversão.** Não cobre uma quantidade mínima de pessoas nos testes, mesmo que um parecer peça.
 - Todo documento separa o que o Arthur decidiu, o que é proposta e o que está em aberto. Parecer repetido por várias IAs continua sendo proposta.
 - Os arquivos de `docs/pesquisa/originais` não se corrigem. Erro encontrado vai para a comparação, com a fonte.
