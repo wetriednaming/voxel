@@ -69,12 +69,7 @@ impl Jogo {
             return Ok(());
         };
         let agora = Instant::now();
-        let tempo = agora - self.ultimo_quadro;
-        self.partida.avancar(tempo);
-        // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
-        if self.contador.contar(tempo) {
-            self.texto_do_contador = painel::escrever(self.contador.ler());
-        }
+        self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
         let linhas: &[Linha] = if self.ajustes.mostra_fps() {
@@ -82,9 +77,14 @@ impl Jogo {
         } else {
             &[]
         };
-        video.desenhar(olhar.olhos, linhas, |proporcao| {
+        let desenhou = video.desenhar(olhar.olhos, linhas, |proporcao| {
             olhar.calcular_visao(proporcao)
-        })
+        })?;
+        // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
+        if desenhou && self.contador.marcar(agora) {
+            self.texto_do_contador = painel::escrever(self.contador.ler());
+        }
+        Ok(())
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
@@ -138,7 +138,7 @@ impl ApplicationHandler for Jogo {
             WindowEvent::CloseRequested => ciclo.exit(),
             WindowEvent::Resized(tamanho) => {
                 video.mudar_tamanho();
-                self.contador.pular_o_proximo();
+                self.contador.pausar();
                 ciclo.set_control_flow(escolher_ritmo(tamanho));
                 self.acompanhar_a_janela(janela);
             }
@@ -167,12 +167,13 @@ impl ApplicationHandler for Jogo {
                     KeyEvent {
                         physical_key: PhysicalKey::Code(tecla),
                         state,
+                        repeat,
                         ..
                     },
                 ..
             } => {
                 self.partida.mudar_tecla(tecla, state.is_pressed());
-                if state.is_pressed() {
+                if state.is_pressed() && (!repeat || Ajustes::aceita_repetir(tecla)) {
                     self.apertar(tecla, janela);
                 }
             }

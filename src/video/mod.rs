@@ -96,7 +96,8 @@ impl Video {
         self.quadros[self.atual].esperar()
     }
 
-    /// Desenha um quadro. Não faz nada enquanto a janela está minimizada.
+    /// Desenha um quadro e devolve `true`. Devolve `false` quando não há onde desenhar, como
+    /// na janela minimizada ou quando as imagens dela precisam ser refeitas.
     ///
     /// `linhas` é o texto por cima do mundo, e pode vir vazio. `calcular_visao` recebe a
     /// largura da imagem dividida pela altura.
@@ -105,19 +106,19 @@ impl Video {
         olhos: DVec3,
         linhas: &[Linha],
         calcular_visao: impl FnOnce(f32) -> Mat4,
-    ) -> Resultado<()> {
+    ) -> Resultado<bool> {
         if self.precisa_refazer {
             self.refazer_cadeia()?;
         }
         if self.precisa_refazer {
-            return Ok(());
+            return Ok(false);
         }
         let (Some(cadeia), Some(blocos), Some(painel)) = (&self.cadeia, &self.blocos, &self.painel)
         else {
-            return Ok(());
+            return Ok(false);
         };
         let (Some(terreno), Some(texturas)) = (&self.terreno, &self.texturas) else {
-            return Ok(());
+            return Ok(false);
         };
         let cena = Cena {
             olhos,
@@ -128,7 +129,7 @@ impl Video {
         quadro.esperar()?;
         let Some(imagem) = cadeia.pedir_imagem(quadro.imagem_pronta.alca)? else {
             self.precisa_refazer = true;
-            return Ok(());
+            return Ok(false);
         };
         let tamanho = cadeia.tamanho;
         let visao = calcular_visao(tamanho.width as f32 / tamanho.height as f32);
@@ -143,7 +144,7 @@ impl Video {
         })?;
         self.precisa_refazer = !cadeia.mostrar(imagem)?;
         self.atual = (self.atual + 1) % self.quadros.len();
-        Ok(())
+        Ok(true)
     }
 
     fn refazer_cadeia(&mut self) -> Resultado<()> {

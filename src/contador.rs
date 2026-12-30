@@ -1,6 +1,9 @@
 //! Mede se o jogo está rápido e se está liso.
 
-use std::{collections::VecDeque, time::Duration};
+use std::{
+    collections::VecDeque,
+    time::{Duration, Instant},
+};
 
 /// O 0,1% low só faz sentido com cerca de mil quadros. A 100 por segundo, são 10 segundos.
 const MEMORIA: u64 = Duration::from_secs(10).as_nanos() as u64;
@@ -8,7 +11,8 @@ const MEMORIA: u64 = Duration::from_secs(10).as_nanos() as u64;
 /// Mais rápido que isto, ninguém consegue ler os números.
 const ENTRE_LEITURAS: u64 = Duration::from_millis(500).as_nanos() as u64;
 
-/// Cada vez que o tempo dobra, ele passa por 64 faixas. O erro fica abaixo de 2%.
+/// Cada vez que o tempo dobra, ele passa por 64 faixas. O erro de um tempo fica abaixo de 2%.
+/// O número mostrado ainda é arredondado, e em ritmos baixos isso pode somar mais um.
 const FAIXAS_POR_DOBRO: u64 = 64;
 /// Chega a 17 segundos. Um quadro mais lento que isso cai na última faixa.
 const FAIXAS: usize = 1920;
@@ -48,7 +52,8 @@ pub struct Contador {
     total: Faixa,
     desde_a_leitura: Faixa,
     leitura: Leitura,
-    pula_o_proximo: bool,
+    /// O começo do último quadro desenhado. Fica vazio na abertura e depois de uma pausa.
+    ultimo: Option<Instant>,
 }
 
 impl Default for Contador {
@@ -59,20 +64,21 @@ impl Default for Contador {
             total: Faixa::default(),
             desde_a_leitura: Faixa::default(),
             leitura: Leitura::default(),
-            // O primeiro quadro inclui o tempo de abrir o jogo.
-            pula_o_proximo: true,
+            ultimo: None,
         }
     }
 }
 
 impl Contador {
-    /// Recebe o tempo entre o começo de um quadro e o do seguinte. Devolve `true` quando a
-    /// leitura muda.
-    pub fn contar(&mut self, tempo: Duration) -> bool {
-        if self.pula_o_proximo {
-            self.pula_o_proximo = false;
-            return false;
-        }
+    /// Recebe o começo de cada quadro que chegou a ser desenhado. Uma tentativa sem imagem não
+    /// entra, e o tempo dela aparece no quadro seguinte, que é como o jogador vê. Devolve
+    /// `true` quando a leitura muda.
+    pub fn marcar(&mut self, comeco: Instant) -> bool {
+        let anterior = self.ultimo.replace(comeco);
+        anterior.is_some_and(|anterior| self.contar(comeco - anterior))
+    }
+
+    fn contar(&mut self, tempo: Duration) -> bool {
         let tempo = u64::try_from(tempo.as_nanos()).unwrap_or(u64::MAX).max(1);
         self.guardar(tempo);
         self.desde_a_leitura.quadros += 1;
@@ -90,10 +96,10 @@ impl Contador {
         true
     }
 
-    /// O próximo tempo não conta. Serve para quando o jogo parou de desenhar de
+    /// O tempo até o próximo quadro não conta. Serve para quando o jogo parou de desenhar de
     /// propósito, como na janela minimizada.
-    pub fn pular_o_proximo(&mut self) {
-        self.pula_o_proximo = true;
+    pub fn pausar(&mut self) {
+        self.ultimo = None;
     }
 
     pub fn ler(&self) -> Leitura {
@@ -149,7 +155,6 @@ mod testes {
 
     fn contar(quadros: impl IntoIterator<Item = Duration>) -> Contador {
         let mut contador = Contador::default();
-        contador.contar(Duration::from_secs(3));
         for tempo in quadros {
             contador.contar(tempo);
         }
@@ -211,14 +216,30 @@ mod testes {
     }
 
     #[test]
-    fn o_tempo_com_a_janela_minimizada_nao_conta() {
-        let mut contador = contar((0..1000).map(|_| RAPIDO));
-        contador.pular_o_proximo();
-        contador.contar(Duration::from_secs(60));
-        for _ in 0..1000 {
-            contador.contar(RAPIDO);
+    fn a_abertura_e_a_janela_minimizada_nao_contam() {
+        let mut contador = Contador::default();
+        let mut agora = Instant::now();
+        for pausa in [3, 60] {
+            agora += Duration::from_secs(pausa);
+            contador.pausar();
+            for _ in 0..=1000 {
+                contador.marcar(agora);
+                agora += RAPIDO;
+            }
         }
-        assert!(perto(contador.ler().um_por_mil, 1000));
+        assert_eq!(contador.total.quadros, 2000);
+        assert_eq!(contador.total.tempo, 2_000_000_000);
+    }
+
+    #[test]
+    fn uma_tentativa_sem_imagem_nao_vira_quadro() {
+        let mut contador = Contador::default();
+        let comeco = Instant::now();
+        // A imagem do terceiro começo não veio, e ninguém avisou o contador.
+        for milissegundos in [0, 1, 3] {
+            contador.marcar(comeco + Duration::from_millis(milissegundos));
+        }
+        assert_eq!(contador.tempos, [1_000_000, 2_000_000]);
     }
 
     #[test]

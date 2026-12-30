@@ -16,6 +16,9 @@ const PONTOS_DA_LINHA: u32 = 6;
 
 /// Um pixel de letra a cada tantos pixels de altura da janela.
 const ALTURA_POR_ESCALA: u32 = 360;
+/// Uma linha inteira, com a margem dos dois lados, em pixels de letra. Acompanha as medidas
+/// de `painel.wgsl`.
+const LARGURA_DA_LINHA: u32 = COLUNAS as u32 * 6 + 3 + 2 * 4;
 
 const SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/painel.spv"));
 
@@ -83,7 +86,7 @@ impl Painel {
                     letras: *letras,
                     tela: [tamanho.width as f32, tamanho.height as f32],
                     linha,
-                    escala: (tamanho.height / ALTURA_POR_ESCALA).max(1),
+                    escala: escolher_escala(tamanho),
                 };
                 let bytes = slice::from_raw_parts((&raw const dados).cast(), size_of::<Dados>());
                 api.cmd_push_constants(comandos, self.entrada.alca, QUEM_LE_OS_DADOS, 0, bytes);
@@ -91,6 +94,12 @@ impl Painel {
             }
         }
     }
+}
+
+/// A letra cresce com a janela, mas nunca a ponto de cortar os números.
+fn escolher_escala(tamanho: vk::Extent2D) -> u32 {
+    let pela_altura = tamanho.height / ALTURA_POR_ESCALA;
+    pela_altura.min(tamanho.width / LARGURA_DA_LINHA).max(1)
 }
 
 fn misturar_pela_opacidade() -> vk::PipelineColorBlendAttachmentState {
@@ -103,4 +112,20 @@ fn misturar_pela_opacidade() -> vk::PipelineColorBlendAttachmentState {
         .dst_alpha_blend_factor(vk::BlendFactor::ONE)
         .alpha_blend_op(vk::BlendOp::ADD)
         .color_write_mask(vk::ColorComponentFlags::RGBA)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn os_numeros_cabem_na_janela_estreita() {
+        let escolher = |width, height| escolher_escala(vk::Extent2D { width, height });
+        assert_eq!(escolher(1280, 720), 2);
+        assert_eq!(escolher(1920, 1080), 3);
+        assert_eq!(escolher(192, 767), 1);
+        for largura in LARGURA_DA_LINHA..2000 {
+            assert!(escolher(largura, 2000) * LARGURA_DA_LINHA <= largura);
+        }
+    }
 }

@@ -55,6 +55,15 @@ impl Ajustes {
         true
     }
 
+    /// Segurar uma seta continua mudando o número. As outras teclas só valem uma vez, ou
+    /// ligariam e desligariam sem parar.
+    pub fn aceita_repetir(tecla: KeyCode) -> bool {
+        matches!(
+            tecla,
+            KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::ArrowDown | KeyCode::ArrowUp
+        )
+    }
+
     /// Quantos graus a câmera gira a cada unidade que o mouse anda. A curva é a do
     /// Minecraft, para o número que a pessoa já usa lá valer aqui.
     pub fn calcular_ganho(&self) -> f64 {
@@ -165,5 +174,12 @@ mod testes {
         };
         assert_eq!(ajustes.intensidade(), esperado);
         assert!(!ajustes.apertar(KeyCode::KeyW));
+    }
+
+    #[test]
+    fn segurar_so_repete_as_setas() {
+        assert!(Ajustes::aceita_repetir(KeyCode::ArrowUp));
+        assert!(!Ajustes::aceita_repetir(KeyCode::F3));
+        assert!(!Ajustes::aceita_repetir(KeyCode::Digit1));
     }
 }
