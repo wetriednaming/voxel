@@ -7,6 +7,10 @@ use crate::caixa::Caixa;
 /// Nada mais perto que isto aparece, em blocos.
 const PERTO: f32 = 0.05;
 
+/// Até onde a imagem pode alcançar para cada lado no lugar mais perto que aparece, em blocos. Os
+/// olhos chegam a 0,3 da parede. Mais larga que isso, a imagem começaria dentro dela.
+const MEIA_LARGURA: f32 = 0.2;
+
 /// Para onde o jogador olha, em radianos.
 ///
 /// O giro recebe só o quanto o mouse andou, e nunca o tempo do quadro. Por isso a
@@ -61,7 +65,7 @@ impl Camera {
         let frente = self.medir_frente();
         let (seno, cosseno) = self.direcao.sin_cos();
         let direita = DVec3::new(cosseno, 0.0, seno);
-        let fundo = f64::from(PERTO);
+        let fundo = f64::from(achar_o_perto(campo_de_visao, proporcao));
         let altura = fundo * f64::from(campo_de_visao / 2.0).tan();
         let largura = altura * f64::from(proporcao);
         Caixa {
@@ -83,6 +87,12 @@ impl Camera {
     }
 }
 
+/// Em janelas muito largas com a visão aberta, o mais perto que aparece fica ainda mais perto.
+fn achar_o_perto(campo_de_visao: f32, proporcao: f32) -> f32 {
+    let abertura = (campo_de_visao / 2.0).tan() * proporcao;
+    PERTO.min(MEIA_LARGURA / abertura)
+}
+
 /// A profundidade vai de 1, bem perto, a 0, no infinito. Assim a precisão sobra
 /// longe, onde ela costuma faltar, e o mundo não tem um fim cortado.
 fn projetar(campo_de_visao: f32, proporcao: f32) -> Mat4 {
@@ -92,7 +102,7 @@ fn projetar(campo_de_visao: f32, proporcao: f32) -> Mat4 {
         // No Vulkan, o Y da tela cresce para baixo.
         Vec4::new(0.0, -zoom, 0.0, 0.0),
         Vec4::new(0.0, 0.0, 0.0, -1.0),
-        Vec4::new(0.0, 0.0, PERTO, 0.0),
+        Vec4::new(0.0, 0.0, achar_o_perto(campo_de_visao, proporcao), 0.0),
     )
 }
 
@@ -123,6 +133,14 @@ mod testes {
         let visao = camera.calcular_visao(70_f32.to_radians(), 16.0 / 9.0);
         let lugar = visao * ponto.extend(1.0);
         (lugar.w > 0.0).then(|| (lugar.x / lugar.w, lugar.y / lugar.w))
+    }
+
+    #[test]
+    fn so_a_janela_muito_larga_muda_o_mais_perto_que_aparece() {
+        let maior_campo = 124_f32.to_radians();
+        assert_eq!(achar_o_perto(maior_campo, 16.0 / 9.0), PERTO);
+        assert_eq!(achar_o_perto(70_f32.to_radians(), 32.0 / 9.0), PERTO);
+        assert!(achar_o_perto(maior_campo, 32.0 / 9.0) < PERTO);
     }
 
     #[test]

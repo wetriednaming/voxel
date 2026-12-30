@@ -458,8 +458,8 @@ mod testes {
     }
 
     /// Os pontos do canto e do meio da imagem, no lugar mais perto que aparece.
-    fn achar_borda(olhar: &Olhar) -> Vec<DVec3> {
-        let volta = olhar.calcular_visao(LARGA).inverse();
+    fn achar_borda(olhar: &Olhar, proporcao: f32) -> Vec<DVec3> {
+        let volta = olhar.calcular_visao(proporcao).inverse();
         let lado = |n: i32| (n % 5 - 2) as f32 / 2.0;
         (0..25)
             .map(|n| {
@@ -480,22 +480,33 @@ mod testes {
         while ajustes.intensidade().corrida < 2.0 {
             ajustes.apertar(KeyCode::Digit3);
         }
-        let mut partida = Partida::comecar();
-        partida.levar(DVec3::new(13.695, 0.0, -9.0));
-        partida.trocar_enquadramento();
-        partida.mudar_tecla(KeyCode::KeyW, true);
-        partida.mudar_tecla(KeyCode::ControlLeft, true);
-        for quadro in 0..300 {
-            if quadro == 240 {
-                partida.girar((-25.0, -75.0), 1.0);
+        // Na janela muito larga, a imagem já começava dentro da parede, mesmo dos olhos.
+        for (proporcao, trocas, giro) in [
+            (LARGA, 1, (-25.0, -75.0)),
+            (2.0 * LARGA, 1, (-25.0, -75.0)),
+            (2.0 * LARGA, 0, (0.0, 0.0)),
+            (2.0 * LARGA, 1, (0.0, 0.0)),
+            (2.0 * LARGA, 2, (0.0, 0.0)),
+        ] {
+            let mut partida = Partida::comecar();
+            partida.levar(DVec3::new(13.695, 0.0, -9.0));
+            for _ in 0..trocas {
+                partida.trocar_enquadramento();
             }
-            partida.avancar(QUADRO);
-            partida.enquadrar(&ajustes, LARGA, QUADRO);
-            for ponto in achar_borda(&partida.olhar(&ajustes)) {
-                assert!(
-                    !partida.mundo.tem_bloco(ponto.floor().as_ivec3()),
-                    "no quadro {quadro}, a imagem corta o bloco em {ponto}"
-                );
+            partida.mudar_tecla(KeyCode::KeyW, true);
+            partida.mudar_tecla(KeyCode::ControlLeft, true);
+            for quadro in 0..300 {
+                if quadro == 240 {
+                    partida.girar(giro, 1.0);
+                }
+                partida.avancar(QUADRO);
+                partida.enquadrar(&ajustes, proporcao, QUADRO);
+                for ponto in achar_borda(&partida.olhar(&ajustes), proporcao) {
+                    assert!(
+                        !partida.mundo.tem_bloco(ponto.floor().as_ivec3()),
+                        "no quadro {quadro}, com {proporcao}, a imagem corta o bloco em {ponto}"
+                    );
+                }
             }
         }
     }
@@ -525,7 +536,7 @@ mod testes {
                 partida.avancar(QUADRO);
                 partida.enquadrar(&ajustes, LARGA, QUADRO);
                 let olhar = partida.olhar(&ajustes);
-                for ponto in achar_borda(&olhar) {
+                for ponto in achar_borda(&olhar, LARGA) {
                     let ponto = Caixa::reta(ponto, DVec3::splat(1e-6));
                     let corta = olhar
                         .vulto

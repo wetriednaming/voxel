@@ -141,10 +141,11 @@ mod testes {
                 );
                 // Do campo de visão mais fechado ao mais aberto, que é o de 110° correndo.
                 let campo = [0.52, 1.22, 2.15][volta as usize % 3];
-                let cego = camera.medir_espaco_cego(campo, 16.0 / 9.0);
+                let proporcao = [16.0 / 9.0, 32.0 / 9.0][volta as usize % 2];
+                let cego = camera.medir_espaco_cego(campo, proporcao);
                 let rumo = -camera.medir_frente();
                 let lugar = olhos + rumo * medir_espaco(&mundo, olhos, rumo, &cego);
-                for ponto in achar_borda(&camera, campo) {
+                for ponto in achar_borda(&camera, campo, proporcao) {
                     let ponto = lugar + ponto;
                     assert!(
                         !mundo.tem_bloco(ponto.floor().as_ivec3()),
@@ -160,8 +161,8 @@ mod testes {
 
     /// Uma grade de pontos no lugar mais perto que aparece na imagem, tirada da conta que
     /// desenha o jogo.
-    fn achar_borda(camera: &Camera, campo: f32) -> Vec<DVec3> {
-        let volta = camera.calcular_visao(campo, 16.0 / 9.0).inverse();
+    fn achar_borda(camera: &Camera, campo: f32, proporcao: f32) -> Vec<DVec3> {
+        let volta = camera.calcular_visao(campo, proporcao).inverse();
         let lado = |n: i32| (n % 5 - 2) as f32 / 2.0;
         (0..25)
             .map(|n| {
