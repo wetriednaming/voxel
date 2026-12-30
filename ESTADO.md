@@ -10,7 +10,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. [O corpo em terceira pessoa](https://github.com/wetriednaming/voxel/issues/62). O Arthur joga, e a Yuna revisa.
+1. [O corpo em terceira pessoa](https://github.com/wetriednaming/voxel/issues/62). O Arthur aprovou a versão inicial, que será refeita depois. Falta a Yuna revisar.
 2. [A medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 3. [O custo dos fachos](https://github.com/wetriednaming/voxel/issues/54) olhando de frente e de costas para o sol.
 4. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
@@ -39,4 +39,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 18:48.
+Atualizado por Claire em 30/12/2026 às 18:54.
