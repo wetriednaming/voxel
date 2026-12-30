@@ -10,7 +10,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. [A medida da câmera](https://github.com/wetriednaming/voxel/issues/26). É a próxima, e a Yuna revisa cada parte.
+1. [A medida da câmera](https://github.com/wetriednaming/voxel/issues/26). [Os números](docs/pesquisa/medicoes/resposta-da-camera/README.md) saíram e esperam a revisão da Yuna. Depois vem pedir a imagem antes de ler o mouse, para o giro sair mais novo.
 2. [O custo dos fachos](https://github.com/wetriednaming/voxel/issues/54) olhando de frente e de costas para o sol.
 3. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 4. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
@@ -20,6 +20,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O repositório é público, e tudo o que entra aparece na hora, até rascunho.
 - O Git de cada computador pode assinar commit com e-mail pessoal. Confira o autor antes de enviar.
 - Três documentos numeram os experimentos com E. Diga sempre de quem é.
+- O jogo às vezes roda solto, a milhares de quadros por segundo, e às vezes preso aos 240 da tela. A causa não é conhecida. Diga em qual estado mediu.
 - Ao meio-dia exato, sobra uma linha clara na quina de algumas paredes. Vem da sombra do sol.
 - Quando der para quebrar blocos, a conta de onde é fechado precisa ser refeita em volta de cada mudança.
 - Os números da Claire vêm de um computador só e de um mundo de teste. Não servem para prometer desempenho.
@@ -38,4 +39,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 17:03.
+Atualizado por Claire em 30/12/2026 às 17:30.

@@ -1,8 +1,9 @@
-use std::{mem, process, rc::Rc};
+use std::{ffi::CStr, mem, process, rc::Rc};
 
 use ash::{ext, khr, vk};
 
 use super::{
+    chegada,
     instancia::{Instancia, VERSAO_DO_VULKAN, tem_extensao},
     luz::COLUNAS_DO_AR,
     superficie::Superficie,
@@ -18,14 +19,21 @@ pub struct Placa {
     /// Sem isto, a cadeia antiga é destruída logo depois que a placa para. Quase
     /// sempre basta, mas o Vulkan não garante.
     pub avisa_quando_apresentou: bool,
+    /// Só fica ligado na medição.
+    pub mede_a_chegada: bool,
     /// Quantas amostras a placa tira de uma textura vista de lado, se ela souber.
     pub amostras_de_lado: Option<f32>,
     pub instancia: Rc<Instancia>,
 }
 
 impl Placa {
-    /// Escolhe a melhor placa que serve. Falha quando nenhuma tem Vulkan 1.3.
-    pub fn escolher(instancia: &Rc<Instancia>, superficie: &Superficie) -> Resultado<Self> {
+    /// Escolhe a melhor placa que serve. Falha quando nenhuma tem Vulkan 1.3, ou quando
+    /// `mede_a_chegada` é pedido e a escolhida não sabe dizer quando a imagem apareceu.
+    pub fn escolher(
+        instancia: &Rc<Instancia>,
+        superficie: &Superficie,
+        mede_a_chegada: bool,
+    ) -> Resultado<Self> {
         let mut melhor = None;
         // SAFETY: a instância existe durante toda a função.
         for fisica in unsafe { instancia.api.enumerate_physical_devices()? } {
@@ -43,13 +51,17 @@ impl Placa {
         let (_, fisica, familia) = melhor.ok_or(
             "nenhuma placa de vídeo tem o Vulkan 1.3. Atualize o driver ou use outro computador",
         )?;
-        Self::ligar(instancia, fisica, familia)
+        if mede_a_chegada && !pode_medir_a_chegada(instancia, fisica)? {
+            return Err("esta placa de vídeo não diz quando a imagem chegou à tela".into());
+        }
+        Self::ligar(instancia, fisica, familia, mede_a_chegada)
     }
 
     fn ligar(
         instancia: &Rc<Instancia>,
         fisica: vk::PhysicalDevice,
         familia: u32,
+        mede_a_chegada: bool,
     ) -> Resultado<Self> {
         let filas = [vk::DeviceQueueCreateInfo::default()
             .queue_family_index(familia)
@@ -64,6 +76,11 @@ impl Placa {
         if avisa_quando_apresentou {
             extensoes.push(ext::swapchain_maintenance1::NAME.as_ptr());
         }
+        let mut numera = chegada::PodeNumerar::nova(true);
+        let mut espera = chegada::PodeDizerAHora::nova(true);
+        if mede_a_chegada {
+            extensoes.extend(chegada::EXTENSOES.map(CStr::as_ptr));
+        }
         let amostras_de_lado = medir_amostras_de_lado(instancia, fisica);
         let comuns = vk::PhysicalDeviceFeatures::default()
             .sampler_anisotropy(amostras_de_lado.is_some())
@@ -76,6 +93,9 @@ impl Placa {
         if avisa_quando_apresentou {
             pedido = pedido.push_next(&mut aviso);
         }
+        if mede_a_chegada {
+            pedido = pedido.push_next(&mut numera).push_next(&mut espera);
+        }
         // SAFETY: os recursos pedidos foram conferidos em `tem_o_necessario`.
         let api = unsafe { instancia.api.create_device(fisica, &pedido, None)? };
         // SAFETY: a fila 0 desta família foi pedida logo acima.
@@ -86,6 +106,7 @@ impl Placa {
             fila,
             api,
             avisa_quando_apresentou,
+            mede_a_chegada,
             amostras_de_lado,
             instancia: Rc::clone(instancia),
         })
@@ -232,6 +253,19 @@ fn pode_avisar(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Resultado<b
             .get_physical_device_features2(fisica, &mut recursos)
     };
     Ok(aviso.swapchain_maintenance1 == vk::TRUE)
+}
+
+fn pode_medir_a_chegada(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Resultado<bool> {
+    // SAFETY: a placa veio da lista desta mesma instância.
+    let extensoes = unsafe {
+        instancia
+            .api
+            .enumerate_device_extension_properties(fisica)?
+    };
+    let tem_todas = chegada::EXTENSOES
+        .iter()
+        .all(|nome| tem_extensao(&extensoes, nome));
+    Ok(tem_todas && chegada::pode_medir(instancia, fisica))
 }
 
 #[cfg(test)]
