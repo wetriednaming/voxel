@@ -6,7 +6,7 @@ use std::{fs, path::Path, time::Duration};
 use glam::DVec3;
 use winit::keyboard::KeyCode;
 
-use crate::{Resultado, ajustes::Ajustes, mundo::Mundo, partida::Partida};
+use crate::{Resultado, ajustes::Ajustes, controle::Controle, mundo::Mundo, partida::Partida};
 
 const QUADRO: Duration = Duration::from_millis(1);
 /// Uma tecla pode descer em qualquer momento entre dois passos do corpo. Cada gesto se repete com
@@ -37,14 +37,25 @@ struct Medida {
 
 pub fn medir(pasta: &str) -> Resultado<()> {
     fs::create_dir_all(pasta)?;
-    let mut linhas = vec!["gesto;medida;menor;mediana;maior".to_owned()];
-    for mut medida in medir_tudo() {
-        medida.valores.sort_by(f64::total_cmp);
-        let [menor, meio, maior] = [0, ESPERAS / 2, ESPERAS - 1].map(|n| medida.valores[n]);
-        linhas.push(format!(
-            "{};{};{menor:.3};{meio:.3};{maior:.3}",
-            medida.gesto, medida.nome
-        ));
+    let mut linhas = vec!["controle;gesto;medida;menor;mediana;maior".to_owned()];
+    let controles = [Controle::Minecraft, Controle::Pronto, Controle::Firme];
+    // Cada controle joga sozinho, então os três podem jogar ao mesmo tempo.
+    let resultados = std::thread::scope(|escopo| {
+        controles
+            .map(|controle| escopo.spawn(move || medir_tudo(controle)))
+            .map(|tarefa| tarefa.join().expect("a medição do controle parou no meio"))
+    });
+    for (controle, medidas) in controles.iter().zip(resultados) {
+        for mut medida in medidas {
+            medida.valores.sort_by(f64::total_cmp);
+            let [menor, meio, maior] = [0, ESPERAS / 2, ESPERAS - 1].map(|n| medida.valores[n]);
+            linhas.push(format!(
+                "{};{};{};{menor:.3};{meio:.3};{maior:.3}",
+                controle.descrever(),
+                medida.gesto,
+                medida.nome
+            ));
+        }
     }
     let tabela = linhas.join("\n") + "\n";
     print!("{tabela}");
@@ -52,16 +63,20 @@ pub fn medir(pasta: &str) -> Resultado<()> {
     Ok(())
 }
 
-fn medir_tudo() -> Vec<Medida> {
-    [medir_arrancada(), medir_parada(), medir_corrida()]
-        .into_iter()
-        .chain([medir_pulo(), medir_agachamento()])
-        .flatten()
-        .collect()
+fn medir_tudo(controle: Controle) -> Vec<Medida> {
+    [
+        medir_arrancada(controle),
+        medir_parada(controle),
+        medir_corrida(controle),
+    ]
+    .into_iter()
+    .chain([medir_pulo(controle), medir_agachamento(controle)])
+    .flatten()
+    .collect()
 }
 
-fn medir_arrancada() -> Vec<Medida> {
-    let caminhos = repetir(&[(KeyCode::KeyW, GESTO, FIM)]);
+fn medir_arrancada(controle: Controle) -> Vec<Medida> {
+    let caminhos = repetir(controle, &[(KeyCode::KeyW, GESTO, FIM)]);
     vec![
         medir_em("arrancada", "até sair do lugar, em ms", &caminhos, |c| {
             c.achar(|t| c.0[0].z - c.0[t].z > VISIVEL)
@@ -75,14 +90,14 @@ fn medir_arrancada() -> Vec<Medida> {
     ]
 }
 
-fn medir_parada() -> Vec<Medida> {
+fn medir_parada(controle: Controle) -> Vec<Medida> {
     let mut medidas = Vec::new();
     let correndo = [(KeyCode::KeyW, 0, GESTO), (KeyCode::ControlLeft, 0, GESTO)];
     for (gesto, teclas) in [
         ("parada andando", &correndo[..1]),
         ("parada correndo", &correndo),
     ] {
-        let caminhos = repetir(teclas);
+        let caminhos = repetir(controle, teclas);
         medidas.push(medir_em(
             gesto,
             "quanto desliza, em blocos",
@@ -96,8 +111,11 @@ fn medir_parada() -> Vec<Medida> {
     medidas
 }
 
-fn medir_corrida() -> Vec<Medida> {
-    let caminhos = repetir(&[(KeyCode::KeyW, 0, FIM), (KeyCode::ControlLeft, GESTO, FIM)]);
+fn medir_corrida(controle: Controle) -> Vec<Medida> {
+    let caminhos = repetir(
+        controle,
+        &[(KeyCode::KeyW, 0, FIM), (KeyCode::ControlLeft, GESTO, FIM)],
+    );
     let passou = |parte: f64| ANDANDO + parte * (CORRENDO - ANDANDO);
     vec![
         medir_em("corrida", "até acelerar, em ms", &caminhos, |c| {
@@ -109,8 +127,8 @@ fn medir_corrida() -> Vec<Medida> {
     ]
 }
 
-fn medir_pulo() -> Vec<Medida> {
-    let caminhos = repetir(&[(KeyCode::Space, GESTO, GESTO + TOQUE)]);
+fn medir_pulo(controle: Controle) -> Vec<Medida> {
+    let caminhos = repetir(controle, &[(KeyCode::Space, GESTO, GESTO + TOQUE)]);
     let subir = |c: &Caminho| c.achar(|t| c.0[t].y - c.0[0].y > VISIVEL) as usize;
     let pousar = |c: &Caminho| {
         let topo = subir(c) + 200;
@@ -129,7 +147,7 @@ fn medir_pulo() -> Vec<Medida> {
                     (KeyCode::Space, GESTO, GESTO + TOQUE),
                     (KeyCode::Space, toque, toque + TOQUE),
                 ];
-                let caminho = jogar(&teclas, *espera);
+                let caminho = jogar(controle, &teclas, *espera);
                 let chao = no_ar[*espera];
                 caminho.0[chao + 100..chao + 300]
                     .iter()
@@ -175,8 +193,8 @@ fn medir_pulo() -> Vec<Medida> {
     medidas
 }
 
-fn medir_agachamento() -> Vec<Medida> {
-    let caminhos = repetir(&[(KeyCode::ShiftLeft, GESTO, FIM)]);
+fn medir_agachamento(controle: Controle) -> Vec<Medida> {
+    let caminhos = repetir(controle, &[(KeyCode::ShiftLeft, GESTO, FIM)]);
     let desceu = |c: &Caminho, t: usize| c.0[0].y - c.0[t].y;
     let fundo = |c: &Caminho| desceu(c, c.0.len() - 1);
     vec![
@@ -226,12 +244,14 @@ impl Caminho {
     }
 }
 
-fn repetir(teclas: &[Tecla]) -> Vec<Caminho> {
-    (0..ESPERAS).map(|espera| jogar(teclas, espera)).collect()
+fn repetir(controle: Controle, teclas: &[Tecla]) -> Vec<Caminho> {
+    (0..ESPERAS)
+        .map(|espera| jogar(controle, teclas, espera))
+        .collect()
 }
 
-fn jogar(teclas: &[Tecla], espera: usize) -> Caminho {
-    let mut partida = Partida::comecar();
+fn jogar(controle: Controle, teclas: &[Tecla], espera: usize) -> Caminho {
+    let mut partida = Partida::comecar_com(controle);
     partida.mundo = Mundo::plano();
     let ajustes = Ajustes::sem_efeitos();
     for _ in 0..espera {

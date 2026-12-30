@@ -1,0 +1,55 @@
+controle;gesto;medida;menor;mediana;maior
+Minecraft;arrancada;até sair do lugar, em ms;2.000;27.000;51.000
+Minecraft;arrancada;até 90% da velocidade, em ms;152.000;177.000;201.000
+Minecraft;parada andando;quanto desliza, em blocos;0.257;0.365;0.469
+Minecraft;parada andando;até quase parar, em ms;202.000;227.000;251.000
+Minecraft;parada correndo;quanto desliza, em blocos;0.334;0.474;0.609
+Minecraft;parada correndo;até quase parar, em ms;252.000;277.000;301.000
+Minecraft;corrida;até acelerar, em ms;2.000;27.000;51.000
+Minecraft;corrida;até 90% do ganho, em ms;152.000;177.000;201.000
+Minecraft;pulo;até sair do chão, em ms;2.000;27.000;51.000
+Minecraft;pulo;altura, em blocos;1.252;1.252;1.252
+Minecraft;pulo;no ar, em ms;599.000;599.000;599.000
+Minecraft;pulo;velocidade ao tocar o chão, em blocos/s;2.426;2.426;2.426
+Minecraft;pulo;toque 70 ms antes do chão que vale, em %;0.000;0.000;0.000
+Minecraft;pulo;toque 100 ms antes do chão que vale, em %;0.000;0.000;0.000
+Minecraft;pulo;toque 150 ms antes do chão que vale, em %;0.000;0.000;0.000
+Minecraft;agachar;até a câmera descer, em ms;2.000;27.000;51.000
+Minecraft;agachar;até 90% da descida, em ms;47.000;72.000;96.000
+Minecraft;agachar;descida mais rápida, em blocos/s;1.600;1.600;1.600
+pronto;arrancada;até sair do lugar, em ms;2.000;4.000;6.000
+pronto;arrancada;até 90% da velocidade, em ms;167.000;169.000;171.000
+pronto;parada andando;quanto desliza, em blocos;0.253;0.262;0.271
+pronto;parada andando;até quase parar, em ms;222.000;224.000;226.000
+pronto;parada correndo;quanto desliza, em blocos;0.332;0.344;0.355
+pronto;parada correndo;até quase parar, em ms;247.000;249.000;251.000
+pronto;corrida;até acelerar, em ms;2.000;4.000;6.000
+pronto;corrida;até 90% do ganho, em ms;167.000;169.000;171.000
+pronto;pulo;até sair do chão, em ms;2.000;4.000;6.000
+pronto;pulo;altura, em blocos;1.261;1.261;1.261
+pronto;pulo;no ar, em ms;564.000;564.000;564.000
+pronto;pulo;velocidade ao tocar o chão, em blocos/s;8.192;8.192;8.192
+pronto;pulo;toque 70 ms antes do chão que vale, em %;100.000;100.000;100.000
+pronto;pulo;toque 100 ms antes do chão que vale, em %;100.000;100.000;100.000
+pronto;pulo;toque 150 ms antes do chão que vale, em %;0.000;0.000;0.000
+pronto;agachar;até a câmera descer, em ms;4.000;6.000;8.000
+pronto;agachar;até 90% da descida, em ms;88.000;90.000;92.000
+pronto;agachar;descida mais rápida, em blocos/s;1.322;1.322;1.322
+firme;arrancada;até sair do lugar, em ms;2.000;4.000;6.000
+firme;arrancada;até 90% da velocidade, em ms;167.000;169.000;171.000
+firme;parada andando;quanto desliza, em blocos;0.207;0.216;0.225
+firme;parada andando;até quase parar, em ms;172.000;174.000;176.000
+firme;parada correndo;quanto desliza, em blocos;0.273;0.284;0.295
+firme;parada correndo;até quase parar, em ms;187.000;189.000;191.000
+firme;corrida;até acelerar, em ms;2.000;4.000;6.000
+firme;corrida;até 90% do ganho, em ms;167.000;169.000;171.000
+firme;pulo;até sair do chão, em ms;2.000;4.000;6.000
+firme;pulo;altura, em blocos;1.261;1.261;1.261
+firme;pulo;no ar, em ms;564.000;564.000;564.000
+firme;pulo;velocidade ao tocar o chão, em blocos/s;8.192;8.192;8.192
+firme;pulo;toque 70 ms antes do chão que vale, em %;100.000;100.000;100.000
+firme;pulo;toque 100 ms antes do chão que vale, em %;100.000;100.000;100.000
+firme;pulo;toque 150 ms antes do chão que vale, em %;0.000;0.000;0.000
+firme;agachar;até a câmera descer, em ms;4.000;6.000;8.000
+firme;agachar;até 90% da descida, em ms;88.000;90.000;92.000
+firme;agachar;descida mais rápida, em blocos/s;1.322;1.322;1.322

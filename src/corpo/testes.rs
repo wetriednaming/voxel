@@ -1,4 +1,5 @@
-//! Compara o corpo com a tabela de `docs/pesquisa/camera-e-movimento.md`.
+//! Compara o corpo com a tabela de `docs/pesquisa/camera-e-movimento.md`, no passo de 50 ms.
+//! O que muda com o passo curto está em `controle/testes.rs`.
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
@@ -112,7 +113,8 @@ fn o_pulo_sobe_e_dura_como_na_tabela() {
         topo = topo.max(corpo.pes.y);
         passos += 1;
     }
-    assegurar_perto(topo, 1.249, 0.001);
+    // A altura é a de depois da 1.9. A 1.8 perdia três milímetros no topo.
+    assegurar_perto(topo, 1.252, 0.001);
     assert_eq!((passos, corpo.pes.y), (12, 0.0));
 }
 

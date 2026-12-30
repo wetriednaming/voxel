@@ -128,6 +128,7 @@ impl Jogo {
             KeyCode::Digit8 => self.partida.dia.pular(),
             KeyCode::Digit9 => self.partida.dia.andar_ou_parar(),
             KeyCode::KeyF => self.partida.trocar_enquadramento(),
+            KeyCode::KeyC => self.partida.trocar_controle(),
             _ if !self.ajustes.apertar(tecla) => return,
             _ => {}
         }
@@ -149,7 +150,8 @@ impl Jogo {
             "clique para jogar"
         };
         janela.set_title(&format!(
-            "Voxel: {} (8 muda, 9 anda), câmera {} (F), {}, {volta}",
+            "Voxel: controle {} (C), {} (8 muda, 9 anda), câmera {} (F), {}, {volta}",
+            self.partida.controle().descrever(),
             self.partida.dia.descrever(),
             self.partida.enquadramento().descrever(),
             self.ajustes.descrever()

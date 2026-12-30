@@ -42,6 +42,7 @@ Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre c
 | 8 | Vai para o próximo momento do dia: manhã, meio-dia, entardecer, noite e amanhecer |
 | 9 | Faz o sol andar ou parar. Um dia inteiro passa em quatro minutos |
 | F | Passa a câmera para trás do jogador, para a frente dele e de volta aos olhos |
+| C | Passa por três controles, para comparar: Minecraft, pronto e firme |
 | F3 | Mostra e esconde o FPS: o atual, a média, o 1% low e o 0,1% low dos últimos 10 segundos |
 | 0 | Muda o volume do som, de 0% a 100% |
 | 1, 2 e 3 | Mudam o balanço, o pouso e a visão na corrida, de 0% a 200% |

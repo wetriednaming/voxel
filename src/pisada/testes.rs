@@ -4,7 +4,7 @@ use glam::IVec3;
 use winit::keyboard::KeyCode;
 
 use super::*;
-use crate::{comandos::Pedido, partida::Partida};
+use crate::{comandos::Pedido, controle::Controle, partida::Partida};
 
 const FRENTE: KeyCode = KeyCode::KeyW;
 const CORRER: KeyCode = KeyCode::ControlLeft;
@@ -199,11 +199,12 @@ fn a_distancia_do_pouso_nao_vira_um_passo() {
     assert!(perto_do_apoio > 0);
 }
 
-/// O corpo encosta na ponta da ponte e, no mesmo passo, já sai de cima dela.
+/// O corpo encosta na ponta da ponte e, no mesmo passo, já sai de cima dela. O caminho foi achado
+/// com o passo de 50 ms.
 #[test]
 fn o_pouso_soa_no_bloco_que_parou_a_queda() {
     for quadro in [10, 50] {
-        let mut partida = Partida::comecar();
+        let mut partida = Partida::comecar_com(Controle::Minecraft);
         jogar(&mut partida, 500, quadro);
         apertar(&mut partida, &[FRENTE]);
         let mut pisadas = Vec::new();
@@ -215,10 +216,10 @@ fn o_pouso_soa_no_bloco_que_parou_a_queda() {
         }
         let no_fim: Vec<_> = pisadas
             .iter()
-            .filter(|(intervalo, _)| (111..=131).contains(intervalo))
+            .filter(|(intervalo, _)| (111..=132).contains(intervalo))
             .map(|(intervalo, pisada)| (*intervalo, pisada.bloco, pousou(pisada)))
             .collect();
-        let esperadas = [(122, Bloco::Tabua, true), (131, Bloco::Areia, true)];
+        let esperadas = [(122, Bloco::Tabua, true), (132, Bloco::Areia, true)];
         assert_eq!(no_fim, esperadas, "com quadros de {quadro} ms");
     }
 }
