@@ -12,7 +12,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 1. [O terreno com texturas](https://github.com/wetriednaming/voxel/issues/24) está pronto para a Yuna revisar. O Arthur escolheu o estilo [Natural](docs/design.md#texturas) como base.
 2. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
-3. A [pesquisa da iluminação](https://github.com/wetriednaming/voxel/issues/41) começa quando o Arthur chamar. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
+3. A Claire põe [a luz do sol](https://github.com/wetriednaming/voxel/issues/46) no jogo, por cima do terreno. O Arthur já testou uma versão e gostou. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 4. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
@@ -30,10 +30,10 @@ O ok para juntar o terreno, depois da revisão da Yuna. Cada novidade espera o o
 ## Onde está cada coisa
 
 - As etapas até o jogo completo: [plano](docs/plano.md).
-- O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md) e [decisão 0003](docs/decisoes/0003-a-tecnologia.md).
+- O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md), [decisão 0003](docs/decisoes/0003-a-tecnologia.md), [decisão 0004](docs/decisoes/0004-a-ambicao-do-jogo.md) e [decisão 0005](docs/decisoes/0005-a-iluminacao.md).
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O básico das animações e o que fica para depois: [animações](docs/animacoes.md).
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 21:40.
+Atualizado por Claire em 29/12/2026 às 23:00.
