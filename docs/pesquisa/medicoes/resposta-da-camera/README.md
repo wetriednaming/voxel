@@ -74,7 +74,8 @@ cargo run --release -- responder-tela saida
 
 - **O atraso do mouse e o do monitor ficam de fora.** Medir isso exige um sensor ou uma câmera rápida.
 - **A hora do primeiro pixel não é a do giro visto.** Falta o tempo de o monitor acender a imagem.
-- **Nem toda hora da tela vale.** Em tela cheia, e na segunda volta da janela, a maioria das horas não podia estar certa. O programa descobre isso e deixa as colunas vazias.
+- **Nem toda hora da tela vale.** Em tela cheia, e na segunda volta da janela, a maioria das horas não podia estar certa. O programa descobre isso e deixa as colunas vazias. O tempo até o envio continua valendo.
+- **O arquivo com a tela presa pode ter toques a menos.** O programa daquele dia deixava de fora o toque que ficava sem a hora da tela em uma rodada boa. Isso já foi consertado, e a medição não foi refeita.
 - **A carga não é um mundo carregando.** Falta gerar, iluminar, ler do disco e desenhar os pedaços novos.
 - **Isto não compara o Vulkan com outra tecnologia.** Mostra só que, aqui, a carga simulada não prejudicou a câmera.
 - **É um computador só.** Os números não servem para prometer nada em outro.

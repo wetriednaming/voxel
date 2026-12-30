@@ -10,7 +10,6 @@ mod rodadas;
 mod toques;
 
 use std::{
-    collections::VecDeque,
     fs, mem,
     path::Path,
     sync::Arc,
@@ -35,7 +34,7 @@ use crate::{
 };
 use contas::{Envio, Envios, Toque};
 use pedacos::Pedacos;
-use rodadas::{Rodada, planejar};
+use rodadas::{Esperas, Rodada, planejar};
 use toques::Toques;
 
 /// Com a validação ligada, a medição só procura erros, e pouco tempo basta.
@@ -51,13 +50,6 @@ const PACIENCIA: Duration = Duration::from_secs(120);
 /// Perguntar à tela a cada quadro deixaria o jogo mais lento do que ele é.
 const ENTRE_LEITURAS: Duration = Duration::from_millis(5);
 
-/// Um toque que o jogo já recebeu e a tela ainda não mostrou.
-struct Caminho {
-    rodada: usize,
-    quadro: u64,
-    toque: Toque,
-}
-
 struct Ensaio {
     carga: Option<Carga>,
     pedacos: Option<Pedacos>,
@@ -67,7 +59,7 @@ struct Ensaio {
     toques: Toques,
     /// Quando cada toque foi pedido e quando chegou ao jogo.
     recebidos: Vec<(Instant, Instant)>,
-    caminhos: VecDeque<Caminho>,
+    esperas: Esperas,
     envios: Envios,
     rodadas: Vec<Rodada>,
     atual: usize,
@@ -94,7 +86,7 @@ pub fn medir_resposta(pasta: &str, mede_a_chegada: bool) -> Resultado<()> {
         mundo: Arc::new(terreno::montar()),
         toques: Toques::preparar()?,
         recebidos: Vec::new(),
-        caminhos: VecDeque::new(),
+        esperas: Esperas::default(),
         envios: Envios::default(),
         rodadas: planejar(),
         atual: 0,
@@ -113,14 +105,9 @@ pub fn medir_resposta(pasta: &str, mede_a_chegada: bool) -> Resultado<()> {
     if ensaio.atual < ensaio.rodadas.len() {
         return Err("a janela foi fechada antes de a medição acabar".into());
     }
-    ensaio.guardar_os_sem_hora();
     let atualizacao = ensaio.medir_atualizacao()?;
     relatorio::gravar(Path::new(pasta), &ensaio.rodadas, atualizacao)?;
-    println!(
-        "{} toques sem a hora da tela e {} de outro mouse.",
-        ensaio.caminhos.len(),
-        ensaio.alheios
-    );
+    println!("{} movimentos de outro mouse.", ensaio.alheios);
     Ok(())
 }
 
@@ -133,19 +120,6 @@ impl Ensaio {
             .and_then(|tela| tela.refresh_rate_millihertz())
             .ok_or("o sistema não disse o ritmo da tela")?;
         Ok(1e6 / f64::from(ritmo))
-    }
-
-    /// Onde a hora da tela não vale, o caminho até o envio ainda vale.
-    fn guardar_os_sem_hora(&mut self) {
-        let rodadas = &mut self.rodadas;
-        self.caminhos.retain(|caminho| {
-            let rodada = &mut rodadas[caminho.rodada];
-            let vale = rodada.a_hora_da_tela_vale();
-            if !vale {
-                rodada.toques.push(caminho.toque);
-            }
-            vale
-        });
     }
 
     /// A rodada que está valendo. Fora da coleta, nada é guardado.
@@ -276,13 +250,10 @@ impl Ensaio {
                     recebeu,
                     comecou,
                     enviou,
-                    chegou: enviou,
+                    chegou: None,
                 };
-                self.caminhos.push_back(Caminho {
-                    rodada,
-                    quadro,
-                    toque,
-                });
+                self.esperas
+                    .guardar(&mut self.rodadas, rodada, quadro, toque);
             }
         }
         Ok(())
@@ -307,12 +278,8 @@ impl Ensaio {
             if let Some(rodada) = rodada {
                 self.rodadas[rodada].chegadas.push(quando);
             }
-            while let Some(caminho) = self.caminhos.pop_front_if(|c| c.quadro <= quadro) {
-                self.rodadas[caminho.rodada].toques.push(Toque {
-                    chegou: quando,
-                    ..caminho.toque
-                });
-            }
+            self.esperas
+                .marcar_chegada(&mut self.rodadas, quadro, quando);
         }
         Ok(())
     }

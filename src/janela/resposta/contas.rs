@@ -10,19 +10,23 @@ pub struct Toque {
     /// O começo do quadro que mostra o giro.
     pub comecou: Instant,
     pub enviou: Instant,
-    pub chegou: Instant,
+    /// Vazio enquanto a tela não diz a hora, e às vezes ela nunca diz.
+    pub chegou: Option<Instant>,
 }
 
 impl Toque {
-    /// Em milissegundos: até o jogo receber, até o quadro começar, até ele ser enviado e até
-    /// chegar à tela.
-    pub fn medir_trechos(&self) -> [f64; 4] {
+    /// Em milissegundos: até o jogo receber, até o quadro começar e até ele ser enviado.
+    pub fn medir_trechos(&self) -> [f64; 3] {
         [
             em_milissegundos(self.pediu, self.recebeu),
             em_milissegundos(self.recebeu, self.comecou),
             em_milissegundos(self.comecou, self.enviou),
-            em_milissegundos(self.enviou, self.chegou),
         ]
+    }
+
+    /// Em milissegundos, do envio até a tela.
+    pub fn medir_ate_a_tela(&self) -> Option<f64> {
+        Some(em_milissegundos(self.enviou, self.chegou?))
     }
 
     /// O que o jogo cronometra sozinho, sem depender da tela.
@@ -30,8 +34,8 @@ impl Toque {
         em_milissegundos(self.pediu, self.enviou)
     }
 
-    pub fn medir_total(&self) -> f64 {
-        em_milissegundos(self.pediu, self.chegou)
+    pub fn medir_total(&self) -> Option<f64> {
+        Some(em_milissegundos(self.pediu, self.chegou?))
     }
 }
 
@@ -163,10 +167,12 @@ mod testes {
             recebeu,
             comecou,
             enviou,
-            chegou,
+            chegou: Some(chegou),
         };
-        let soma: f64 = toque.medir_trechos().iter().sum();
-        assert!((soma - toque.medir_total()).abs() < 1e-6);
+        let ate_enviar: f64 = toque.medir_trechos().iter().sum();
+        assert!((ate_enviar - toque.medir_ate_enviar()).abs() < 1e-6);
+        let soma = ate_enviar + toque.medir_ate_a_tela().unwrap();
+        assert!((soma - toque.medir_total().unwrap()).abs() < 1e-6);
         assert!((soma - 5.0).abs() < 1e-3);
     }
 
