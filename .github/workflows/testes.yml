@@ -93,7 +93,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libasound2-dev mesa-vulkan-drivers vulkan-validationlayers vulkan-tools xvfb libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2
-          xvfb-run -a vulkaninfo --summary
+      # Sem a camada de validação, o jogo só avisa e segue. Aqui isso passaria por acerto.
+      - name: Conferir se a validação do Vulkan está instalada
+        run: |
+          xvfb-run -a vulkaninfo --summary | tee vulkan.txt
+          grep -q VK_LAYER_KHRONOS_validation vulkan.txt
       # Otimizado, porque o jogo compara imagens inteiras, e com a validação ligada.
       - name: Compilar
         env:
