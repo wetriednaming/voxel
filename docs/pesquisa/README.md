@@ -2,7 +2,7 @@
 
 Aqui está o que cada um escreveu sobre o Voxel em 29/12/2026, antes de existir qualquer decisão. Para uma leitura curta, vá para a [comparação](comparacao.md) e para [o que decidir](decidir.md).
 
-A câmera e o movimento têm um levantamento próprio: [como o Minecraft faz](camera-e-movimento.md). Os caminhos para construir o jogo estão em [a escolha da tecnologia](tecnologia.md).
+A câmera e o movimento têm um levantamento próprio: [como o Minecraft faz](camera-e-movimento.md). Os caminhos para construir o jogo estão em [a escolha da tecnologia](tecnologia.md). O que um shader do Minecraft ensina sobre luz está em [o estudo do BSL](iluminacao-bsl.md).
 
 ## Os originais
 
