@@ -11,8 +11,8 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## O que vem agora
 
 1. [Luz do sol, #46](https://github.com/wetriednaming/voxel/issues/46). A Yuna [reconferiu o #50](https://github.com/wetriednaming/voxel/pull/50#issuecomment-8225380777). O Arthur gostou das cores.
-2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. A Yuna aprovou. O Arthur achou [três defeitos](https://github.com/wetriednaming/voxel/issues/48#issuecomment-8226965158) e quer consertar antes: piscadas, anéis na planície e um remendo na sombra. O caminho está no [estudo do BSL](https://github.com/wetriednaming/voxel/pull/57). O [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md) tem os números. A tecla 7 liga e desliga.
-3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53). A Yuna abriu o [#55](https://github.com/wetriednaming/voxel/pull/55), em cima do #52. O custo dos fachos segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
+2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. Os [três defeitos](https://github.com/wetriednaming/voxel/issues/48#issuecomment-8226965158) que o Arthur achou foram consertados, e falta ele testar. Se ele gostar, a Yuna revisa de novo. O [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md) tem os números. A tecla 7 liga e desliga.
+3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53). A Yuna abriu o [#55](https://github.com/wetriednaming/voxel/pull/55), em cima do #52. O conserto conflita com ele em `ar.wgsl`. O custo dos fachos segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
 4. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26).
 5. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 6. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
@@ -27,16 +27,16 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-- O ok para juntar a luz do sol e os fachos, depois do conserto.
+- Testar os fachos consertados, e o ok para juntar com a luz do sol.
 - O ok para juntar o estudo do BSL.
 
 ## Onde está cada coisa
 
 - As etapas até o jogo completo: [plano](docs/plano.md).
-- O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md), [decisão 0003](docs/decisoes/0003-a-tecnologia.md), [decisão 0004](docs/decisoes/0004-a-ambicao-do-jogo.md), [decisão 0005](docs/decisoes/0005-a-iluminacao.md) e [decisão 0006](docs/decisoes/0006-os-fachos-antes-das-tochas.md).
+- O que foi aprovado: as [decisões](docs/decisoes), da 0001 à 0007.
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O básico das animações e o que fica para depois: [animações](docs/animacoes.md).
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 13:16.
+Atualizado por Claire em 30/12/2026 às 13:46.
