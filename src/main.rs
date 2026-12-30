@@ -7,15 +7,18 @@ mod comandos;
 mod contador;
 mod corpo;
 mod dia;
+mod enquadramento;
 mod janela;
 mod malha;
 mod medicao;
+mod mola;
 mod mouse;
 mod mundo;
 mod painel;
 mod partes;
 mod partida;
 mod pisada;
+mod postura;
 mod quinas;
 mod relogio;
 mod som;
@@ -33,6 +36,7 @@ fn main() -> ExitCode {
     let resultado = match argumentos.as_slice() {
         [modo, pasta] if modo == "medir" => medicao::medir(pasta),
         [modo, pasta] if modo == "olhar" => medicao::olhar(pasta),
+        [modo, pasta] if modo == "filmar" => medicao::filmar(pasta),
         _ => janela::abrir(),
     };
     if let Err(erro) = resultado {

@@ -1,6 +1,8 @@
 //! Mede a luz no terreno de teste, sem mostrar nenhuma janela. Roda com
-//! `cargo run --release -- medir PASTA`, e com `olhar` no lugar de `medir` para as imagens.
+//! `cargo run --release -- medir PASTA`, com `olhar` no lugar de `medir` para as imagens e com
+//! `filmar` para o corpo em movimento.
 
+mod filme;
 mod imagens;
 mod tempos;
 
@@ -22,9 +24,10 @@ use crate::{
     dia::{Dia, Iluminacao},
     malha::Retangulo,
     partes::Partes,
+    postura::Gestos,
     terreno,
     video::medicao::{Bancada, Terreno, Vista},
-    vulto::{self, Pose},
+    vulto,
 };
 
 /// O que o jogo mostrava antes dos fachos.
@@ -67,6 +70,11 @@ pub fn medir(pasta: &str) -> Resultado<()> {
 /// Fotografa o dia e mede quanto a imagem treme.
 pub fn olhar(pasta: &str) -> Resultado<()> {
     rodar_escondido(pasta, imagens::olhar)
+}
+
+/// Filma o corpo em cada movimento.
+pub fn filmar(pasta: &str) -> Resultado<()> {
+    rodar_escondido(pasta, filme::filmar)
 }
 
 fn rodar_escondido(pasta: &str, tarefa: Tarefa) -> Resultado<()> {
@@ -126,13 +134,11 @@ impl Cena {
             olhos,
             visao: camera.calcular_visao(Ajustes::default().campo_em_radianos(), 16.0 / 9.0),
             iluminacao,
-            vulto: Some(vulto::montar(&Pose {
-                pes: olhos - DVec3::Y * OLHOS_EM_PE,
-                altura_dos_olhos: OLHOS_EM_PE,
-                direcao: camera.direcao(),
-                inclinacao: camera.inclinacao(),
-                balanco: 0.0,
-            })),
+            vulto: Some(vulto::montar(
+                olhos - DVec3::Y * OLHOS_EM_PE,
+                camera.direcao(),
+                &Gestos::default().posar(0.0, camera.direcao(), camera.inclinacao()),
+            )),
             partes,
         }
     }

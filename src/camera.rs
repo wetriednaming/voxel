@@ -1,6 +1,6 @@
-use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use glam::{Mat4, Vec4};
+use glam::{DVec3, Mat4, Vec4};
 
 /// Nada mais perto que isto aparece, em blocos.
 const PERTO: f32 = 0.05;
@@ -23,7 +23,7 @@ impl Camera {
     pub fn girar(&mut self, (x, y): (f64, f64), graus_por_unidade: f64) {
         let ganho = graus_por_unidade.to_radians();
         // Sem dar a volta, a direção perderia precisão depois de muitos giros.
-        self.direcao = (self.direcao + x * ganho).rem_euclid(std::f64::consts::TAU);
+        self.direcao = (self.direcao + x * ganho).rem_euclid(TAU);
         // O mouse conta para baixo.
         self.inclinacao = (self.inclinacao - y * ganho).clamp(-FRAC_PI_2, FRAC_PI_2);
     }
@@ -36,6 +36,21 @@ impl Camera {
     /// Em radianos, para cima a partir do horizonte.
     pub fn inclinacao(&self) -> f64 {
         self.inclinacao
+    }
+
+    /// Para onde ela olha no mundo, com tamanho 1.
+    pub fn medir_frente(&self) -> DVec3 {
+        let (seno, cosseno) = self.direcao.sin_cos();
+        let (sobe, deitado) = self.inclinacao.sin_cos();
+        DVec3::new(seno * deitado, sobe, -cosseno * deitado)
+    }
+
+    /// A câmera que olha para o lado contrário, como em um espelho à frente do jogador.
+    pub fn virar(&self) -> Self {
+        Self {
+            direcao: (self.direcao + PI).rem_euclid(TAU),
+            inclinacao: -self.inclinacao,
+        }
     }
 
     /// Leva um ponto para o lugar dele na tela. O ponto é medido em blocos, a partir
@@ -155,6 +170,18 @@ mod testes {
         camera.girar((600.0, 0.0), GANHO);
         let (x, _) = achar_na_tela(&camera, Vec3::new(5.0, 0.0, 0.0)).unwrap();
         assert!(x.abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_frente_e_o_meio_da_tela_e_a_camera_virada_ve_o_contrario() {
+        for (direcao, inclinacao) in [(0.0, 0.0), (400.0, -200.0), (-900.0, 350.0)] {
+            let mut camera = Camera::default();
+            camera.girar((direcao, inclinacao), GANHO);
+            let frente = camera.medir_frente();
+            let (x, y) = achar_na_tela(&camera, frente.as_vec3() * 5.0).unwrap();
+            assert!(x.abs() < 1e-5 && y.abs() < 1e-5);
+            assert!((camera.virar().medir_frente() + frente).length() < 1e-12);
+        }
     }
 
     #[test]

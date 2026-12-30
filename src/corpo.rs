@@ -53,8 +53,8 @@ pub struct Corpo {
     bateu_de_lado: bool,
     espera_do_pulo: u32,
     espera_do_toque: u32,
-    /// Quanto andou de lado no último passo, em blocos.
-    passo: f64,
+    /// Quanto saiu do lugar no último passo, em blocos.
+    passo: DVec3,
 }
 
 impl Corpo {
@@ -71,7 +71,7 @@ impl Corpo {
             bateu_de_lado: false,
             espera_do_pulo: 0,
             espera_do_toque: 0,
-            passo: 0.0,
+            passo: DVec3::ZERO,
         }
     }
 
@@ -89,6 +89,13 @@ impl Corpo {
 
     /// O quanto andou de lado no último passo, em blocos por segundo.
     pub fn medir_velocidade(&self) -> f64 {
+        let deslocamento = self.medir_deslocamento();
+        deslocamento.x.hypot(deslocamento.z)
+    }
+
+    /// Quanto saiu do lugar no último passo, em blocos por segundo. Quem empurra uma parede não
+    /// sai do lugar.
+    pub fn medir_deslocamento(&self) -> DVec3 {
         self.passo / PASSO.as_secs_f64()
     }
 
@@ -189,10 +196,10 @@ impl Corpo {
         let bateu = caminho.cmpne(andado);
         let estava_no_chao = self.esta_no_chao;
         self.esta_no_chao = bateu.y && caminho.y < 0.0;
-        self.passo = andado.x.hypot(andado.z);
+        self.passo = andado;
         self.queda = 0.0;
         if self.esta_no_chao {
-            self.andado += self.passo;
+            self.andado += andado.x.hypot(andado.z);
             // Quem nasce com os pés no chão só se apoia: não caiu de lugar nenhum.
             if !estava_no_chao && andado.y < 0.0 {
                 self.queda = -caminho.y / PASSO.as_secs_f64();
