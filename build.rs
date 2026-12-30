@@ -145,7 +145,7 @@ fn traduzir(texto: &str, origem: &str, nome: &str) -> Result<(), Box<dyn Error>>
         zero_initialize_workgroup_memory: spv::ZeroInitializeWorkgroupMemoryMode::None,
         ..spv::Options::default()
     };
-    let palavras = spv::write_vec(&modulo, &analise, &opcoes, None)?;
+    let palavras = tirar_passos(&spv::write_vec(&modulo, &analise, &opcoes, None)?)?;
     let bytes: Vec<u8> = palavras.iter().flat_map(|p| p.to_ne_bytes()).collect();
     let destino = Path::new(&env::var("OUT_DIR")?).join(format!("{nome}.spv"));
     fs::write(destino, bytes)?;
