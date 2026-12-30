@@ -18,6 +18,7 @@ mod partida;
 mod pisada;
 mod quinas;
 mod relogio;
+mod som;
 mod terreno;
 mod texturas;
 mod video;

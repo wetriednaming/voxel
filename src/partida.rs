@@ -48,6 +48,12 @@ impl Olhar {
     pub fn calcular_visao(&self, proporcao: f32) -> Mat4 {
         self.camera.calcular_visao(self.campo_de_visao, proporcao)
     }
+
+    /// Quantos blocos um lugar está à direita dos olhos. À esquerda, dá menos que zero.
+    pub fn medir_lado(&self, lugar: DVec3) -> f64 {
+        let (seno, cosseno) = self.camera.direcao().sin_cos();
+        (lugar - self.olhos).dot(DVec3::new(cosseno, 0.0, seno))
+    }
 }
 
 impl Partida {
@@ -112,10 +118,6 @@ impl Partida {
     }
 
     /// Os toques no chão que aconteceram no último quadro.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "quem lê é o som, que ainda não existe")
-    )]
     pub fn pisadas(&self) -> &[Pisada] {
         &self.pisadas
     }

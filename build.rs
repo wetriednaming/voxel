@@ -1,5 +1,4 @@
-//! Traduz os shaders e abre as texturas para a placa de vídeo. Um erro neles para a compilação, e não
-//! o jogo aberto, e ninguém precisa do Vulkan SDK para compilar.
+//! Traduz os shaders e abre as texturas e os sons. Um erro neles para a compilação, e não o jogo aberto, e ninguém precisa do Vulkan SDK para compilar.
 
 use std::{collections::HashSet, env, error::Error, fs, io::BufReader, path::Path};
 
@@ -11,6 +10,7 @@ use naga::{
 
 include!("src/texturas/lista.rs");
 include!("src/partes/quantas.rs");
+include!("src/som/lista.rs");
 
 const PAINEL: &str = "src/video/painel.wgsl";
 const LUZ: &str = "src/video/luz.wgsl";
@@ -39,7 +39,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let sol = fs::read_to_string(SOL)?;
     traduzir(&(fs::read_to_string(AR)? + &sol), AR, "ar")?;
     traduzir_variantes(&(fs::read_to_string(LUZ)? + &sol))?;
-    juntar_texturas()
+    juntar_texturas()?;
+    juntar_sons()
 }
 
 /// Guarda os pixels de todas as texturas em um arquivo só, na ordem da lista. Assim o
@@ -78,6 +79,38 @@ fn abrir_textura(origem: &str) -> Result<Vec<u8>, Box<dyn Error>> {
         .iter()
         .flat_map(|[vermelho, verde, azul]| [*vermelho, *verde, *azul, 255])
         .collect())
+}
+
+/// Guarda todos os sons em um arquivo só, na ordem da lista. Antes de cada um vai quantas
+/// amostras ele tem.
+fn juntar_sons() -> Result<(), Box<dyn Error>> {
+    println!("cargo::rerun-if-changed=src/som/lista.rs");
+    let mut juntos = Vec::new();
+    for (nome, versoes) in CONJUNTOS {
+        for versao in 1..=versoes {
+            let origem = format!("sons/{nome}-{versao}.wav");
+            println!("cargo::rerun-if-changed={origem}");
+            let som = abrir_som(&origem).map_err(|erro| format!("{origem}: {erro}"))?;
+            juntos.extend(u32::try_from(som.len())?.to_le_bytes());
+            juntos.extend(som.iter().flat_map(|amostra| amostra.to_le_bytes()));
+        }
+    }
+    fs::write(Path::new(&env::var("OUT_DIR")?).join("sons.bin"), juntos)?;
+    Ok(())
+}
+
+fn abrir_som(origem: &str) -> Result<Vec<i16>, Box<dyn Error>> {
+    let leitura = hound::WavReader::open(origem)?;
+    let formato = leitura.spec();
+    if (
+        formato.channels,
+        formato.sample_rate,
+        formato.bits_per_sample,
+    ) != (1, 48_000, 16)
+    {
+        return Err("o som precisa ter um canal só, 48 kHz e 16 bits".into());
+    }
+    Ok(leitura.into_samples().collect::<Result<_, _>>()?)
 }
 
 fn traduzir_variantes(texto: &str) -> Result<(), Box<dyn Error>> {

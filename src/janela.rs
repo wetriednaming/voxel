@@ -17,6 +17,7 @@ use crate::{
     mouse::Mouse,
     painel::{self, Linha},
     partida::Partida,
+    som::Som,
     video::Video,
 };
 
@@ -29,6 +30,7 @@ pub fn abrir() -> Resultado<()> {
         mouse: Mouse::default(),
         ajustes: Ajustes::default(),
         partida: Partida::comecar(),
+        som: Som::abrir()?,
         ultimo_quadro: Instant::now(),
         contador: Contador::default(),
         texto_do_contador: painel::escrever(Leitura::default()),
@@ -44,6 +46,7 @@ struct Jogo {
     mouse: Mouse,
     ajustes: Ajustes,
     partida: Partida,
+    som: Som,
     ultimo_quadro: Instant,
     contador: Contador,
     texto_do_contador: [Linha; 4],
@@ -74,6 +77,10 @@ impl Jogo {
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
+        for pisada in self.partida.pisadas() {
+            let lado = olhar.medir_lado(pisada.lugar);
+            self.som.pisar(pisada, lado, self.ajustes.volume());
+        }
         let luz = (
             self.partida.dia.iluminar(),
             Some(olhar.vulto),
