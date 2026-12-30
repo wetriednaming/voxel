@@ -38,6 +38,7 @@ fn main() -> ExitCode {
         [modo, pasta] if modo == "medir" => medicao::medir(pasta),
         [modo, pasta] if modo == "olhar" => medicao::olhar(pasta),
         [modo, pasta] if modo == "filmar" => medicao::filmar(pasta),
+        [modo, pasta] if modo == "controlar" => medicao::medir_controle(pasta),
         [modo, pasta] if modo == "responder" => janela::medir_resposta(pasta, false),
         [modo, pasta] if modo == "responder-tela" => janela::medir_resposta(pasta, true),
         _ => janela::abrir(),

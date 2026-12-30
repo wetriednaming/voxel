@@ -2,6 +2,7 @@
 //! `cargo run --release -- medir PASTA`, com `olhar` no lugar de `medir` para as imagens e com
 //! `filmar` para o corpo em movimento.
 
+mod controle;
 mod filme;
 mod imagens;
 mod tempos;
@@ -61,6 +62,8 @@ const CAMINHO: f64 = 3.3;
 
 /// O que se faz com a janela escondida pronta.
 type Tarefa = fn(&ActiveEventLoop, &Path) -> Resultado<()>;
+
+pub use controle::medir as medir_controle;
 
 /// Cronometra cada parte da luz.
 pub fn medir(pasta: &str) -> Resultado<()> {

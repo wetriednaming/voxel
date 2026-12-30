@@ -137,8 +137,8 @@ fn avancar_efeito(valor: &mut i32) {
     *valor = (*valor + PASSO_DO_EFEITO) % (EFEITO_MAXIMO + PASSO_DO_EFEITO);
 }
 
-#[cfg(test)]
 impl Ajustes {
+    /// A câmera fica exatamente nos olhos. Serve para medir o corpo.
     pub fn sem_efeitos() -> Self {
         Self {
             balanco: 0,
