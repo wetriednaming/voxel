@@ -105,6 +105,9 @@ const QUADROS: usize = if SO_CONFERE { 2 } else { 150 };
 const AQUECIMENTO: usize = if SO_CONFERE { 1 } else { 30 };
 /// Com a validação ligada, a medição só procura erros, e poucos quadros bastam.
 const SO_CONFERE: bool = cfg!(debug_assertions);
+/// Em blocos: o espaço livre que cada lugar precisa ter à frente.
+const CAMINHO: f64 = 3.3;
+const _: () = assert!(PASSO * ((AQUECIMENTO + QUADROS) as f64) <= CAMINHO);
 
 /// O que se faz com a janela escondida pronta.
 type Tarefa = fn(&ActiveEventLoop, &Path) -> Resultado<()>;
@@ -212,6 +215,12 @@ fn medir_tempos(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
     Ok(())
 }
 
+/// Anda para a frente, sem sair do chão.
+fn andar((nome, [x, y, z], giro): Lugar, blocos: f64) -> Lugar {
+    let (leste, norte) = giro[0].to_radians().sin_cos();
+    (nome, [x + leste * blocos, y, z - norte * blocos], giro)
+}
+
 fn medir_variantes(
     bancada: &mut Bancada,
     cena: &Cena,
@@ -228,8 +237,7 @@ fn medir_variantes(
                 };
                 // No meio de um minuto, as duas sombras aparecem, e a conta é a mais cara.
                 let hora = 9.0 + 0.5 / 60.0 + PASSO_DO_SOL * andou;
-                let mut vista = cena.ver_de(lugar, hora, *partes);
-                vista.olhos.z -= PASSO * andou;
+                let vista = cena.ver_de(andar(lugar, PASSO * andou), hora, *partes);
                 if *ritmo == Ritmo::Refazendo {
                     bancada.esquecer_os_mapas();
                 }
@@ -291,4 +299,28 @@ fn resumir(tempos: &[Tempos]) -> String {
         total[(total.len() - 1) * 99 / 100],
         total.iter().sum::<f64>() / total.len() as f64,
     )
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    /// Já aconteceu na gruta: a câmera atravessou a parede e mediu de dentro da rocha.
+    #[test]
+    fn a_camera_nunca_entra_em_um_bloco() {
+        let mundo = terreno::montar();
+        let meia_largura = 0.3;
+        let passos = (CAMINHO / PASSO) as usize;
+        for (lugar, passo) in LUGARES
+            .iter()
+            .flat_map(|l| (0..=passos).map(move |p| (*l, p)))
+        {
+            let (nome, olhos, _) = andar(lugar, PASSO * passo as f64);
+            for (x, z) in [(-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)] {
+                let lado = DVec3::from_array(olhos) + DVec3::new(x, 0.0, z) * meia_largura;
+                let bloco = lado.floor().as_ivec3();
+                assert!(!mundo.tem_bloco(bloco), "{nome}, no passo {passo}: {bloco}");
+            }
+        }
+    }
 }

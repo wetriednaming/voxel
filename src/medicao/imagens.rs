@@ -5,7 +5,9 @@ use std::{fmt::Write as _, fs, io::BufWriter, path::Path, thread};
 
 use winit::event_loop::ActiveEventLoop;
 
-use super::{Cena, LUGARES, Lugar, PASSO, PASSO_DO_SOL, SEM_FACHOS, SO_CONFERE, criar_bancada};
+use super::{
+    Cena, LUGARES, Lugar, PASSO, PASSO_DO_SOL, SEM_FACHOS, SO_CONFERE, andar, criar_bancada,
+};
 use crate::{Resultado, dia::MOMENTOS, malha, partes::Partes, terreno, video::medicao::Bancada};
 
 /// Quadros seguidos de cada vez. Com o sol andando, eles passam por mais de um minuto do dia.
@@ -102,8 +104,7 @@ fn medir_tremor(bancada: &mut Bancada, cena: &Cena, arquivo: &Path) -> Resultado
                     let mut fotos = Vec::new();
                     for passo in 0..PASSOS {
                         let passo = passo as f64;
-                        let mut lugar = lugar;
-                        lugar.1[2] -= blocos * passo;
+                        let mut lugar = andar(lugar, blocos * passo);
                         lugar.2[0] += graus * passo;
                         let vista = cena.ver_de(lugar, hora + horas * passo, partes);
                         bancada.desenhar(&cena.faces, &vista)?;
