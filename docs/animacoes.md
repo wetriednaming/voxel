@@ -26,7 +26,7 @@ Em primeira pessoa, quem mostra o movimento é a câmera, na [tarefa 31](https:/
 
 ### Etapa Andar: o corpo em terceira pessoa
 
-O Arthur [adiantou o corpo](decisoes/0008-o-corpo-antes-da-etapa-mexer.md) em 30/12/2026. Ele é um boneco simples, e a aparência fica para depois. A tecla F5 passa dos olhos para trás, para a frente e volta, na [tarefa 62](https://github.com/wetriednaming/voxel/issues/62).
+O Arthur [adiantou o corpo](decisoes/0008-o-corpo-antes-da-etapa-mexer.md) em 30/12/2026. Ele é um boneco simples, e a aparência fica para depois. A tecla F passa dos olhos para trás, para a frente e volta, na [tarefa 62](https://github.com/wetriednaming/voxel/issues/62).
 
 Os tamanhos abaixo são a proposta da Claire. O Arthur decide jogando.
 

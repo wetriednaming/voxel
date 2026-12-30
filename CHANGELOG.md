@@ -17,7 +17,7 @@ Ao publicar, "Não lançado" vira `## [0.1.0] - 2027-01-07`, com uma frase, uma 
 - O sol faz sombra, as quinas escurecem e a cor da luz muda com a hora. As teclas 4, 5 e 6 desligam cada parte, a 8 muda a hora e a 9 faz o sol andar.
 - A luz do sol aparece no ar em fachos, e o corpo do jogador faz sombra. A tecla 7 desliga os fachos.
 - Cada passo soa como o chão: grama, terra, pedra, areia, madeira ou folha. Andar, correr, agachar e pousar soam diferente. A tecla 0 muda o volume.
-- A tecla F5 mostra o corpo em terceira pessoa, de trás ou de frente. Ele respira, anda, corre, agacha, pula e pousa.
+- A tecla F mostra o corpo em terceira pessoa, de trás ou de frente. Ele respira, anda, corre, agacha, pula e pousa.
 - A tecla F3 mostra o FPS e os quadros mais lentos.
 - As setas mudam a sensibilidade e o campo de visão. Os dois voltam ao padrão quando o jogo abre.
 
