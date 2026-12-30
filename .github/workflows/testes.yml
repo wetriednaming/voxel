@@ -71,6 +71,7 @@ jobs:
           java -jar "$RUNNER_TEMP/ktlint" "**/*.kt" "**/*.kts"
 
   # O jogo é jogado no Windows, e parte do código só compila nele.
+  # A regra da main também procura este nome.
   windows:
     runs-on: windows-latest
     timeout-minutes: 20
