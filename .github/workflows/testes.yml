@@ -84,6 +84,7 @@ jobs:
 
   # A máquina não tem placa de vídeo. Quem desenha é o lavapipe, no processador, e por isso só os
   # erros e as imagens valem. Os tempos daqui não medem nada.
+  # O que isto pega e o que não pega: docs/pesquisa/medicoes/sem-placa-de-video.
   video:
     runs-on: ubuntu-latest
     timeout-minutes: 20
