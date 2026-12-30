@@ -6,7 +6,7 @@ Quanto os [fachos de luz](https://github.com/wetriednaming/voxel/issues/48) pesa
 
 ## O que o Arthur viu e o que mudou
 
-Ele testou três versões em 30/12/2026:
+Ele testou quatro versões em 30/12/2026:
 
 | O que ele disse | O que mudou |
 | :-- | :-- |
@@ -15,7 +15,7 @@ Ele testou três versões em 30/12/2026:
 | **Segunda:** forte demais | A névoa caiu para 40% do que era, e a poeira, para 78% |
 | **Terceira:** a luz pisca no ar, e a sombra das árvores fica errada | As frestas nas folhas saíram, como conta a próxima parte |
 
-Os números e as imagens daqui são da quarta versão, que ele ainda não viu.
+Os números e as imagens daqui são da quarta versão. Ele testou no mesmo dia e gostou.
 
 ## O erro das frestas
 
