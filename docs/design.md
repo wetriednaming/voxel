@@ -38,11 +38,15 @@ Os arquivos, os autores e as licenças estão em [`sons`](../sons/README.md).
 
 **[Fresh Moves](https://modrinth.com/resourcepack/tras-fresh-player)**, escolhido pelo Arthur em 29/12/2026. É um pacote para o Minecraft que refaz a animação do jogador parado, andando e nadando. O Arthur acha o andar padrão do Minecraft sem graça.
 
-- **Serve para:** o corpo, na etapa Mexer. Para a mão em primeira pessoa, ele quase não ajuda.
+- **Serve para:** o corpo. Para a mão em primeira pessoa, ele quase não ajuda.
 - **Não serve para:** velocidade, pulo e freio. O pacote só muda a aparência.
 - **Não se copia nada dele.** As nossas animações são próprias.
 
 O que aprendemos com ele e o que entra em cada etapa estão em [as animações](animacoes.md).
+
+## O corpo
+
+Por enquanto, é um boneco de caixas de cor lisa, só para ler o movimento. As cores e as medidas não são proposta de visual. A aparência será escolhida na [tarefa 36](https://github.com/wetriednaming/voxel/issues/36).
 
 ## O que falta escolher
 
