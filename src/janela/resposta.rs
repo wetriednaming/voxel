@@ -43,7 +43,7 @@ const SO_CONFERE: bool = cfg!(debug_assertions);
 const COLETA: Duration = Duration::from_secs(if SO_CONFERE { 1 } else { 4 });
 /// Os primeiros quadros de cada rodada pegam a placa e o processador ainda acordando.
 const AQUECIMENTO: Duration = Duration::from_secs(1);
-/// Tempo para os últimos quadros de uma rodada aparecerem antes de a tela mudar.
+/// O mouse para, e os últimos toques e quadros da rodada têm este tempo para chegar.
 const DESCANSO: Duration = Duration::from_millis(100);
 /// Quanto esperar alguém clicar na janela, se o Windows não a puser na frente.
 const PACIENCIA: Duration = Duration::from_secs(120);
@@ -116,9 +116,9 @@ pub fn medir_resposta(pasta: &str, mede_a_chegada: bool) -> Resultado<()> {
     ensaio.guardar_os_sem_hora();
     let atualizacao = ensaio.medir_atualizacao()?;
     relatorio::gravar(Path::new(pasta), &ensaio.rodadas, atualizacao)?;
-    let perdidos = ensaio.caminhos.len() + ensaio.toques.contar_sem_resposta();
     println!(
-        "{perdidos} toques sem resposta e {} de outro mouse.",
+        "{} toques sem a hora da tela e {} de outro mouse.",
+        ensaio.caminhos.len(),
         ensaio.alheios
     );
     Ok(())
@@ -155,6 +155,11 @@ impl Ensaio {
         (coleta && self.atual < self.rodadas.len()).then_some(self.atual)
     }
 
+    fn esta_descansando(&self) -> bool {
+        self.comeco
+            .is_some_and(|comeco| comeco.elapsed() >= AQUECIMENTO + COLETA)
+    }
+
     fn comecar_rodada(&mut self) -> Resultado<()> {
         self.pedacos = None;
         self.sobra = None;
@@ -185,7 +190,7 @@ impl Ensaio {
     /// próximo quadro deixaria o mouse andando na área de trabalho.
     fn vigiar_o_mouse(&mut self) -> Resultado<()> {
         let pode = self.pode_mexer();
-        self.toques.permitir(pode);
+        self.toques.permitir(pode && !self.esta_descansando());
         if !pode && self.comeco.is_some() && self.atual < self.rodadas.len() {
             return Err("outra janela tomou o mouse no meio da medição. Rode de novo".into());
         }
@@ -206,6 +211,7 @@ impl Ensaio {
         if comeco.elapsed() < AQUECIMENTO + COLETA + DESCANSO {
             return Ok(false);
         }
+        self.toques.conferir_respostas()?;
         self.atual += 1;
         self.comecar_rodada()?;
         Ok(self.atual == self.rodadas.len())

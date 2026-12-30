@@ -103,7 +103,9 @@ impl Toques {
     }
 
     /// Quando o movimento que chegou foi pedido. Devolve `None` se ele veio de outro mouse, e
-    /// falha se um toque se perdeu, porque os seguintes ficariam com a hora errada.
+    /// falha se um toque se perdeu, porque os seguintes ficariam com a hora errada. As
+    /// distâncias se repetem, e uma perda que caia bem na repetição passa por aqui. Quem a
+    /// encontra é [`Self::conferir_respostas`].
     pub fn achar_pedido(&self, (lado, altura): (f64, f64)) -> Resultado<Option<Instant>> {
         let nosso = altura == 0.0 && DISTANCIAS.map(f64::from).any(|distancia| distancia == lado);
         if !nosso {
@@ -115,9 +117,17 @@ impl Toques {
         }
     }
 
-    /// Quantos toques o jogo ainda não recebeu.
-    pub fn contar_sem_resposta(&self) -> usize {
-        self.pedidos.try_iter().count()
+    /// Falha se algum toque nunca chegou ao jogo. Só vale com o mouse parado há um tempo, ou um
+    /// toque ainda no caminho contaria como perdido.
+    pub fn conferir_respostas(&self) -> Resultado<()> {
+        match self.pedidos.try_iter().count() {
+            0 => Ok(()),
+            perdidos => Err(format!(
+                "{perdidos} movimentos do mouse não chegaram ao jogo, e as horas não valem. \
+                 Rode de novo"
+            )
+            .into()),
+        }
     }
 }
 
@@ -207,6 +217,52 @@ mod testes {
         // A linha acaba logo depois de anotar a recusa.
         assert!(toques.pedidos.recv_timeout(Duration::from_secs(5)).is_err());
         assert!(toques.conferir().is_err());
+    }
+
+    /// Pede os toques, para o mouse e entrega ao jogo só os que não se perderam.
+    fn perder(total: usize, perdidos: std::ops::Range<usize>) -> Toques {
+        let (avisa, saiu) = mpsc::channel();
+        let toques = Toques::preparar_com(move |distancia| avisa.send(distancia).is_ok()).unwrap();
+        toques.permitir(true);
+        let mut distancias: Vec<i32> = (0..total)
+            .map(|_| saiu.recv_timeout(Duration::from_secs(5)).unwrap())
+            .collect();
+        toques.permitir(false);
+        // Mais um pode ter saído antes de a permissão acabar.
+        distancias.extend(saiu.try_iter());
+        for (numero, distancia) in distancias.into_iter().enumerate() {
+            if !perdidos.contains(&numero) {
+                let pedido = toques.achar_pedido((f64::from(distancia), 0.0)).unwrap();
+                assert!(pedido.is_some());
+            }
+        }
+        toques
+    }
+
+    #[test]
+    fn sem_perda_a_medicao_vale() {
+        assert!(perder(12, 0..0).conferir_respostas().is_ok());
+    }
+
+    /// Já aconteceu: com oito perdidos, a distância do nono é igual à do primeiro, e a fila
+    /// seguia atrasada até o fim sem ninguém notar.
+    #[test]
+    fn uma_volta_inteira_de_toques_perdidos_e_descoberta() {
+        assert!(
+            perder(20, 4..4 + DISTANCIAS.len())
+                .conferir_respostas()
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn os_ultimos_toques_perdidos_sao_descobertos() {
+        assert!(perder(6, 4..usize::MAX).conferir_respostas().is_err());
+    }
+
+    #[test]
+    fn nenhuma_resposta_e_descoberta() {
+        assert!(perder(3, 0..usize::MAX).conferir_respostas().is_err());
     }
 
     #[test]

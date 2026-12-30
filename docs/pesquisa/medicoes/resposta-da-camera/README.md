@@ -53,7 +53,7 @@ Isso mostra quanto custa esperar a tela, e não quanto o jogo demora. O quadro p
 
 ## Como foi medido
 
-- **Os toques.** O programa pede ao Windows para mexer o mouse de 40 a 47 unidades, em intervalos de 25 a 55 ms. A distância muda a cada toque, e por ela o programa descobre se algum se perdeu. O caminho é o mesmo de um mouse de verdade, dentro do jogo de verdade.
+- **Os toques.** O programa pede ao Windows para mexer o mouse de 40 a 47 unidades, em intervalos de 25 a 55 ms. A distância muda a cada toque, e por ela o programa descobre se algum se perdeu. No fim de cada rodada, o mouse para, e a medição só continua se todos os toques chegaram. O caminho é o mesmo de um mouse de verdade, dentro do jogo de verdade.
 - **A hora da tela.** Vem da [`VK_EXT_present_timing`](https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_present_timing.html), que marca o primeiro pixel de cada quadro.
 - **A carga.** O jogo ainda não carrega terreno. Outra linha de execução monta pedaços de 32 × 32 × 32 blocos do terreno de teste, e o jogo os envia à placa. O ritmo de voo é o de quem anda 60 blocos por segundo vendo 512, pela [conta do relatório de engenharia](../../originais/engenharia-claire.md#33-andar-custa-pouco-por-segundo-mas-chega-em-rajadas).
 - **As rodadas.** São 12 por medição, com 1 segundo de aquecimento e 4 de coleta. A ordem se inverte de uma volta para a outra.
