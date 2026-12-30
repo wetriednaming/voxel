@@ -1,6 +1,6 @@
 //! A bancada que mede a luz. Desenha fora da tela, e a própria placa cronometra cada passada.
 
-use std::{process, rc::Rc, sync::Arc};
+use std::{rc::Rc, sync::Arc};
 
 use ash::vk;
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
@@ -11,7 +11,7 @@ use super::{
     instancia::Instancia,
     luz::{CEU, Luz},
     memoria::{self, Tampao},
-    placa::{Placa, pode_destruir},
+    placa::{Placa, parar_ou_sair},
     profundidade::Profundidade,
     recursos::{self, Recurso},
     superficie::Superficie,
@@ -174,7 +174,10 @@ impl Bancada {
         Ok(())
     }
 
-    pub fn guardar(&self, faces: &[Retangulo]) -> Resultado<Terreno> {
+    /// Guarda outro terreno para desenhar. Os mapas de sombra mostram o de antes, e por isso
+    /// são esquecidos.
+    pub fn guardar(&mut self, faces: &[Retangulo]) -> Resultado<Terreno> {
+        self.esquecer_os_mapas();
         Terreno::criar(&self.placa, faces)
     }
 
@@ -201,7 +204,10 @@ impl Bancada {
             let envio = vk::SubmitInfo2::default().command_buffer_infos(&lista);
             api.reset_fences(&[self.terminou.alca])?;
             api.queue_submit2(self.placa.fila, &[envio], self.terminou.alca)?;
-            api.wait_for_fences(&[self.terminou.alca], true, u64::MAX)?;
+            let espera = api.wait_for_fences(&[self.terminou.alca], true, u64::MAX);
+            // As faces são de quem chamou, que pode destruir tudo assim que receber o erro.
+            parar_ou_sair(espera, || self.placa.esperar_parar());
+            espera?;
             api.get_query_pool_results(
                 self.relogio,
                 0,
@@ -351,11 +357,8 @@ impl Bancada {
 
 impl Drop for Bancada {
     fn drop(&mut self) {
-        // Sair sem destruir nada é o único jeito seguro, porque os campos caem logo depois.
-        if !pode_destruir(self.placa.esperar_parar()) {
-            eprintln!("A placa de vídeo não terminou a medição.");
-            process::exit(1);
-        }
+        // Os campos caem logo depois.
+        parar_ou_sair(self.placa.esperar_parar(), || self.placa.esperar_parar());
         // SAFETY: a placa parou, e só a bancada usa este relógio.
         unsafe { self.placa.api.destroy_query_pool(self.relogio, None) };
     }
