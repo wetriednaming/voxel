@@ -151,7 +151,7 @@ mod testes {
     #[test]
     fn a_mesma_tecla_passa_por_todos_os_estilos_e_volta() {
         let mut ajustes = Ajustes::default();
-        for esperado in [1, 2, 0] {
+        for esperado in [1, 2, 3, 0] {
             repetir(&mut ajustes, KeyCode::KeyT, 1);
             assert_eq!(ajustes.estilo(), esperado);
         }

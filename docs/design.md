@@ -13,17 +13,20 @@ O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gos
 
 ## Texturas: o estilo em escolha
 
-São três propostas da Claire, com os mesmos oito blocos. No jogo, a tecla T troca uma pela outra. Quando o Arthur escolher, as outras duas saem do repositório.
+São quatro propostas da Claire, com os mesmos oito blocos. No jogo, a tecla T troca uma pela outra. Quando o Arthur escolher, as outras três saem do repositório.
 
-![O mesmo terreno em três estilos: verde vivo e formas grandes, manchas de vários tons, e traços escuros](imagens/texturas-lado-a-lado.webp)
+![O mesmo terreno em quatro estilos: grão fino e cor natural, verde vivo e formas grandes, manchas de vários tons, e traços escuros](imagens/texturas-lado-a-lado.webp)
 
 | Estilo | Lugar na imagem | Ideia |
 | :-- | :-- | :-- |
-| Lisa | Esquerda | Cor viva e chapada, com poucas formas grandes |
-| Pintada | Meio | Manchas de vários tons, com sombra fria e luz quente |
-| Riscada | Direita | Traços de gravura, na direção de cada material |
+| Natural | Em cima, à esquerda | Grão fino, pouco contraste e cor de coisa de verdade |
+| Lisa | Em cima, à direita | Cor viva e chapada, com poucas formas grandes |
+| Pintada | Embaixo, à esquerda | Manchas de vários tons, com sombra fria e luz quente |
+| Riscada | Embaixo, à direita | Traços de gravura, na direção de cada material |
 
-**A Claire recomenda a Lisa.** É a mais calma de longe, a que menos se parece com o Minecraft e a que mais combina com a cor chapada de que o Arthur gosta.
+**A Claire recomenda a Natural.** O chão fica quieto, os materiais se reconhecem de longe e a cor contida deixa espaço para a [iluminação realista](https://github.com/wetriednaming/voxel/issues/41). O risco é ser a que mais se aproxima do jeito do Minecraft, por causa do grão. A Lisa é a mais distante dele.
+
+O grão fino veio de olhar pacotes de textura feitos para o Minecraft. O desenho é nosso, e nenhum pixel foi copiado.
 
 As texturas ficam em [`texturas`](../texturas), uma pasta por estilo, em PNG de 16 × 16 sem transparência. Trocar um arquivo muda o jogo na próxima compilação.
 
