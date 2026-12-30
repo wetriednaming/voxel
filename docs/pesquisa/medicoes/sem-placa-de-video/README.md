@@ -34,4 +34,4 @@ Na `video`, quase metade do tempo é do `medir`, que também desenha com 3840 ×
 A receita está em [`testes.yml`](../../../../.github/workflows/testes.yml), na parte `video`. São dois cuidados:
 
 - O jogo é compilado com otimização e com `CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true`. Sem isso, a validação não liga. Na versão de desenvolvimento, o `olhar` passou de 3 minutos em um Ryzen 5 5600 e foi interrompido. Otimizado, levou 31 segundos.
-- A camada de validação precisa estar instalada. Se ela falta, o jogo só avisa e segue, e por isso a conferência para antes.
+- A camada de validação precisa estar instalada. Se ela falta, o jogo só avisa e segue, e por isso a conferência reprova quando não a encontra.
