@@ -112,7 +112,7 @@ impl Bancada {
     pub fn criar(janela: &Arc<Window>, abrigo: &crate::abrigo::Abrigo) -> Resultado<Self> {
         let instancia = Rc::new(Instancia::criar(janela.display_handle()?.as_raw())?);
         let superficie = Superficie::criar(&instancia, Arc::clone(janela))?;
-        let placa = Rc::new(Placa::escolher(&instancia, &superficie)?);
+        let placa = Rc::new(Placa::escolher(&instancia, &superficie, false)?);
         let texturas = Texturas::criar(&placa)?;
         let abrigo = Abrigo::criar(&placa, abrigo)?;
         let reserva = recursos::criar_reserva(&placa)?;

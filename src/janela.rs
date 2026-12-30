@@ -1,3 +1,5 @@
+mod resposta;
+
 use std::{sync::Arc, time::Instant};
 
 use winit::{
@@ -21,26 +23,19 @@ use crate::{
     video::Video,
 };
 
+pub use resposta::medir_resposta;
+
 /// Abre a janela e só devolve quando ela fecha.
 pub fn abrir() -> Resultado<()> {
     let ciclo = EventLoop::new()?;
-    let mut jogo = Jogo {
-        video: None,
-        janela: None,
-        mouse: Mouse::default(),
-        ajustes: Ajustes::default(),
-        partida: Partida::comecar(),
-        som: Som::abrir()?,
-        ultimo_quadro: Instant::now(),
-        contador: Contador::default(),
-        texto_do_contador: painel::escrever(Leitura::default()),
-        falha: None,
-    };
+    let mut jogo = Jogo::montar(false)?;
     ciclo.run_app(&mut jogo)?;
     jogo.falha.map_or(Ok(()), Err)
 }
 
 struct Jogo {
+    /// Só fica ligado na medição.
+    mede_a_chegada: bool,
     video: Option<Video>,
     janela: Option<Arc<Window>>,
     mouse: Mouse,
@@ -54,6 +49,22 @@ struct Jogo {
 }
 
 impl Jogo {
+    fn montar(mede_a_chegada: bool) -> Resultado<Self> {
+        Ok(Self {
+            mede_a_chegada,
+            video: None,
+            janela: None,
+            mouse: Mouse::default(),
+            ajustes: Ajustes::default(),
+            partida: Partida::comecar(),
+            som: Som::abrir()?,
+            ultimo_quadro: Instant::now(),
+            contador: Contador::default(),
+            texto_do_contador: painel::escrever(Leitura::default()),
+            falha: None,
+        })
+    }
+
     fn preparar(&mut self, ciclo: &ActiveEventLoop) -> Resultado<()> {
         let atributos = Window::default_attributes()
             .with_title("Voxel")
@@ -64,6 +75,7 @@ impl Jogo {
             Arc::clone(&janela),
             &faces,
             &abrigo::medir(&self.partida.mundo),
+            self.mede_a_chegada,
         )?);
         self.janela = Some(janela);
         Ok(())

@@ -1,0 +1,14 @@
+# a tela troca de imagem a cada 4.1667 ms
+rodada;tela;terreno;pedaços;MiB;quadros;quadro mediana;quadro p99;quadro p99,9;quadro maior;quadros acima da tela;horas da tela;horas impossíveis;troca mediana;troca p99;troca p99,9;troca maior;repetidas;fora do compasso
+1;janela;parado;0;0.0;19422;0.1867;0.3874;0.5136;0.7673;0;0;0;;;;;;
+2;janela;voo;1920;67.5;19045;0.1935;0.3868;0.4929;0.6475;0;0;0;;;;;;
+3;janela;sem parar;20693;727.3;16150;0.2342;0.4788;0.6764;0.9036;0;0;0;;;;;;
+4;tela cheia;parado;0;0.0;14799;0.2493;0.6364;0.6877;1.3883;0;0;0;;;;;;
+5;tela cheia;voo;1920;67.5;14820;0.2466;0.6465;0.7137;1.1005;0;0;0;;;;;;
+6;tela cheia;sem parar;21004;738.2;13503;0.2779;0.5974;0.7023;0.7984;0;0;0;;;;;;
+7;tela cheia;sem parar;20623;724.8;13311;0.2778;0.6383;0.7669;0.9039;0;0;0;;;;;;
+8;tela cheia;voo;1920;67.5;14655;0.2521;0.6382;0.7103;0.8641;0;0;0;;;;;;
+9;tela cheia;parado;0;0.0;14883;0.2457;0.6417;0.7174;0.7883;0;0;0;;;;;;
+10;janela;sem parar;20867;733.4;16184;0.2348;0.4628;0.7535;4.3226;1;0;0;;;;;;
+11;janela;voo;1920;67.5;19135;0.1887;0.4039;0.4841;0.6942;0;0;0;;;;;;
+12;janela;parado;0;0.0;19533;0.1846;0.4033;0.4936;0.5882;0;0;0;;;;;;
