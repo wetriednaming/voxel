@@ -20,6 +20,7 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 | Quando começa o jogo, e por onde? | [O plano](docs/plano.md) |
 | O que falta decidir? | [As perguntas em aberto](docs/pesquisa/decidir.md) |
 | Onde estão os textos completos? | [Pesquisa](docs/pesquisa/README.md), com os originais e os autores |
+| Quem fez cada parte, e com qual ferramenta? | [De onde veio cada parte](docs/procedencia.md) |
 
 ## Situação
 
