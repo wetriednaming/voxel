@@ -6,7 +6,6 @@ mod camera;
 mod colisao;
 mod comandos;
 mod contador;
-mod controle;
 mod corpo;
 mod dia;
 mod embalo;

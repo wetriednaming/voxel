@@ -10,7 +10,6 @@ use crate::{
     animacao::Animacao,
     camera::Camera,
     comandos::Comandos,
-    controle::Controle,
     corpo::Corpo,
     dia::Dia,
     enquadramento::{Enquadramento, Recuo, medir_espaco},
@@ -75,18 +74,13 @@ impl Olhar {
 
 impl Partida {
     pub fn comecar() -> Self {
-        Self::comecar_com(Controle::Pronto)
-    }
-
-    pub fn comecar_com(controle: Controle) -> Self {
-        let mut corpo = Corpo::nascer(DVec3::ZERO);
-        corpo.controle = controle;
+        let corpo = Corpo::nascer(DVec3::ZERO);
         Self {
             mundo: terreno::montar(),
             dia: Dia::default(),
             camera: Camera::default(),
             comandos: Comandos::default(),
-            relogio: Relogio::novo(controle.passo()),
+            relogio: Relogio::default(),
             antes: corpo.clone(),
             corpo,
             animacao: Animacao::default(),
@@ -114,16 +108,6 @@ impl Partida {
         self.enquadramento = self.enquadramento.trocar();
         self.recuo = Recuo::default();
         self.escondido = 0.0;
-    }
-
-    pub fn controle(&self) -> Controle {
-        self.corpo.controle
-    }
-
-    pub fn trocar_controle(&mut self) {
-        self.corpo.controle = self.corpo.controle.trocar();
-        self.antes = self.corpo.clone();
-        self.relogio = Relogio::novo(self.corpo.controle.passo());
     }
 
     pub fn mudar_tecla(&mut self, tecla: KeyCode, apertou: bool) {
@@ -189,9 +173,7 @@ impl Partida {
 
     #[cfg(test)]
     pub fn levar(&mut self, pes: DVec3) {
-        let controle = self.corpo.controle;
         self.corpo = Corpo::nascer(pes);
-        self.corpo.controle = controle;
         self.antes = self.corpo.clone();
     }
 
@@ -289,7 +271,7 @@ fn achar_olhos_do_corpo(corpo: &Corpo) -> DVec3 {
 #[cfg(test)]
 mod testes {
     use super::*;
-    use crate::{caixa::Caixa, embalo::PASSO_DA_TABELA as PASSO};
+    use crate::{caixa::Caixa, relogio::PASSO};
 
     const QUADRO: Duration = Duration::from_millis(5);
     const LARGA: f32 = 16.0 / 9.0;
@@ -328,9 +310,9 @@ mod testes {
     }
 
     /// Quantos milissegundos depois da tecla os olhos saem do lugar.
-    fn esperar_a_resposta(controle: Controle, tecla: KeyCode, espera: u64) -> u64 {
+    fn esperar_a_resposta(tecla: KeyCode, espera: u64) -> u64 {
         let milissegundo = Duration::from_millis(1);
-        let mut partida = Partida::comecar_com(controle);
+        let mut partida = Partida::comecar();
         for _ in 0..200 + espera {
             partida.avancar(milissegundo);
         }
@@ -345,32 +327,12 @@ mod testes {
     }
 
     #[test]
-    fn com_o_passo_curto_o_corpo_responde_na_hora() {
+    fn o_corpo_responde_na_hora() {
         for tecla in [KeyCode::KeyW, KeyCode::Space, KeyCode::ShiftLeft] {
-            let demora = |controle| {
-                (0..50)
-                    .map(move |espera| esperar_a_resposta(controle, tecla, espera))
-                    .max()
-            };
-            assert!(demora(Controle::Pronto) <= Some(6));
-            assert!(demora(Controle::Firme) <= Some(6));
-            assert_eq!(demora(Controle::Minecraft), Some(51));
-        }
-    }
-
-    #[test]
-    fn trocar_o_controle_no_meio_do_passo_nao_tira_o_corpo_do_lugar() {
-        let mut partida = Partida::comecar();
-        partida.mudar_tecla(KeyCode::KeyW, true);
-        for quadro in 0..600 {
-            let antes = partida.achar_olhos().z;
-            if quadro % 77 == 0 {
-                partida.trocar_controle();
+            for espera in 0..50 {
+                let demora = esperar_a_resposta(tecla, espera);
+                assert!(demora <= 6, "{tecla:?} demorou {demora} ms");
             }
-            partida.avancar(Duration::from_millis(1));
-            let andou = antes - partida.achar_olhos().z;
-            // O salto máximo é o resto de um passo de 50 ms.
-            assert!((-1e-9..0.25).contains(&andou), "andou {andou}");
         }
     }
 
@@ -473,20 +435,17 @@ mod testes {
 
     #[test]
     fn no_instante_do_pouso_a_camera_ainda_nao_cedeu() {
-        let mut partida = Partida::comecar_com(Controle::Minecraft);
-        for _ in 0..40 {
-            partida.avancar(PASSO);
-        }
+        let mut partida = Partida::comecar();
+        partida.avancar(Duration::from_millis(100));
         partida.mudar_tecla(KeyCode::Space, true);
         partida.avancar(PASSO);
         partida.mudar_tecla(KeyCode::Space, false);
-        for _ in 0..10 {
+        while partida.antes.queda == 0.0 {
             partida.avancar(PASSO);
         }
-        partida.avancar(2 * PASSO);
         assert_eq!(partida.antes.pes.y, 0.0);
         assert!((partida.olhar(&Ajustes::default()).olhos.y - 1.62).abs() < 1e-9);
-        partida.avancar(PASSO);
+        partida.avancar(Duration::from_millis(50));
         assert!(partida.olhar(&Ajustes::default()).olhos.y < 1.60);
     }
 

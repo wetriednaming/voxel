@@ -1,5 +1,5 @@
-//! Compara o corpo com a tabela de `docs/pesquisa/camera-e-movimento.md`, no passo de 50 ms.
-//! O que muda com o passo curto está em `controle/testes.rs`.
+//! Compara o corpo com a tabela de `docs/pesquisa/camera-e-movimento.md`. Os tempos são em
+//! partes de 50 ms, o passo do Minecraft.
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
@@ -8,8 +8,12 @@ use glam::IVec3;
 use super::*;
 use crate::{colisao::esta_dentro_de_um_bloco, mundo::Bloco, terreno};
 
+mod resposta;
+
 const NORTE: f64 = 0.0;
-const PASSOS_POR_SEGUNDO: f64 = 20.0;
+const PARTES_POR_SEGUNDO: f64 = 20.0;
+/// Quantos passos o corpo dá em cada parte.
+const PASSOS: u32 = 10;
 
 const FRENTE: Pedido = Pedido {
     lado: 0.0,
@@ -53,20 +57,20 @@ fn nascer(mundo: &Mundo, x: f64, y: f64, z: f64) -> Corpo {
     corpo
 }
 
-fn repetir(corpo: &mut Corpo, pedido: Pedido, direcao: f64, mundo: &Mundo, passos: u32) {
-    for _ in 0..passos {
+fn repetir(corpo: &mut Corpo, pedido: Pedido, direcao: f64, mundo: &Mundo, partes: u32) {
+    for _ in 0..partes * PASSOS {
         corpo.andar(pedido, direcao, mundo);
     }
 }
 
-fn medir_velocidade(pedido: Pedido, passos: u32) -> f64 {
+fn medir_velocidade(pedido: Pedido, partes: u32) -> f64 {
     let mundo = montar(&[]);
     let mut corpo = nascer(&mundo, 0.0, 0.0, 0.0);
     repetir(&mut corpo, pedido, NORTE, &mundo, 120);
     let inicio = corpo.pes;
-    repetir(&mut corpo, pedido, NORTE, &mundo, passos);
+    repetir(&mut corpo, pedido, NORTE, &mundo, partes);
     let andado = corpo.pes - inicio;
-    andado.x.hypot(andado.z) / f64::from(passos) * PASSOS_POR_SEGUNDO
+    andado.x.hypot(andado.z) / f64::from(partes) * PARTES_POR_SEGUNDO
 }
 
 fn assegurar_perto(valor: f64, esperado: f64, folga: f64) {
@@ -85,8 +89,9 @@ fn as_velocidades_sao_as_da_tabela() {
         pular: true,
         ..CORRER
     };
-    // Um pulo dura 12 passos, então 120 passos são dez pulos inteiros.
-    assegurar_perto(medir_velocidade(correr_pulando, 120), 7.127, 0.01);
+    // O pulo termina no instante em que toca o chão, e não no passo seguinte. Por isso, o corpo
+    // corre pulando 1% mais rápido que os 7,127 da tabela.
+    assegurar_perto(medir_velocidade(correr_pulando, 113), 7.2, 0.02);
 }
 
 #[test]
@@ -113,9 +118,10 @@ fn o_pulo_sobe_e_dura_como_na_tabela() {
         topo = topo.max(corpo.pes.y);
         passos += 1;
     }
-    // A altura é a de depois da 1.9. A 1.8 perdia três milímetros no topo.
-    assegurar_perto(topo, 1.252, 0.001);
-    assert_eq!((passos, corpo.pes.y), (12, 0.0));
+    // Com o passo do Minecraft, o topo de 1,249 cai entre dois passos, e os 0,6 s incluem a
+    // espera pelo próximo.
+    assegurar_perto(topo, 1.261, 0.001);
+    assert_eq!((passos, corpo.pes.y), (113, 0.0));
 }
 
 #[test]
@@ -127,14 +133,14 @@ fn segurar_o_pulo_embaixo_de_um_teto_repete_a_cada_meio_segundo() {
         ..NADA
     };
     let mut pulos = Vec::new();
-    for passo in 0..41 {
+    for passo in 0..=4 * 10 * PASSOS {
         let estava_no_chao = corpo.esta_no_chao;
         corpo.andar(pular, NORTE, &mundo);
         if estava_no_chao && corpo.pes.y > 0.0 {
             pulos.push(passo);
         }
     }
-    assert_eq!(pulos, [0, 10, 20, 30, 40]);
+    assert_eq!(pulos, [0, 100, 200, 300, 400]);
 }
 
 #[test]
@@ -145,7 +151,7 @@ fn a_arrancada_e_o_freio_sao_os_da_pesquisa() {
         let mut passos = Vec::new();
         for _ in 0..60 {
             let antes = corpo.pes.z;
-            corpo.andar(pedido, NORTE, &mundo);
+            repetir(&mut corpo, pedido, NORTE, &mundo, 1);
             passos.push(antes - corpo.pes.z);
         }
         let cheia = passos[59];
@@ -193,7 +199,7 @@ fn raspar_em_uma_parede_de_blocos_nao_enrosca() {
     let mut antes = corpo.pes.z;
     corpo.andar(FRENTE, FRAC_PI_4, &mundo);
     let passo = antes - corpo.pes.z;
-    assert!(passo > 0.1);
+    assert!(passo > 0.01);
     for _ in 0..150 {
         antes = corpo.pes.z;
         corpo.andar(FRENTE, FRAC_PI_4, &mundo);
@@ -244,8 +250,8 @@ fn a_borda_so_segura_o_lado_que_cairia() {
     assert!(corpo.pes.z >= ULTIMO_APOIO);
     let antes = corpo.pes.x;
     corpo.andar(AGACHAR, FRAC_PI_4, &mundo);
-    // A 1,3 bloco por segundo na diagonal, sobram 0,046 bloco por passo para o leste.
-    assegurar_perto(corpo.pes.x - antes, 0.046, 0.001);
+    // A 1,3 bloco por segundo na diagonal, sobram 0,0046 bloco por passo para o leste.
+    assegurar_perto(corpo.pes.x - antes, 0.0046, 0.0001);
 }
 
 #[test]
@@ -325,7 +331,7 @@ fn o_corpo_nunca_entra_em_um_bloco() {
                 agachar: sortear(4) == 0,
             };
             let direcao = sortear(4) as f64 * FRAC_PI_2 + sortear(90) as f64 / 90.0;
-            for _ in 0..sortear(15) {
+            for _ in 0..sortear(15) * u64::from(PASSOS) {
                 corpo.andar(pedido, direcao, &mundo);
                 assert!(
                     !esta_dentro_de_um_bloco(&mundo, corpo.pes),
@@ -346,7 +352,7 @@ fn da_para_correr_raspando_no_barranco_do_terreno_nos_dois_sentidos() {
         while (corpo.pes.z - de).abs() < 25.0 {
             corpo.andar(CORRER, direcao, &mundo);
             passos += 1;
-            assert!(passos < 120, "parou em {}", corpo.pes);
+            assert!(passos < 120 * PASSOS, "parou em {}", corpo.pes);
             assert_eq!(corpo.pes.y, 0.0);
         }
     }

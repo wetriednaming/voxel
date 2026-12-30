@@ -4,7 +4,7 @@ use glam::IVec3;
 use winit::keyboard::KeyCode;
 
 use super::*;
-use crate::{comandos::Pedido, controle::Controle, partida::Partida};
+use crate::{comandos::Pedido, partida::Partida};
 
 const FRENTE: KeyCode = KeyCode::KeyW;
 const CORRER: KeyCode = KeyCode::ControlLeft;
@@ -179,9 +179,8 @@ fn a_distancia_do_pouso_nao_vira_um_passo() {
         ..Pedido::default()
     };
     let mut perto_do_apoio = 0;
-    // Com 1,408, o apoio cai tão perto do chão que o pé já alcança a grama.
-    let distancias = (0..100).map(|parte| f64::from(parte) * 0.02);
-    for andado in distancias.chain([1.408]) {
+    // O corpo anda poucos milímetros no passo em que pousa.
+    for andado in (0..2000).map(|milimetro| f64::from(milimetro) / 1000.0) {
         let mut agora = Corpo::nascer(DVec3::new(0.0, 1.0, 0.0));
         agora.andado = andado;
         let mut antes = agora.clone();
@@ -199,27 +198,32 @@ fn a_distancia_do_pouso_nao_vira_um_passo() {
     assert!(perto_do_apoio > 0);
 }
 
-/// O corpo encosta na ponta da ponte e, no mesmo passo, já sai de cima dela. O caminho foi achado
-/// com o passo de 50 ms.
+/// Na ponta da ponte, o corpo encosta e, no mesmo passo, já sai de cima dela.
 #[test]
 fn o_pouso_soa_no_bloco_que_parou_a_queda() {
-    for quadro in [10, 50] {
-        let mut partida = Partida::comecar_com(Controle::Minecraft);
-        jogar(&mut partida, 500, quadro);
-        apertar(&mut partida, &[FRENTE]);
-        let mut pisadas = Vec::new();
-        for intervalo in 0..140 {
-            let pula = (36..=62).contains(&intervalo) || [89, 110].contains(&intervalo);
-            partida.mudar_tecla(PULAR, pula);
-            let novas = jogar(&mut partida, 50, quadro);
-            pisadas.extend(novas.into_iter().map(|pisada| (intervalo, pisada)));
+    let mut mundo = Mundo::plano();
+    mundo.encher(
+        IVec3::new(-1, 2, 0),
+        IVec3::new(2, 3, 4),
+        Some(Bloco::Tabua),
+    );
+    let correr = Pedido {
+        frente: 1.0,
+        correr: true,
+        ..Pedido::default()
+    };
+    let mut ja_sairam = 0;
+    for milimetro in 0..1000 {
+        let pes = DVec3::new(0.5, 3.5, f64::from(milimetro) / 1000.0 - 0.3);
+        let mut corpo = Corpo::nascer(pes);
+        while !corpo.esta_no_chao() {
+            corpo.andar(correr, 0.0, &mundo);
         }
-        let no_fim: Vec<_> = pisadas
-            .iter()
-            .filter(|(intervalo, _)| (111..=132).contains(intervalo))
-            .map(|(intervalo, pisada)| (*intervalo, pisada.bloco, pousou(pisada)))
-            .collect();
-        let esperadas = [(122, Bloco::Tabua, true), (132, Bloco::Areia, true)];
-        assert_eq!(no_fim, esperadas, "com quadros de {quadro} ms");
+        if corpo.pes.y == 3.0 {
+            let pisada = Compasso::default().pousar(&corpo, &mundo).unwrap();
+            assert_eq!(pisada.bloco, Bloco::Tabua, "saindo de {pes}");
+            ja_sairam += u32::from(achar_apoio(&mundo, corpo.pes).is_none());
+        }
     }
+    assert!(ja_sairam > 0);
 }

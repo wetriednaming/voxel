@@ -1,12 +1,12 @@
 # Quanto cada comando demora para aparecer?
 
-**No ritmo do Minecraft, uma tecla espera de 2 a 51 ms para mexer a câmera. Com um passo de 5 ms, espera de 2 a 6 ms, e o corpo anda na mesma velocidade.** Falta o Arthur jogar e dizer qual controle fica.
+**No ritmo do Minecraft, uma tecla espera de 2 a 51 ms para mexer a câmera. Com um passo de 5 ms, espera de 2 a 6 ms, e o corpo anda na mesma velocidade.** O Arthur jogou e [ficou com ele](../../../decisoes/0009-o-controle.md).
 
 A Claire mediu em 30/12/2026, com a partida de verdade em um chão liso, sem janela. Cada gesto se repetiu 50 vezes, com a tecla descendo em cada milissegundo do passo.
 
 ## Os três controles
 
-A tecla C passa de um para o outro.
+Só o pronto continua no jogo. Os outros dois estão [neste commit](https://github.com/wetriednaming/voxel/tree/c2fa3ea), em que a tecla C passava de um para o outro.
 
 | Controle | O que muda |
 | :-- | :-- |
@@ -46,6 +46,8 @@ A parada do firme desliza o mesmo que um freio constante de 80 ms, o valor mais 
 
 ## Para repetir
 
+No jogo de hoje, o comando mede só o controle que ficou. No commit acima, mede os três.
+
 ```powershell
 cargo run --release -- controlar saida
 ```
@@ -56,4 +58,4 @@ Os números completos estão em [controle.csv](controle.csv).
 
 - **O teclado, o Windows e a tela ficam de fora.** Os tempos começam quando o jogo recebe a tecla.
 - **O controle Minecraft é a nossa conta,** feita com os números da pesquisa. Ninguém mediu o jogo original.
-- **Nenhum número diz qual é melhor.** Isso é com o Arthur.
+- **Nenhum número diz qual é melhor.** Quem escolheu foi o Arthur, jogando.

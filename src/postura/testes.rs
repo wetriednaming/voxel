@@ -7,12 +7,13 @@ use crate::{
     comandos::Pedido,
     corpo::OLHOS_EM_PE,
     mundo::{Bloco, Mundo},
+    relogio::PASSO,
     vulto::{Vulto, montar},
 };
 
-const PASSO: f64 = 0.05;
-/// Quadros em cada passo do corpo.
-const QUADROS: u32 = 12;
+/// Quantos passos o corpo dá em 50 ms, e quantos quadros há em cada um.
+const PASSOS: u32 = 10;
+const QUADROS: u32 = 2;
 
 const PARADO: Pedido = Pedido {
     lado: 0.0,
@@ -53,15 +54,15 @@ impl Cena {
         cena
     }
 
-    /// Devolve o corpo de cada quadro, como se os pés estivessem sempre no zero.
-    fn jogar(&mut self, pedido: Pedido, passos: u32) -> Vec<Vulto> {
+    /// O tempo é em partes de 50 ms. Devolve o corpo de cada quadro, como se os pés estivessem sempre no zero.
+    fn jogar(&mut self, pedido: Pedido, partes: u32) -> Vec<Vulto> {
         let mut vultos = Vec::new();
-        for _ in 0..passos {
+        for _ in 0..partes * PASSOS {
             let antes = self.corpo.clone();
             self.gestos.pousar(antes.queda);
             self.corpo.andar(pedido, 0.0, &self.mundo);
             for quadro in 1..=QUADROS {
-                self.gestos.avancar(&self.corpo, PASSO / f64::from(QUADROS));
+                self.gestos.avancar(&self.corpo, medir_quadro());
                 let fracao = f64::from(quadro) / f64::from(QUADROS);
                 let andado = antes.andado.lerp(self.corpo.andado, fracao);
                 let postura = self.gestos.posar(andado, 0.0, 0.0);
@@ -75,6 +76,11 @@ impl Cena {
     fn posar_em(&self, andado: f64) -> Vulto {
         montar(DVec3::ZERO, 0.0, &self.gestos.posar(andado, 0.0, 0.0))
     }
+}
+
+/// Em segundos.
+fn medir_quadro() -> f64 {
+    PASSO.as_secs_f64() / f64::from(QUADROS)
 }
 
 fn medir_fundo(caixa: &Caixa) -> f64 {
@@ -130,7 +136,8 @@ fn os_pes_nao_entram_no_chao_nem_ficam_os_dois_longe_dele_por_muito_tempo() {
                 .fold(f64::MAX, f64::min);
             assert!(fundo > -0.01, "o pé entrou {fundo} no chão");
             voando = if fundo > 0.05 { voando + 1 } else { 0 };
-            assert!(voando < 45, "os dois pés ficaram no ar");
+            // Quase 0,2 s.
+            assert!(voando < 75, "os dois pés ficaram no ar");
         }
     }
 }
@@ -208,7 +215,7 @@ fn um_movimento_passa_para_o_outro_sem_salto() {
         .into_iter()
         .flat_map(|(pedido, passos)| cena.jogar(pedido, passos))
         .collect();
-    let quadro = PASSO / f64::from(QUADROS);
+    let quadro = medir_quadro();
     for (numero, par) in vultos.windows(2).enumerate() {
         let juntas = par[0].caixas.iter().zip(&par[1].caixas);
         for (qual, (antes, depois)) in juntas.enumerate() {

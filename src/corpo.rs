@@ -8,10 +8,10 @@ use glam::DVec3;
 use crate::{
     colisao::{mover, segurar_na_borda},
     comandos::Pedido,
-    controle::{Controle, EMBALO_NO_CHAO},
     embalo::{Embalo, PASSO_DA_TABELA},
     mola::Mola,
     mundo::Mundo,
+    relogio::PASSO,
 };
 
 pub const OLHOS_EM_PE: f64 = 1.62;
@@ -25,6 +25,7 @@ const GANHO_AGACHADO: f64 = 0.3;
 const FORCA_DE_UMA_TECLA: f64 = 0.98;
 
 /// Quanto da velocidade sobra depois de 50 ms.
+const EMBALO_NO_CHAO: f64 = 0.546;
 const EMBALO_NO_AR: f64 = 0.91;
 const EMBALO_NA_QUEDA: f64 = 0.98;
 /// Abaixo disto, o corpo para de vez.
@@ -39,6 +40,13 @@ const APOIADO: f64 = -GRAVIDADE * EMBALO_NA_QUEDA;
 
 const ESPERA_ENTRE_PULOS: Duration = Duration::from_millis(500);
 const TEMPO_DO_TOQUE_DUPLO: Duration = Duration::from_millis(350);
+/// Por quanto tempo um pulo pedido no ar ainda vale ao tocar o chão.
+const MEMORIA_DO_PULO: Duration = Duration::from_millis(100);
+/// Quanto o corpo precisa estar virado para a parede para ela parar a corrida: 0 é raspar, e 1 é
+/// bater de frente. Com metade, são 30 graus.
+const BATIDA_QUE_PARA: f64 = 0.5;
+/// Os olhos chegam a 90% da descida em 86 ms, sem tranco no começo.
+const MOLA_DE_AGACHAR: f64 = 45.0;
 /// Por quanto tempo o atrito do chão ainda vale depois do pulo. É o passo do Minecraft em que o
 /// corpo pula. Sem isto, correr pulando ficaria bem mais rápido.
 const SAIDA_DO_CHAO: Duration = PASSO_DA_TABELA;
@@ -46,7 +54,6 @@ const SAIDA_DO_CHAO: Duration = PASSO_DA_TABELA;
 #[derive(Clone, Debug)]
 pub struct Corpo {
     pub pes: DVec3,
-    pub controle: Controle,
     /// Quantos blocos já andou com os pés no chão. O ar e a parede não contam.
     pub andado: f64,
     /// A velocidade com que chegou ao chão neste passo. Fora do pouso, é zero.
@@ -76,7 +83,6 @@ impl Corpo {
     pub fn nascer(pes: DVec3) -> Self {
         Self {
             pes,
-            controle: Controle::default(),
             andado: 0.0,
             queda: 0.0,
             toque_do_pouso: pes,
@@ -120,7 +126,7 @@ impl Corpo {
     /// Quanto saiu do lugar no último passo, em blocos por segundo. Quem empurra uma parede não
     /// sai do lugar.
     pub fn medir_deslocamento(&self) -> DVec3 {
-        self.passo / self.controle.passo().as_secs_f64()
+        self.passo / PASSO.as_secs_f64()
     }
 
     /// Avança um passo. A direção é a da câmera, em radianos.
@@ -132,7 +138,7 @@ impl Corpo {
             self.parar_o_que_e_quase_nada();
         }
         let (inteiro, velocidade) = self.calcular_caminho(empurrao);
-        self.saida_do_chao = self.saida_do_chao.saturating_sub(self.controle.passo());
+        self.saida_do_chao = self.saida_do_chao.saturating_sub(PASSO);
 
         let caminho = if pedido.agachar {
             segurar_na_borda(mundo, self.pes, inteiro)
@@ -162,7 +168,7 @@ impl Corpo {
     fn decidir_a_corrida(&mut self, pedido: Pedido) {
         let vai_para_a_frente = pedido.frente > 0.0;
         let mut tocou_duas_vezes = false;
-        self.espera_do_toque = self.espera_do_toque.saturating_sub(self.controle.passo());
+        self.espera_do_toque = self.espera_do_toque.saturating_sub(PASSO);
         if vai_para_a_frente && pedido.toques_na_frente > 0 && self.esta_no_chao {
             // Os dois toques podem cair no mesmo passo.
             tocou_duas_vezes = !self.espera_do_toque.is_zero() || pedido.toques_na_frente > 1;
@@ -205,26 +211,22 @@ impl Corpo {
     fn calcular_caminho(&self, empurrao: DVec3) -> (DVec3, DVec3) {
         let sobra = if !self.sente_o_chao() {
             EMBALO_NO_AR
-        } else if empurrao == DVec3::ZERO {
-            self.controle.embalo_da_parada()
         } else {
             EMBALO_NO_CHAO
         };
-        let passo = self.controle.passo();
-        let x = Embalo::empurrar(empurrao.x, sobra).andar(self.velocidade.x, passo);
-        let y = Embalo::cair(GRAVIDADE, EMBALO_NA_QUEDA).andar(self.velocidade.y, passo);
-        let z = Embalo::empurrar(empurrao.z, sobra).andar(self.velocidade.z, passo);
+        let x = Embalo::empurrar(empurrao.x, sobra).andar(self.velocidade.x, PASSO);
+        let y = Embalo::cair(GRAVIDADE, EMBALO_NA_QUEDA).andar(self.velocidade.y, PASSO);
+        let z = Embalo::empurrar(empurrao.z, sobra).andar(self.velocidade.z, PASSO);
         (DVec3::new(x.0, y.0, z.0), DVec3::new(x.1, y.1, z.1))
     }
 
     fn pular_se_pediu(&mut self, pedido: Pedido, direcao: f64) {
-        let passo = self.controle.passo();
-        self.espera_do_pulo = self.espera_do_pulo.saturating_sub(passo);
-        self.pulo_lembrado = self.pulo_lembrado.saturating_sub(passo);
+        self.espera_do_pulo = self.espera_do_pulo.saturating_sub(PASSO);
+        self.pulo_lembrado = self.pulo_lembrado.saturating_sub(PASSO);
         if !pedido.pular {
             self.espera_do_pulo = Duration::ZERO;
         } else if !self.pulava {
-            self.pulo_lembrado = self.controle.memoria_do_pulo();
+            self.pulo_lembrado = MEMORIA_DO_PULO;
         }
         self.pulava = pedido.pular;
         let quer_pular = pedido.pular || !self.pulo_lembrado.is_zero();
@@ -253,18 +255,17 @@ impl Corpo {
             self.andado += andado.x.hypot(andado.z);
             // Quem nasce com os pés no chão só se apoia: não caiu de lugar nenhum.
             if !estava_no_chao && andado.y < 0.0 {
-                self.queda = -caminho.y / self.controle.passo().as_secs_f64();
+                self.queda = -caminho.y / PASSO.as_secs_f64();
                 // A colisão resolve a altura antes dos lados.
                 self.toque_do_pouso = self.pes - andado.with_y(0.0);
             }
         }
         let rumo = empurrao.normalize_or_zero();
-        let limite = self.controle.batida_que_para();
-        self.bateu_na_parede =
-            (bateu.x && rumo.x.abs() >= limite) || (bateu.z && rumo.z.abs() >= limite);
+        self.bateu_na_parede = (bateu.x && rumo.x.abs() >= BATIDA_QUE_PARA)
+            || (bateu.z && rumo.z.abs() >= BATIDA_QUE_PARA);
     }
 
-    /// O corpo agacha na hora. Só os olhos podem levar um instante para descer.
+    /// O corpo agacha na hora. Só os olhos levam um instante para descer.
     fn mover_os_olhos(&mut self, agachar: bool) {
         self.esta_agachado = agachar;
         let alvo = if agachar {
@@ -272,18 +273,8 @@ impl Corpo {
         } else {
             0.0
         };
-        match self.controle.mola_de_agachar() {
-            Some(forca) => {
-                let segundos = self.controle.passo().as_secs_f64();
-                self.descida.avancar(alvo, forca, segundos);
-            }
-            None => {
-                self.descida = Mola {
-                    valor: alvo,
-                    velocidade: 0.0,
-                }
-            }
-        }
+        self.descida
+            .avancar(alvo, MOLA_DE_AGACHAR, PASSO.as_secs_f64());
     }
 }
 
