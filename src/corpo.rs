@@ -44,6 +44,9 @@ pub struct Corpo {
     pub andado: f64,
     /// A velocidade com que chegou ao chão neste passo. Fora do pouso, é zero.
     pub queda: f64,
+    /// Onde os pés estavam ao tocar o chão no último pouso. No mesmo passo, o corpo ainda
+    /// anda de lado, e pode até sair de cima do bloco que o parou.
+    pub toque_do_pouso: DVec3,
     velocidade: DVec3,
     esta_no_chao: bool,
     esta_correndo: bool,
@@ -61,6 +64,7 @@ impl Corpo {
             altura_dos_olhos: OLHOS_EM_PE,
             andado: 0.0,
             queda: 0.0,
+            toque_do_pouso: pes,
             velocidade: DVec3::ZERO,
             esta_no_chao: false,
             esta_correndo: false,
@@ -192,6 +196,8 @@ impl Corpo {
             // Quem nasce com os pés no chão só se apoia: não caiu de lugar nenhum.
             if !estava_no_chao && andado.y < 0.0 {
                 self.queda = -caminho.y / PASSO.as_secs_f64();
+                // A colisão resolve a altura antes dos lados.
+                self.toque_do_pouso = self.pes - andado.with_y(0.0);
             }
         }
         self.bateu_de_lado = bateu.x || bateu.z;

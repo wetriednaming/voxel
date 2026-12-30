@@ -76,24 +76,30 @@ impl Compasso {
         } else {
             Jeito::Andando
         };
-        pisar(jeito, pes, lugar, mundo)
+        // Sem bloco nenhum embaixo, é melhor calar do que soar o material errado.
+        let bloco = achar_piso(mundo, lugar, pes)?;
+        Some(Pisada {
+            jeito,
+            bloco,
+            lugar,
+        })
     }
 
     /// Recebe o corpo no instante em que ele chega ao chão. Os dois pés batem juntos.
     pub fn pousar(&mut self, corpo: &Corpo, mundo: &Mundo) -> Option<Pisada> {
         self.calado_ate = corpo.andado + SILENCIO_DO_POUSO;
-        pisar(Jeito::Pousando(corpo.queda), corpo.pes, corpo.pes, mundo)
+        let toque = corpo.toque_do_pouso;
+        Some(Pisada {
+            jeito: Jeito::Pousando(corpo.queda),
+            bloco: achar_piso(mundo, toque, toque)?,
+            lugar: corpo.pes,
+        })
     }
 }
 
-/// Sem bloco nenhum embaixo, não há pisada: melhor calar do que soar o material errado.
-fn pisar(jeito: Jeito, pes: DVec3, lugar: DVec3, mundo: &Mundo) -> Option<Pisada> {
-    let bloco = achar_embaixo(mundo, lugar).or_else(|| achar_apoio(mundo, pes))?;
-    Some(Pisada {
-        jeito,
-        bloco,
-        lugar,
-    })
+/// O bloco embaixo de um pé ou, se o pé está no ar, o que segura o corpo.
+fn achar_piso(mundo: &Mundo, lugar: DVec3, pes: DVec3) -> Option<Bloco> {
+    achar_embaixo(mundo, lugar).or_else(|| achar_apoio(mundo, pes))
 }
 
 fn achar_embaixo(mundo: &Mundo, lugar: DVec3) -> Option<Bloco> {
