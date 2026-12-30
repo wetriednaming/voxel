@@ -12,18 +12,15 @@ use naga::{
 include!("src/texturas/lista.rs");
 include!("src/partes/quantas.rs");
 
-const SHADERS: [&str; 2] = ["blocos", "painel"];
+const PAINEL: &str = "src/video/painel.wgsl";
 
 /// As partes de `luz.wgsl`. A ordem é a dos bits do número de cada variante.
-const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "SOMBRA_EM_PIXELS", "TEM_COR"];
+const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "TEM_COR"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");
-    for nome in SHADERS {
-        let origem = format!("src/video/{nome}.wgsl");
-        println!("cargo::rerun-if-changed={origem}");
-        traduzir(&fs::read_to_string(&origem)?, &origem, nome)?;
-    }
+    println!("cargo::rerun-if-changed={PAINEL}");
+    traduzir(&fs::read_to_string(PAINEL)?, PAINEL, "painel")?;
     traduzir_variantes()?;
     juntar_texturas()
 }

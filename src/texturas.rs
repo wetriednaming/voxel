@@ -22,7 +22,7 @@ pub enum Face {
 }
 
 /// Devolve o lugar da textura em `TEXTURAS`.
-pub fn escolher(bloco: Bloco, face: Face) -> u32 {
+pub fn escolher(bloco: Bloco, face: Face) -> u16 {
     match (bloco, face) {
         (Bloco::Grama, Face::Topo) => 0,
         (Bloco::Grama, Face::Lado) => 1,

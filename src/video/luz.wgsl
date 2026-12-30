@@ -1,37 +1,46 @@
-// O mesmo desenho de `blocos.wgsl`, com as partes da luz que ligam e desligam.
+// Desenha os blocos e o céu, com as partes da luz que ligam e desligam.
 // `build.rs` troca as chaves abaixo e faz um shader para cada combinação.
 
 const TEM_QUINAS = false;
 const TEM_SOMBRA = false;
-const SOMBRA_EM_PIXELS = false;
 const TEM_COR = false;
 
 struct Dados {
     visao: mat4x4<f32>,
     ceu: vec4<f32>,
-    // O bloco onde os olhos estão. O quarto número é o mapa de sombra em desenho.
+    // O bloco onde os olhos estão. O quarto número é a camada de sombra em desenho.
     bloco: vec4<i32>,
     // Onde os olhos estão dentro desse bloco.
     sobra: vec4<f32>,
 }
 
 const MAPAS = 3;
+const MINUTOS = 2;
+
+// A sombra parada em um minuto do dia.
+struct Sombra {
+    // Para onde fica o sol, e quanto desta sombra aparece agora.
+    direcao: vec4<f32>,
+    // Os dois eixos do papel em que o sol desenha a sombra.
+    lado: vec4<f32>,
+    cima: vec4<f32>,
+    // De cada mapa: o que falta do centro até os olhos nos dois eixos, um sobre o raio e o
+    // que falta na direção do sol. Tudo em blocos.
+    mapas: array<vec4<f32>, MAPAS>,
+}
 
 struct Sol {
     // Leva um ponto da tela de volta para uma direção no mundo.
     volta: mat4x4<f32>,
-    // Para onde fica o sol, e os dois eixos do papel em que ele desenha as sombras.
+    // Para onde fica o sol.
     direcao: vec4<f32>,
-    lado: vec4<f32>,
-    cima: vec4<f32>,
     cor: vec4<f32>,
     // A luz que chega na sombra, no topo e no fundo dos blocos.
     sombra_em_cima: vec4<f32>,
     sombra_embaixo: vec4<f32>,
     horizonte: vec4<f32>,
     zenite: vec4<f32>,
-    // De cada mapa: o desvio do centro, um sobre o raio e o tamanho do pixel, em blocos.
-    mapas: array<vec4<f32>, MAPAS>,
+    sombras: array<Sombra, MINUTOS>,
 }
 
 var<immediate> dados: Dados;
@@ -46,8 +55,8 @@ struct Face {
     @builtin(vertex_index) indice: u32,
     @location(0) canto: vec3<i32>,
     @location(1) tamanho: vec2<i32>,
-    // A direção, a textura e a luz dos quatro cantos.
-    @location(2) tipo: vec3<u32>,
+    @location(2) direcao_e_quinas: vec2<u32>,
+    @location(3) textura: u32,
 }
 
 struct Ponto {
@@ -69,16 +78,22 @@ const LADOS_EM_V = 44u;
 
 // Do lugar mais perto do sol ao mais longe, em blocos.
 const FUNDO_DO_MAPA = 512.0;
+// Até que parte do mapa a sombra vale. O resto é o que ele pode estar fora do lugar, que é
+// metade de `PULO`, em `sombras.rs`, e a borda que os vizinhos leem.
+const ALCANCE_DO_MAPA = 0.96;
 // Quanto da luz sobra na sombra quando a cor está desligada.
 const LUZ_NA_SOMBRA = 0.5;
 
-fn achar_bits(indice: u32) -> vec2<u32> {
-    return vec2((LADOS_EM_U >> indice) & 1u, (LADOS_EM_V >> indice) & 1u);
+// A ordem dos cantos se inverte nas faces que olham contra o eixo. Assim, de frente, toda
+// face gira para o mesmo lado, e a placa pula as que estão de costas.
+fn achar_bits(face: Face) -> vec2<u32> {
+    let bits = vec2((LADOS_EM_U >> face.indice) & 1u, (LADOS_EM_V >> face.indice) & 1u);
+    return select(bits.yx, bits, face.direcao_e_quinas.x % 2u == 1u);
 }
 
 fn achar_blocos(face: Face) -> vec3<i32> {
-    let eixo = face.tipo.x / 2u;
-    let bits = vec2<i32>(achar_bits(face.indice));
+    let eixo = face.direcao_e_quinas.x / 2u;
+    let bits = vec2<i32>(achar_bits(face));
     var canto = face.canto;
     canto[(eixo + 1u) % 3u] += bits.x * face.tamanho.x;
     canto[(eixo + 2u) % 3u] += bits.y * face.tamanho.y;
@@ -90,7 +105,7 @@ fn achar_blocos(face: Face) -> vec3<i32> {
 
 @vertex
 fn posicionar(face: Face) -> Ponto {
-    let eixo = face.tipo.x / 2u;
+    let eixo = face.direcao_e_quinas.x / 2u;
     let blocos = achar_blocos(face);
     let dos_olhos = vec3<f32>(blocos) - dados.sobra.xyz;
     var lugar = vec2<f32>(blocos.xz);
@@ -99,29 +114,37 @@ fn posicionar(face: Face) -> Ponto {
     } else if eixo == 2u {
         lugar = vec2<f32>(vec2(blocos.x, -blocos.y));
     }
-    let abertos = (vec4(face.tipo.z) >> vec4(0u, 2u, 4u, 6u)) & vec4(3u);
+    let abertos = (vec4(face.direcao_e_quinas.y) >> vec4(0u, 2u, 4u, 6u)) & vec4(3u);
     return Ponto(
         dados.visao * vec4(dos_olhos, 1.0),
         dos_olhos,
         lugar,
-        i32(face.tipo.y),
-        face.tipo.x,
+        i32(face.textura),
+        face.direcao_e_quinas.x,
         vec4<f32>(abertos) / 3.0,
-        vec2<f32>(achar_bits(face.indice)),
+        vec2<f32>(achar_bits(face)),
     );
 }
 
-// Onde um ponto cai no papel do sol, de -1 a 1, e a distância dele até o sol, de 0 a 1.
-fn achar_no_mapa(dos_olhos: vec3<f32>, mapa: i32) -> vec3<f32> {
-    let medidas = sol.mapas[mapa];
-    let papel = vec2(dot(dos_olhos, sol.lado.xyz), dot(dos_olhos, sol.cima.xyz)) + medidas.xy;
-    return vec3(papel * medidas.z, 0.5 - dot(dos_olhos, sol.direcao.xyz) / FUNDO_DO_MAPA);
+fn achar_no_papel(dos_olhos: vec3<f32>, minuto: i32) -> vec2<f32> {
+    let lado = sol.sombras[minuto].lado.xyz;
+    let cima = sol.sombras[minuto].cima.xyz;
+    return vec2(dot(dos_olhos, lado), dot(dos_olhos, cima));
+}
+
+// Onde um ponto cai no mapa, de -1 a 1, e a distância dele até o sol, de 0 a 1.
+fn achar_no_mapa(dos_olhos: vec3<f32>, minuto: i32, mapa: i32) -> vec3<f32> {
+    let medidas = sol.sombras[minuto].mapas[mapa];
+    let fundo = dot(dos_olhos, sol.sombras[minuto].direcao.xyz) + medidas.w;
+    let papel = achar_no_papel(dos_olhos, minuto) + medidas.xy;
+    return vec3(papel * medidas.z, 0.5 - fundo / FUNDO_DO_MAPA);
 }
 
 @vertex
 fn posicionar_sombra(face: Face) -> @builtin(position) vec4<f32> {
     let dos_olhos = vec3<f32>(achar_blocos(face)) - dados.sobra.xyz;
-    return vec4(achar_no_mapa(dos_olhos, dados.bloco.w), 1.0);
+    let camada = dados.bloco.w;
+    return vec4(achar_no_mapa(dos_olhos, camada / MAPAS, camada % MAPAS), 1.0);
 }
 
 fn ler_textura(lugar: vec2<f32>, textura: i32) -> vec3<f32> {
@@ -140,12 +163,41 @@ fn achar_normal(direcao: u32) -> vec3<f32> {
     return normal;
 }
 
-// Leva o ponto para o meio do pixel da textura em que ele está. A sombra passa a mudar
-// de pixel em pixel, junto com o desenho do bloco.
-fn prender_no_pixel(dos_olhos: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
-    let no_bloco = dos_olhos + dados.sobra.xyz;
-    let preso = (floor(no_bloco * LADO) + 0.5) / LADO;
-    return mix(preso, no_bloco, abs(normal)) - dados.sobra.xyz;
+// A média de nove leituras vizinhas, que deixa a borda lisa. A placa já mistura quatro pixels
+// em cada leitura, e quatro leituras bem colocadas dão a mesma média.
+fn ler_borda(centro: vec2<f32>, camada: i32, fundo: f32) -> f32 {
+    let lado = vec2<f32>(textureDimensions(mapas));
+    let pixel = centro * lado - 0.5;
+    let parte = fract(pixel);
+    let peso_antes = 2.0 - parte;
+    let peso_depois = 1.0 + parte;
+    let antes = (floor(pixel) - 0.5 + 1.0 / peso_antes) / lado;
+    let depois = (floor(pixel) + 1.5 + parte / peso_depois) / lado;
+    let a = textureSampleCompareLevel(mapas, comparador, antes, camada, fundo);
+    let b = textureSampleCompareLevel(mapas, comparador, vec2(depois.x, antes.y), camada, fundo);
+    let c = textureSampleCompareLevel(mapas, comparador, vec2(antes.x, depois.y), camada, fundo);
+    let d = textureSampleCompareLevel(mapas, comparador, depois, camada, fundo);
+    let em_cima = a * peso_antes.x + b * peso_depois.x;
+    let embaixo = c * peso_antes.x + d * peso_depois.x;
+    return (em_cima * peso_antes.y + embaixo * peso_depois.y) / 9.0;
+}
+
+// Quanto do sol chega ao ponto na sombra de um minuto, de 0 a 1.
+fn medir_minuto(dos_olhos: vec3<f32>, normal: vec3<f32>, minuto: i32) -> f32 {
+    let papel = abs(achar_no_papel(dos_olhos, minuto));
+    let longe = max(papel.x, papel.y);
+    let pixel = 1.0 / vec2<f32>(textureDimensions(mapas));
+    for (var mapa = 0; mapa < MAPAS; mapa += 1) {
+        let um_sobre_o_raio = sol.sombras[minuto].mapas[mapa].z;
+        // A troca de mapa segue os olhos, e não o centro do mapa, que anda aos pulos.
+        if longe * um_sobre_o_raio <= ALCANCE_DO_MAPA {
+            // Sair um pouco da face impede que ela faça sombra nela mesma.
+            let sair = normal * 5.0 * pixel.x / um_sobre_o_raio;
+            let lugar = achar_no_mapa(dos_olhos + sair, minuto, mapa);
+            return ler_borda(lugar.xy * 0.5 + 0.5, minuto * MAPAS + mapa, lugar.z);
+        }
+    }
+    return 1.0;
 }
 
 // Quanto do sol chega ao ponto, de 0 a 1.
@@ -153,30 +205,14 @@ fn medir_sol(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
     if dot(normal, sol.direcao.xyz) <= 0.0 {
         return 0.0;
     }
-    for (var mapa = 0; mapa < MAPAS; mapa += 1) {
-        let borda = abs(achar_no_mapa(dos_olhos, mapa).xy);
-        if max(borda.x, borda.y) > 0.99 {
-            continue;
+    var soma = 0.0;
+    for (var minuto = 0; minuto < MINUTOS; minuto += 1) {
+        let peso = sol.sombras[minuto].direcao.w;
+        if peso > 0.0 {
+            soma += peso * medir_minuto(dos_olhos, normal, minuto);
         }
-        var ponto = dos_olhos;
-        // No mapa de longe, o pixel do bloco é menor que o do mapa e não aparece.
-        if SOMBRA_EM_PIXELS && mapa < MAPAS - 1 {
-            ponto = prender_no_pixel(ponto, normal);
-        }
-        // Sair um pouco da face impede que ela faça sombra nela mesma.
-        let lugar = achar_no_mapa(ponto + normal * sol.mapas[mapa].w * 2.5, mapa);
-        let centro = lugar.xy * 0.5 + 0.5;
-        let pixel = 1.0 / vec2<f32>(textureDimensions(mapas));
-        var soma = 0.0;
-        for (var y = -1; y <= 1; y += 1) {
-            for (var x = -1; x <= 1; x += 1) {
-                let vizinho = centro + vec2(f32(x), f32(y)) * pixel;
-                soma += textureSampleCompareLevel(mapas, comparador, vizinho, mapa, lugar.z);
-            }
-        }
-        return soma / 9.0;
     }
-    return 1.0;
+    return soma;
 }
 
 fn medir_quina(quinas: vec4<f32>, na_face: vec2<f32>) -> f32 {
@@ -188,6 +224,23 @@ fn calcular_ceu(direcao: vec3<f32>) -> vec3<f32> {
     let altura = 1.0 - exp(-3.5 * max(direcao.y, 0.0));
     let perto = max(dot(direcao, sol.direcao.xyz), 0.0);
     return mix(sol.horizonte.rgb, sol.zenite.rgb, altura) + sol.cor.rgb * 0.16 * pow(perto, 6.0);
+}
+
+// A luz passa do branco da tela onde o sol bate forte. Até `JOELHO`, a cor fica como está, e
+// por isso a noite não escurece. Acima dele, o brilho se aproxima do branco sem chegar, com
+// os três tons juntos: cortar cada um no limite mudaria a cor.
+const JOELHO = 0.6;
+
+fn acomodar_brilho(cor: vec3<f32>) -> vec3<f32> {
+    let pico = max(cor.r, max(cor.g, cor.b));
+    if pico <= JOELHO {
+        return cor;
+    }
+    let folga = 1.0 - JOELHO;
+    let brilho = 1.0 - folga * folga / (pico - JOELHO + folga);
+    // O que brilha demais, como o sol, perde a cor aos poucos.
+    let branco = 1.0 - exp(-0.3 * (pico - brilho));
+    return mix(cor * brilho / pico, vec3(brilho), branco);
 }
 
 @fragment
@@ -226,8 +279,15 @@ fn pintar(ponto: Ponto) -> @location(0) vec4<f32> {
     }
     let cor = ler_textura(ponto.lugar, ponto.textura) * luz;
     let neblina = smoothstep(COMECO_DA_NEBLINA, f32(ALCANCE), length(ponto.dos_olhos.xz));
-    return vec4(mix(cor, ceu, neblina), 1.0);
+    let pintura = mix(cor, ceu, neblina);
+    if TEM_COR {
+        return vec4(acomodar_brilho(pintura), 1.0);
+    }
+    return vec4(pintura, 1.0);
 }
+
+// O sol brilha muito mais do que a luz que ele deixa no chão.
+const BRILHO_DO_DISCO = 6.0;
 
 struct PontoDoCeu {
     @builtin(position) tela: vec4<f32>,
@@ -247,5 +307,5 @@ fn posicionar_ceu(@builtin(vertex_index) indice: u32) -> PontoDoCeu {
 fn pintar_ceu(ponto: PontoDoCeu) -> @location(0) vec4<f32> {
     let direcao = normalize(ponto.direcao);
     let disco = smoothstep(0.9990, 0.9994, dot(direcao, sol.direcao.xyz));
-    return vec4(calcular_ceu(direcao) + sol.cor.rgb * disco, 1.0);
+    return vec4(acomodar_brilho(calcular_ceu(direcao) + sol.cor.rgb * BRILHO_DO_DISCO * disco), 1.0);
 }

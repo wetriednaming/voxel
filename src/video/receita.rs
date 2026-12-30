@@ -1,10 +1,9 @@
-use std::{io::Cursor, rc::Rc};
+use std::{ffi::CStr, io::Cursor, rc::Rc};
 
 use ash::{util::read_spv, vk};
 
 use super::{
     placa::Placa,
-    profundidade,
     recursos::{self, Recurso},
 };
 use crate::Resultado;
@@ -16,12 +15,19 @@ pub const QUEM_LE_OS_DADOS: vk::ShaderStageFlags = vk::ShaderStageFlags::from_ra
 
 /// O que muda de um jeito de desenhar para outro.
 pub struct Pedido<'a> {
-    pub formato: vk::Format,
+    /// O da imagem pintada. Sem ele, o desenho só grava a distância, e ninguém pinta.
+    pub formato: Option<vk::Format>,
+    pub formato_da_distancia: vk::Format,
     pub entrada: vk::PipelineLayout,
-    /// Traduzido de WGSL na compilação, com as funções `posicionar` e `pintar`.
+    /// Traduzido de WGSL na compilação.
     pub shader: &'a [u8],
+    /// O nome da função que põe os cantos no lugar e da que pinta.
+    pub vertice: &'a CStr,
+    pub fragmento: &'a CStr,
     pub leitura: &'a [vk::VertexInputBindingDescription],
     pub campos: &'a [vk::VertexInputAttributeDescription],
+    /// O lado das faces que a placa nem desenha.
+    pub corte: vk::CullModeFlags,
     pub distancia: vk::PipelineDepthStencilStateCreateInfo<'a>,
     pub mistura: vk::PipelineColorBlendAttachmentState,
 }
@@ -29,16 +35,17 @@ pub struct Pedido<'a> {
 pub fn montar(placa: &Rc<Placa>, pedido: &Pedido<'_>) -> Resultado<Recurso<vk::Pipeline>> {
     let codigo = read_spv(&mut Cursor::new(pedido.shader))?;
     let shader = recursos::criar_shader(placa, &codigo)?;
+    let etapa = |quando, nome| {
+        vk::PipelineShaderStageCreateInfo::default()
+            .stage(quando)
+            .module(shader.alca)
+            .name(nome)
+    };
     let etapas = [
-        vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::VERTEX)
-            .module(shader.alca)
-            .name(c"posicionar"),
-        vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::FRAGMENT)
-            .module(shader.alca)
-            .name(c"pintar"),
+        etapa(vk::ShaderStageFlags::VERTEX, pedido.vertice),
+        etapa(vk::ShaderStageFlags::FRAGMENT, pedido.fragmento),
     ];
+    let etapas = &etapas[..if pedido.formato.is_some() { 2 } else { 1 }];
     let cantos = vk::PipelineVertexInputStateCreateInfo::default()
         .vertex_binding_descriptions(pedido.leitura)
         .vertex_attribute_descriptions(pedido.campos);
@@ -47,19 +54,22 @@ pub fn montar(placa: &Rc<Placa>, pedido: &Pedido<'_>) -> Resultado<Recurso<vk::P
     let area = vk::PipelineViewportStateCreateInfo::default()
         .viewport_count(1)
         .scissor_count(1);
-    let preenchimento = vk::PipelineRasterizationStateCreateInfo::default().line_width(1.0);
+    let preenchimento = vk::PipelineRasterizationStateCreateInfo::default()
+        .cull_mode(pedido.corte)
+        .line_width(1.0);
     let amostras = vk::PipelineMultisampleStateCreateInfo::default()
         .rasterization_samples(vk::SampleCountFlags::TYPE_1);
     let canais = [pedido.mistura];
-    let mistura = vk::PipelineColorBlendStateCreateInfo::default().attachments(&canais);
+    let formatos = pedido.formato.as_slice();
+    let mistura =
+        vk::PipelineColorBlendStateCreateInfo::default().attachments(&canais[..formatos.len()]);
     let muda_na_hora = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
     let dinamico = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&muda_na_hora);
-    let formatos = [pedido.formato];
     let mut destino = vk::PipelineRenderingCreateInfo::default()
-        .color_attachment_formats(&formatos)
-        .depth_attachment_format(profundidade::FORMATO);
+        .color_attachment_formats(formatos)
+        .depth_attachment_format(pedido.formato_da_distancia);
     let descricao = vk::GraphicsPipelineCreateInfo::default()
-        .stages(&etapas)
+        .stages(etapas)
         .vertex_input_state(&cantos)
         .input_assembly_state(&montagem)
         .viewport_state(&area)

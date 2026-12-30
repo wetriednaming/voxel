@@ -3,7 +3,7 @@ use std::{rc::Rc, slice};
 use ash::vk;
 
 use super::{envio::enviar_e_esperar, memoria::Tampao, placa::Placa};
-use crate::Resultado;
+use crate::{Resultado, malha::Retangulo};
 
 /// As faces do mundo, guardadas na placa de vídeo.
 pub struct Terreno {
@@ -12,9 +12,8 @@ pub struct Terreno {
 }
 
 impl Terreno {
-    /// `T` é `Retangulo` ou, na medição da luz, `FaceComQuinas`.
-    pub fn criar<T: Copy>(placa: &Rc<Placa>, faces: &[T]) -> Resultado<Self> {
-        // SAFETY: os dois tipos só têm números de 32 bits, sem espaço vazio entre eles.
+    pub fn criar(placa: &Rc<Placa>, faces: &[Retangulo]) -> Resultado<Self> {
+        // SAFETY: `Retangulo` só tem números inteiros, sem espaço vazio entre eles.
         let bytes = unsafe { slice::from_raw_parts(faces.as_ptr().cast(), size_of_val(faces)) };
         let origem = Tampao::criar_com(placa, bytes)?;
         let destino = Tampao::criar(

@@ -4,11 +4,11 @@ use glam::IVec3;
 
 use crate::{
     mundo::{Bloco, MAIOR, MENOR, Mundo},
+    quinas,
     texturas::{self, Face},
 };
 
-/// Um retângulo na borda de um ou mais blocos. A ordem dos campos é a que
-/// `blocos.wgsl` lê.
+/// Um retângulo na borda de um ou mais blocos. A ordem dos campos é a que `luz.wgsl` lê.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Retangulo {
@@ -16,12 +16,17 @@ pub struct Retangulo {
     /// Nos dois eixos que vêm depois do eixo da face, na ordem X, Y, Z, X.
     pub tamanho: [i32; 2],
     /// Duas direções por eixo: primeiro contra ele, depois a favor.
-    pub direcao: u32,
-    pub textura: u32,
+    pub direcao: u8,
+    /// A luz dos quatro cantos, como `quinas::medir` devolve.
+    pub quinas: u8,
+    pub textura: u16,
 }
 
-const ABAIXO: u32 = 2;
-const ACIMA: u32 = 3;
+// O mundo tem uma destas por face, e a placa recebe os bytes como estão, sem espaço vazio.
+const _: () = assert!(size_of::<Retangulo>() == 24);
+
+const ABAIXO: u8 = 2;
+const ACIMA: u8 = 3;
 
 /// O chão de fora da área. Só o pedaço perto do jogador chega a ser desenhado.
 const LONGE: i32 = 1 << 29;
@@ -36,7 +41,7 @@ pub fn montar(mundo: &Mundo) -> Vec<Retangulo> {
                     faces.extend(
                         (0..6)
                             .filter(|direcao| !mundo.tem_bloco(lugar + apontar(*direcao)))
-                            .map(|direcao| montar_face(bloco, lugar, direcao)),
+                            .map(|direcao| montar_face(mundo, bloco, lugar, direcao)),
                     );
                 }
             }
@@ -45,13 +50,13 @@ pub fn montar(mundo: &Mundo) -> Vec<Retangulo> {
     faces
 }
 
-fn apontar(direcao: u32) -> IVec3 {
+fn apontar(direcao: u8) -> IVec3 {
     let mut lado = IVec3::ZERO;
     lado[(direcao / 2) as usize] = if direcao % 2 == 1 { 1 } else { -1 };
     lado
 }
 
-fn montar_face(bloco: Bloco, lugar: IVec3, direcao: u32) -> Retangulo {
+fn montar_face(mundo: &Mundo, bloco: Bloco, lugar: IVec3, direcao: u8) -> Retangulo {
     let face = match direcao {
         ABAIXO => Face::Fundo,
         ACIMA => Face::Topo,
@@ -61,6 +66,7 @@ fn montar_face(bloco: Bloco, lugar: IVec3, direcao: u32) -> Retangulo {
         canto: (lugar + apontar(direcao).max(IVec3::ZERO)).to_array(),
         tamanho: [1, 1],
         direcao,
+        quinas: quinas::medir(mundo, lugar + apontar(direcao), (direcao / 2) as usize),
         textura: texturas::escolher(bloco, face),
     }
 }
@@ -77,6 +83,7 @@ fn montar_chao_de_fora() -> [Retangulo; 4] {
         canto: [x, 0, z],
         tamanho: [ate_z - z, ate_x - x],
         direcao: ACIMA,
+        quinas: quinas::ABERTAS,
         textura: texturas::escolher(Bloco::Grama, Face::Topo),
     })
 }
@@ -103,7 +110,8 @@ mod testes {
     #[test]
     fn cada_face_fica_na_borda_do_bloco() {
         let lugar = IVec3::new(3, 5, -7);
-        let cantos = (0..6).map(|direcao| montar_face(Bloco::Tronco, lugar, direcao).canto);
+        let mundo = Mundo::plano();
+        let cantos = (0..6).map(|direcao| montar_face(&mundo, Bloco::Tronco, lugar, direcao).canto);
         let esperados = [
             [3, 5, -7],
             [4, 5, -7],

@@ -1,6 +1,0 @@
-# quadro lento: o que passa da mediana mais 0,5 ms
-variante;largura;altura;quadros;mediana;p99;maior;lentos em %;excesso mediano dos lentos
-hoje;3840;2160;2850;0.2096;0.2125;0.2301;0.00;0.0000
-hoje;7680;4320;2850;0.8449;2.3306;2.4202;2.77;1.4761
-quinas e sombra;1920;1080;2850;0.2849;0.2925;0.3051;0.00;0.0000
-quinas e sombra;3840;2160;2850;0.7415;2.1598;2.5935;2.35;1.4109

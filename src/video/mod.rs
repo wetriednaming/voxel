@@ -1,6 +1,5 @@
 //! Tudo o que fala com a placa de vídeo. O resto do jogo só conhece o `Video`.
 
-mod blocos;
 mod cadeia;
 mod envio;
 mod instancia;
@@ -24,11 +23,7 @@ use ash::vk;
 use glam::{DVec3, Mat4};
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
-use crate::{
-    Resultado, dia::Iluminacao, malha::Retangulo, painel::Linha, partes::Partes,
-    quinas::FaceComQuinas,
-};
-use blocos::Blocos;
+use crate::{Resultado, dia::Iluminacao, malha::Retangulo, painel::Linha, partes::Partes};
 use cadeia::Cadeia;
 use instancia::Instancia;
 use luz::{Luz, Vista};
@@ -45,23 +40,13 @@ pub use validacao::contar_erros_de_validacao;
 /// prepara um quadro enquanto a placa desenha o outro.
 const QUADROS_NA_FILA: usize = 2;
 
-/// O que aparece em um quadro.
-struct Cena<'a> {
-    olhos: DVec3,
-    terreno: &'a Terreno,
-    texturas: &'a Texturas,
-}
-
 pub struct Video {
     quadros: Vec<Quadro>,
     atual: usize,
     cadeia: Option<Cadeia>,
-    blocos: Option<Blocos>,
     luz: Option<Luz>,
     painel: Option<Painel>,
-    /// Sem nenhuma parte da luz.
     terreno: Option<Terreno>,
-    terreno_com_quinas: Option<Terreno>,
     texturas: Option<Texturas>,
     precisa_refazer: bool,
     placa: Rc<Placa>,
@@ -71,11 +56,7 @@ pub struct Video {
 
 impl Video {
     /// As faces são as do mundo inteiro, e ficam guardadas na placa.
-    pub fn criar(
-        janela: Arc<Window>,
-        faces: &[Retangulo],
-        com_quinas: &[FaceComQuinas],
-    ) -> Resultado<Self> {
+    pub fn criar(janela: Arc<Window>, faces: &[Retangulo]) -> Resultado<Self> {
         let instancia = Rc::new(Instancia::criar(janela.display_handle()?.as_raw())?);
         let superficie = Rc::new(Superficie::criar(&instancia, Arc::clone(&janela))?);
         let placa = Rc::new(Placa::escolher(&instancia, &superficie)?);
@@ -86,11 +67,9 @@ impl Video {
             quadros,
             atual: 0,
             cadeia: None,
-            blocos: None,
             luz: None,
             painel: None,
             terreno: Some(Terreno::criar(&placa, faces)?),
-            terreno_com_quinas: Some(Terreno::criar(&placa, com_quinas)?),
             texturas: Some(Texturas::criar(&placa)?),
             precisa_refazer: true,
             placa,
@@ -128,20 +107,10 @@ impl Video {
         if self.precisa_refazer {
             return Ok(());
         }
-        let (Some(cadeia), Some(blocos), Some(luz), Some(painel)) =
-            (&self.cadeia, &self.blocos, &self.luz, &self.painel)
+        let (Some(cadeia), Some(luz), Some(painel), Some(terreno)) =
+            (&self.cadeia, &mut self.luz, &self.painel, &self.terreno)
         else {
             return Ok(());
-        };
-        let (Some(terreno), Some(com_quinas), Some(texturas)) =
-            (&self.terreno, &self.terreno_com_quinas, &self.texturas)
-        else {
-            return Ok(());
-        };
-        let cena = Cena {
-            olhos,
-            terreno,
-            texturas,
         };
         let quadro = &self.quadros[self.atual];
         quadro.esperar()?;
@@ -161,19 +130,13 @@ impl Video {
         // O quadro já esperou, então a placa não lê mais o que este guardou da última vez.
         luz.preparar(atual, &vista)?;
         let desenhar_mapas = |comandos| {
-            if partes.sombra {
-                // SAFETY: `enviar` chama isto com os comandos sendo gravados, antes do desenho.
-                unsafe { luz.desenhar_mapas(comandos, atual, &vista, com_quinas, |_| {}) };
-            }
+            // SAFETY: `enviar` chama isto com os comandos sendo gravados, antes do desenho.
+            unsafe { luz.desenhar_mapas(comandos, atual, &vista, terreno) };
         };
         quadro.enviar(cadeia, imagem, desenhar_mapas, |comandos| {
             // SAFETY: `enviar` chama isto no meio do desenho.
             unsafe {
-                if partes.tem_alguma() {
-                    luz.desenhar(comandos, atual, tamanho, &vista, com_quinas);
-                } else {
-                    blocos.desenhar(comandos, tamanho, visao, &cena);
-                }
+                luz.desenhar(comandos, atual, tamanho, &vista, terreno);
                 if !linhas.is_empty() {
                     painel.desenhar(comandos, tamanho, linhas);
                 }
@@ -197,10 +160,9 @@ impl Video {
         // depois que a nova tomar o lugar dela, ou a janela não aceita outra.
         if let Some(nova) = nova {
             // O formato pode mudar quando a janela vai para outra tela.
-            if self.blocos.as_ref().map(|blocos| blocos.formato) != Some(nova.formato)
+            if self.luz.as_ref().map(|luz| luz.formato) != Some(nova.formato)
                 && let Some(texturas) = &self.texturas
             {
-                self.blocos = Some(Blocos::criar(&self.placa, nova.formato, texturas)?);
                 self.luz = Some(Luz::criar(
                     &self.placa,
                     nova.formato,
@@ -222,11 +184,9 @@ impl Drop for Video {
             eprintln!("A placa de vídeo não terminou o trabalho antes de o jogo fechar.");
             mem::forget(mem::take(&mut self.quadros));
             mem::forget(self.cadeia.take());
-            mem::forget(self.blocos.take());
             mem::forget(self.luz.take());
             mem::forget(self.painel.take());
             mem::forget(self.terreno.take());
-            mem::forget(self.terreno_com_quinas.take());
             mem::forget(self.texturas.take());
         }
     }

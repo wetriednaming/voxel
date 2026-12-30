@@ -7,6 +7,8 @@ use glam::{DVec3, Vec3};
 /// Um dia inteiro passa neste tempo. É rápido de propósito, para dar para ver a sombra andar.
 const DURACAO: f64 = 240.0;
 
+const MINUTOS_DO_DIA: u32 = 24 * 60;
+
 /// O sol passa um pouco ao sul, e não bem em cima da cabeça, para o meio-dia ter sombra.
 const INCLINACAO: f64 = 31.0;
 
@@ -78,6 +80,15 @@ const CORES: [Cores; 5] = [
     },
 ];
 
+/// A sombra parada em um minuto do dia, contado desde a meia-noite.
+#[derive(Clone, Copy, Debug)]
+pub struct SombraDoMinuto {
+    pub minuto: u32,
+    pub direcao: DVec3,
+    /// Quanto dela aparece agora, de 0 a 1.
+    pub peso: f32,
+}
+
 /// O que ilumina o mundo em um instante. À noite, o sol daqui é a lua.
 #[derive(Clone, Copy, Debug)]
 pub struct Iluminacao {
@@ -87,6 +98,9 @@ pub struct Iluminacao {
     pub sombra_embaixo: Vec3,
     pub horizonte: Vec3,
     pub zenite: Vec3,
+    /// A de um minuto par e a de um ímpar, que se misturam. Uma sombra que girasse a cada
+    /// quadro tremeria, porque a borda dela é feita de pixels.
+    pub sombras: [SombraDoMinuto; 2],
 }
 
 /// Começa parado, às nove da manhã.
@@ -146,26 +160,56 @@ impl Dia {
     }
 
     pub fn iluminar(&self) -> Iluminacao {
-        let volta = ((self.hora - 6.0) * 15.0).to_radians();
-        let inclinacao = INCLINACAO.to_radians();
-        let sol = DVec3::new(
-            volta.cos(),
-            volta.sin() * inclinacao.cos(),
-            volta.sin() * inclinacao.sin(),
-        );
+        let sol = achar_sol(self.hora);
         let altura = sol.y as f32;
         let cores = misturar(altura);
         let forca = (altura.abs() / ALTURA_CHEIA).min(1.0);
         let da_noite = CORES[0].sol;
         Iluminacao {
-            direcao: if altura >= 0.0 { sol } else { -sol },
+            direcao: escolher_o_de_cima(sol),
             sol: if altura >= 0.0 { cores.sol } else { da_noite }
                 * (forca * forca * (3.0 - 2.0 * forca)),
             sombra_em_cima: cores.sombra_em_cima,
             sombra_embaixo: cores.sombra_embaixo,
             horizonte: cores.horizonte,
             zenite: cores.zenite,
+            sombras: achar_sombras(self.hora),
         }
+    }
+}
+
+/// A direção do sol, que à noite fica abaixo do chão.
+fn achar_sol(hora: f64) -> DVec3 {
+    let volta = ((hora - 6.0) * 15.0).to_radians();
+    let inclinacao = INCLINACAO.to_radians();
+    DVec3::new(
+        volta.cos(),
+        volta.sin() * inclinacao.cos(),
+        volta.sin() * inclinacao.sin(),
+    )
+}
+
+/// A lua fica sempre do lado oposto ao do sol.
+fn escolher_o_de_cima(sol: DVec3) -> DVec3 {
+    if sol.y >= 0.0 { sol } else { -sol }
+}
+
+fn achar_sombras(hora: f64) -> [SombraDoMinuto; 2] {
+    // Uma hora como 17,2 não dá um minuto exato na conta, e a sobra misturaria duas sombras
+    // à toa com o sol parado.
+    let minutos = (hora * 60.0 * 1e6).round() / 1e6;
+    let antes = minutos.floor();
+    let parte = (minutos - antes) as f32;
+    let montar = |minuto: f64, peso| SombraDoMinuto {
+        minuto: minuto as u32 % MINUTOS_DO_DIA,
+        direcao: escolher_o_de_cima(achar_sol(minuto / 60.0)),
+        peso,
+    };
+    let (agora, depois) = (montar(antes, 1.0 - parte), montar(antes + 1.0, parte));
+    if agora.minuto.is_multiple_of(2) {
+        [agora, depois]
+    } else {
+        [depois, agora]
     }
 }
 
@@ -215,6 +259,29 @@ mod testes {
                 assert!(era.distance(ficou) < 0.002, "no segundo {segundo}");
             }
             antes = agora;
+        }
+    }
+
+    #[test]
+    fn a_sombra_passa_de_um_minuto_para_o_outro_sem_pular() {
+        for segundo in 0..24 * 3600 {
+            let sombras = Dia::em(f64::from(segundo) / 3600.0).iluminar().sombras;
+            let agora = (segundo / 60) as usize;
+            assert!((sombras[0].peso + sombras[1].peso - 1.0).abs() < 1e-6);
+            assert_eq!(sombras[agora % 2].minuto as usize, agora);
+            assert_eq!(sombras[(agora + 1) % 2].minuto as usize, (agora + 1) % 1440);
+            // Quem sai e quem entra não aparecem na hora da troca.
+            let esperado = f64::from(segundo % 60) / 60.0;
+            assert!((f64::from(sombras[(agora + 1) % 2].peso) - esperado).abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn com_o_dia_parado_em_um_momento_so_uma_sombra_aparece() {
+        for (hora, nome) in MOMENTOS {
+            let sombras = Dia::em(hora).iluminar().sombras;
+            let quantas = sombras.iter().filter(|sombra| sombra.peso > 0.0).count();
+            assert_eq!(quantas, 1, "{nome}");
         }
     }
 

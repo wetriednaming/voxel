@@ -1,0 +1,41 @@
+# A luz do sol, medida no jogo
+
+Quanto a [luz do sol](https://github.com/wetriednaming/voxel/issues/46) pesa e quanto a borda da sombra treme, na versão feita para entrar no jogo. "Antes" é a [versão de teste](https://github.com/wetriednaming/voxel/blob/4c9688e5c053be7da7329126e1331e0ce4d67453/docs/pesquisa/medicoes/luz/README.md) que o Arthur experimentou.
+
+![O terreno sem a luz e de manhã com ela, a rocha no entardecer e o sol baixo atrás das árvores](../../../imagens/luz-do-sol.webp)
+
+## Peso
+
+Tempo da placa de vídeo por quadro, em milissegundos, com as três partes ligadas. É a média das medianas de quatro lugares.
+
+| O que se mede | Terreno de teste, 1080p | Terreno cheio, 1080p | Terreno de teste, 4K | Terreno cheio, 4K |
+| :-- | --: | --: | --: | --: |
+| Antes | 0,275 | 0,533 | 0,711 | 0,984 |
+| Agora, com o jogador e o sol andando | 0,177 | 0,240 | 0,662 | 0,739 |
+| Agora, com todos os mapas refeitos no mesmo quadro | 0,232 | 0,699 | 0,699 | 1,139 |
+
+- **Os mapas de sombra só são refeitos quando mudam:** a cada minuto do dia do jogo ou quando o jogador se afasta. Antes, eram refeitos em todo quadro.
+- **O pior quadro do terreno cheio ficou mais pesado que antes.** Ele refaz os seis mapas de uma vez, e isso quase só acontece quando a sombra liga ou o jogador pula para longe.
+- **A memória dos mapas continua em 48 MiB.** Cada um ocupa a metade, mas agora são seis, e não três.
+- **Cada face tem 24 bytes,** com as quinas junto. Antes, eram 28 sem as quinas e 32 com elas.
+
+## Tremor
+
+O sol anda por quatro minutos do dia do jogo, em 40 quadros. Em cada milhão de pixels, no pior lugar:
+
+| O que se conta                              |  Antes | Agora |
+| :------------------------------------------ | -----: | ----: |
+| Mudam em um quadro e voltam no seguinte     |    573 |     0 |
+| Clareiam e escurecem de novo, mesmo devagar | 23.813 | 1.027 |
+
+A borda tremia porque é feita de pixels, e eles giravam com o sol a cada quadro. Agora a sombra de cada minuto fica parada, e uma vira a outra aos poucos.
+
+## Como foi medido
+
+- Placa GeForce RTX 4060, processador Ryzen 5 5600, Windows 11, em 29/12/2026, com outros programas abertos.
+- `cargo run --release -- medir PASTA` cronometra na própria placa, sem o processador nem a janela. Cada linha de [quadros.csv](dados/quadros.csv) tem 750 quadros.
+- `cargo run --release -- olhar PASTA` tira as fotos e conta o tremor, em [tremor.csv](dados/tremor.csv).
+- O terreno cheio repete o de teste até onde a neblina fecha, com cerca de 119 mil faces.
+- O "Antes" do tremor foi contado de novo, com a mesma regra. O do peso vem das duas primeiras rodadas daquela versão.
+
+**Não foi medido:** os quadros por segundo com a janela aberta e o jogador andando, nem outra placa de vídeo.

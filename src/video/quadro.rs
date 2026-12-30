@@ -3,8 +3,8 @@ use std::rc::Rc;
 use ash::vk;
 
 use super::{
-    blocos::CEU,
     cadeia::{Cadeia, imagem_inteira},
+    luz::CEU,
     placa::Placa,
     recursos::{self, Recurso},
 };

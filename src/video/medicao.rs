@@ -5,48 +5,41 @@ use std::{rc::Rc, sync::Arc};
 use ash::vk;
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
-pub use super::luz::{LADO_DO_MAPA, MAPAS, Vista};
 use super::{
-    Cena,
-    blocos::{Blocos, CEU},
     cadeia::imagem_inteira,
     envio::enviar_e_esperar,
     instancia::Instancia,
-    luz::Luz,
+    luz::{CEU, Luz},
     memoria::{self, Tampao},
     placa::Placa,
     profundidade::Profundidade,
     recursos::{self, Recurso},
     superficie::Superficie,
-    terreno::Terreno,
     texturas::Texturas,
 };
-use crate::{Resultado, malha::Retangulo, quinas::FaceComQuinas};
+pub use super::{
+    luz::{LADO_DO_MAPA, Vista},
+    terreno::Terreno,
+};
+use crate::{Resultado, malha::Retangulo};
 
 const FORMATO: vk::Format = vk::Format::B8G8R8A8_SRGB;
 
-/// Um tempo no começo, um depois de cada mapa e um depois do desenho.
-const TEMPOS: usize = MAPAS + 2;
+/// Um tempo no começo, um depois dos mapas de sombra e um depois do desenho.
+const TEMPOS: usize = 3;
 
 /// Em milissegundos, medidos pela placa.
 #[derive(Clone, Copy, Debug)]
 pub struct Tempos {
-    pub mapas: [f64; MAPAS],
+    pub mapas: f64,
     pub desenho: f64,
-}
-
-/// As mesmas faces, como o jogo guardava antes e com a luz dos cantos.
-pub struct Faces {
-    de_antes: Terreno,
-    com_quinas: Terreno,
 }
 
 /// A ordem dos campos é a ordem de destruir.
 pub struct Bancada {
     alvo: Alvo,
-    sem_luz: Blocos,
     luz: Luz,
-    texturas: Texturas,
+    _texturas: Texturas,
     relogio: vk::QueryPool,
     nanossegundos_por_conta: f64,
     comandos: vk::CommandBuffer,
@@ -137,7 +130,6 @@ impl Bancada {
             );
         }
         let alvo = Alvo::criar(&placa, 1920, 1080)?;
-        let sem_luz = Blocos::criar(&placa, FORMATO, &texturas)?;
         let luz = Luz::criar(&placa, FORMATO, &texturas, 1)?;
         let terminou = recursos::criar_cerca(&placa)?;
         let do_relogio = vk::QueryPoolCreateInfo::default()
@@ -152,9 +144,8 @@ impl Bancada {
         };
         Ok(Self {
             alvo,
-            sem_luz,
             luz,
-            texturas,
+            _texturas: texturas,
             relogio,
             nanossegundos_por_conta: f64::from(dados.limits.timestamp_period),
             comandos,
@@ -183,15 +174,17 @@ impl Bancada {
         Ok(())
     }
 
-    pub fn guardar(&self, faces: &[Retangulo], quinas: &[FaceComQuinas]) -> Resultado<Faces> {
-        Ok(Faces {
-            de_antes: Terreno::criar(&self.placa, faces)?,
-            com_quinas: Terreno::criar(&self.placa, quinas)?,
-        })
+    pub fn guardar(&self, faces: &[Retangulo]) -> Resultado<Terreno> {
+        Terreno::criar(&self.placa, faces)
+    }
+
+    /// Faz o próximo quadro desenhar todos os mapas de sombra de novo, como no pior quadro.
+    pub fn esquecer_os_mapas(&mut self) {
+        self.luz.esquecer_os_mapas();
     }
 
     /// Desenha um quadro, espera a placa terminar e devolve os tempos dela.
-    pub fn desenhar(&self, faces: &Faces, vista: &Vista) -> Resultado<Tempos> {
+    pub fn desenhar(&mut self, faces: &Terreno, vista: &Vista) -> Resultado<Tempos> {
         self.luz.preparar(0, vista)?;
         let inicio = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
@@ -220,8 +213,8 @@ impl Bancada {
             (contas[depois] - contas[depois - 1]) as f64 * self.nanossegundos_por_conta / 1e6
         };
         Ok(Tempos {
-            mapas: std::array::from_fn(|mapa| medir(mapa + 1)),
-            desenho: medir(TEMPOS - 1),
+            mapas: medir(1),
+            desenho: medir(2),
         })
     }
 
@@ -259,35 +252,17 @@ impl Bancada {
     }
 
     /// Precisa ser chamada entre o começo e o fim da gravação dos comandos.
-    unsafe fn gravar(&self, faces: &Faces, vista: &Vista) {
+    unsafe fn gravar(&self, faces: &Terreno, vista: &Vista) {
         let (comandos, tamanho) = (self.comandos, self.alvo.tamanho);
         // SAFETY: quem chama garante que os comandos estão sendo gravados.
-        let marcar = |qual| unsafe { self.marcar(qual) };
-        marcar(0);
-        // SAFETY: vale a garantia desta função.
         unsafe {
-            if vista.partes.sombra {
-                self.luz
-                    .desenhar_mapas(comandos, 0, vista, &faces.com_quinas, |mapa| {
-                        marcar(mapa as u32 + 1);
-                    });
-            } else {
-                (1..=MAPAS as u32).for_each(marcar);
-            }
+            self.marcar(0);
+            self.luz.desenhar_mapas(comandos, 0, vista, faces);
+            self.marcar(1);
             self.comecar_desenho();
-            if vista.partes.tem_alguma() {
-                self.luz
-                    .desenhar(comandos, 0, tamanho, vista, &faces.com_quinas);
-            } else {
-                let cena = Cena {
-                    olhos: vista.olhos,
-                    terreno: &faces.de_antes,
-                    texturas: &self.texturas,
-                };
-                self.sem_luz.desenhar(comandos, tamanho, vista.visao, &cena);
-            }
+            self.luz.desenhar(comandos, 0, tamanho, vista, faces);
             self.placa.api.cmd_end_rendering(comandos);
-            marcar(TEMPOS as u32 - 1);
+            self.marcar(2);
             self.liberar_para_copia();
         }
     }
