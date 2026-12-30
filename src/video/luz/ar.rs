@@ -6,7 +6,7 @@ use std::rc::Rc;
 use ash::vk;
 use glam::{DVec3, Vec3};
 
-use super::{Luz, Vista, achar_bordas, sombras::achar_eixos};
+use super::{Luz, Vista, sol::achar_bordas, sombras::achar_eixos};
 use crate::{
     Resultado,
     video::{
