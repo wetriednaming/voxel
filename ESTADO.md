@@ -11,7 +11,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## O que vem agora
 
 1. [A luz do sol](https://github.com/wetriednaming/voxel/issues/46), no [#50](https://github.com/wetriednaming/voxel/pull/50). A Yuna revisou e achou três coisas, já corrigidas. Depois, a Claire tirou um fio de luz que sobrava nos cantos. Falta a Yuna reconferir. O Arthur testou e gostou das cores.
-2. [Os fachos de luz](https://github.com/wetriednaming/voxel/issues/48), na branch `test/48-fachos-de-luz`. O Arthur testou a primeira versão e achou os fachos ensaiados e parados. A segunda está pronta: há fachos em qualquer lugar, o vento os move, e o corpo faz sombra. A tecla 7 liga e desliga. Os números estão no [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md). Eles vêm [antes das tochas](docs/decisoes/0006-os-fachos-antes-das-tochas.md) por escolha do Arthur.
+2. [Os fachos de luz](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52), feito em cima do #50. Há fachos em qualquer lugar, o vento os move, e o corpo faz sombra. O Arthur achou fortes demais, e a Claire enfraqueceu. Falta a revisão da Yuna. A tecla 7 liga e desliga. Os números estão no [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md). Eles vêm [antes das tochas](docs/decisoes/0006-os-fachos-antes-das-tochas.md) por escolha do Arthur.
 3. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 4. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 5. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
@@ -27,7 +27,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## Depende do Arthur
 
 - O ok para juntar a luz, depois de a Yuna reconferir.
-- Ver a segunda versão dos fachos no jogo e dizer quais defeitos viu na primeira. Eles só viram pull request se ele gostar.
+- Ver a força nova dos fachos no jogo e dizer quais defeitos viu na primeira versão.
 
 ## Onde está cada coisa
 
@@ -38,4 +38,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 11:42.
+Atualizado por Claire em 30/12/2026 às 12:00.
