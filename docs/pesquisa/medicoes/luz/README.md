@@ -1,5 +1,27 @@
 # Quanto pesa a luz
 
+> **Este relatório é de 29/12/2026 e foi guardado como estava.** Os comandos, as teclas e o código que ele cita só valem no commit [`4c9688e`](https://github.com/wetriednaming/voxel/tree/4c9688e5c053be7da7329126e1331e0ce4d67453). A `main` tem uma versão mais nova da luz, medida em [luz do sol](../luz-do-sol/README.md).
+
+<details>
+<summary>Os commits originais e como recuperar</summary>
+
+| Commit | O que faz |
+| :-- | :-- |
+| [`84ef241`](https://github.com/wetriednaming/voxel/commit/84ef241e0b11c41e04ba8817bf77d203a695189a) | Mede a sombra nas quinas e a sombra do sol |
+| [`7b63f1e`](https://github.com/wetriednaming/voxel/commit/7b63f1ee97a3b4d4daa84c3f06992f632e752efc) | Guarda as medições e as capturas |
+| [`adbffb6`](https://github.com/wetriednaming/voxel/commit/adbffb6de3eba63b93af74e5a7406d28992607f4) | Liga a luz no jogo, com uma tecla para cada parte |
+| [`4c7566f`](https://github.com/wetriednaming/voxel/commit/4c7566f60d2ead9048fcb9744d28b62f429ff89b) | Mede o tremor e mostra a luz nas horas do dia |
+| [`4c9688e`](https://github.com/wetriednaming/voxel/commit/4c9688e5c053be7da7329126e1331e0ce4d67453) | Deixa a borda da sombra lisa como padrão |
+
+O [pull request 87](https://github.com/wetriednaming/voxel/pull/87) guarda esse histórico. Um clone comum não o traz:
+
+```powershell
+git fetch origin refs/pull/87/head
+git switch --detach 4c9688e5c053be7da7329126e1331e0ce4d67453
+```
+
+</details>
+
 Quanto cada parte da luz soma ao quadro, no terreno de teste, para a [pesquisa de iluminação](https://github.com/wetriednaming/voxel/issues/41). A mesma branch tem a luz ligada no jogo, para ver andando. Nada disso foi aprovado para o jogo ainda.
 
 ## Resultado
