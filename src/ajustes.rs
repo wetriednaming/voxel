@@ -4,7 +4,7 @@ use std::ops::RangeInclusive;
 
 use winit::keyboard::KeyCode;
 
-use crate::animacao::Intensidade;
+use crate::{animacao::Intensidade, partes::Partes};
 
 const SENSIBILIDADES: RangeInclusive<i32> = 0..=200;
 const CAMPOS_DE_VISAO: RangeInclusive<i32> = 30..=110;
@@ -23,6 +23,7 @@ pub struct Ajustes {
     pouso: i32,
     corrida: i32,
     mostra_fps: bool,
+    partes: Partes,
 }
 
 impl Default for Ajustes {
@@ -34,6 +35,12 @@ impl Default for Ajustes {
             pouso: 100,
             corrida: 100,
             mostra_fps: false,
+            partes: Partes {
+                quinas: true,
+                sombra: true,
+                em_pixels: false,
+                cor: true,
+            },
         }
     }
 }
@@ -49,6 +56,10 @@ impl Ajustes {
             KeyCode::Digit1 => avancar_efeito(&mut self.balanco),
             KeyCode::Digit2 => avancar_efeito(&mut self.pouso),
             KeyCode::Digit3 => avancar_efeito(&mut self.corrida),
+            KeyCode::Digit4 => self.partes.quinas = !self.partes.quinas,
+            KeyCode::Digit5 => self.partes.sombra = !self.partes.sombra,
+            KeyCode::Digit6 => self.partes.cor = !self.partes.cor,
+            KeyCode::Digit7 => self.partes.em_pixels = !self.partes.em_pixels,
             KeyCode::F3 => self.mostra_fps = !self.mostra_fps,
             _ => return false,
         }
@@ -74,14 +85,27 @@ impl Ajustes {
         }
     }
 
+    pub fn partes(&self) -> Partes {
+        self.partes
+    }
+
     pub fn mostra_fps(&self) -> bool {
         self.mostra_fps
     }
 
     pub fn descrever(&self) -> String {
+        let ligado = |liga| if liga { "sim" } else { "não" };
         format!(
-            "sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3), FPS (F3)",
-            self.sensibilidade, self.campo_de_visao, self.balanco, self.pouso, self.corrida
+            "quinas {} (4), sombra {} (5), cor {} (6), borda em pixels {} (7), sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3), FPS (F3)",
+            ligado(self.partes.quinas),
+            ligado(self.partes.sombra),
+            ligado(self.partes.cor),
+            ligado(self.partes.em_pixels),
+            self.sensibilidade,
+            self.campo_de_visao,
+            self.balanco,
+            self.pouso,
+            self.corrida
         )
     }
 }
@@ -150,6 +174,20 @@ mod testes {
             repetir(&mut ajustes, KeyCode::F3, 1);
             assert_eq!(ajustes.mostra_fps(), esperado);
         }
+    }
+
+    #[test]
+    fn cada_parte_da_luz_liga_e_desliga_sozinha() {
+        let mut ajustes = Ajustes::default();
+        for tecla in [KeyCode::Digit4, KeyCode::Digit5, KeyCode::Digit6] {
+            assert!(ajustes.partes().tem_alguma());
+            repetir(&mut ajustes, tecla, 1);
+        }
+        assert!(!ajustes.partes().tem_alguma());
+        assert_eq!(ajustes.partes(), Partes::NENHUMA);
+        repetir(&mut ajustes, KeyCode::Digit7, 1);
+        repetir(&mut ajustes, KeyCode::Digit5, 1);
+        assert_eq!(ajustes.partes().numero(), 6);
     }
 
     #[test]

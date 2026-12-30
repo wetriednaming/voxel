@@ -1,0 +1,254 @@
+//! A hora do dia, e a direção e a cor da luz em cada uma.
+
+use std::time::Duration;
+
+use glam::{DVec3, Vec3};
+
+/// Um dia inteiro passa neste tempo. É rápido de propósito, para dar para ver a sombra andar.
+const DURACAO: f64 = 240.0;
+
+/// O sol passa um pouco ao sul, e não bem em cima da cabeça, para o meio-dia ter sombra.
+const INCLINACAO: f64 = 31.0;
+
+/// As horas em que a tecla para, e o nome de cada uma.
+pub const MOMENTOS: [(f64, &str); 5] = [
+    (6.6, "amanhecer"),
+    (9.0, "manhã"),
+    (12.0, "meio-dia"),
+    (17.2, "entardecer"),
+    (0.0, "noite"),
+];
+
+/// Abaixo desta altura, o sol e a lua se apagam aos poucos. A troca de um pelo outro
+/// acontece com os dois apagados, e ninguém vê a sombra pular.
+const ALTURA_CHEIA: f32 = 0.12;
+
+/// As cores de uma altura do sol, em luz linear.
+#[derive(Clone, Copy, Debug)]
+struct Cores {
+    /// O seno do ângulo do sol com o horizonte.
+    altura: f32,
+    sol: Vec3,
+    sombra_em_cima: Vec3,
+    sombra_embaixo: Vec3,
+    horizonte: Vec3,
+    zenite: Vec3,
+}
+
+const CORES: [Cores; 5] = [
+    Cores {
+        altura: -0.22,
+        sol: Vec3::new(0.075, 0.11, 0.19),
+        sombra_em_cima: Vec3::new(0.050, 0.070, 0.125),
+        sombra_embaixo: Vec3::new(0.026, 0.032, 0.055),
+        horizonte: Vec3::new(0.022, 0.040, 0.090),
+        zenite: Vec3::new(0.004, 0.009, 0.032),
+    },
+    Cores {
+        altura: 0.0,
+        sol: Vec3::new(1.10, 0.46, 0.17),
+        sombra_em_cima: Vec3::new(0.21, 0.22, 0.33),
+        sombra_embaixo: Vec3::new(0.12, 0.11, 0.13),
+        horizonte: Vec3::new(0.74, 0.40, 0.27),
+        zenite: Vec3::new(0.09, 0.15, 0.35),
+    },
+    Cores {
+        altura: 0.25,
+        sol: Vec3::new(1.45, 0.92, 0.48),
+        sombra_em_cima: Vec3::new(0.30, 0.34, 0.46),
+        sombra_embaixo: Vec3::new(0.19, 0.17, 0.16),
+        horizonte: Vec3::new(0.66, 0.63, 0.62),
+        zenite: Vec3::new(0.11, 0.25, 0.54),
+    },
+    Cores {
+        altura: 0.606,
+        sol: Vec3::new(1.30, 1.06, 0.74),
+        sombra_em_cima: Vec3::new(0.33, 0.40, 0.52),
+        sombra_embaixo: Vec3::new(0.21, 0.20, 0.18),
+        horizonte: Vec3::new(0.56, 0.68, 0.78),
+        zenite: Vec3::new(0.10, 0.27, 0.60),
+    },
+    Cores {
+        altura: 0.857,
+        sol: Vec3::new(1.04, 0.94, 0.78),
+        sombra_em_cima: Vec3::new(0.36, 0.42, 0.51),
+        sombra_embaixo: Vec3::new(0.23, 0.22, 0.20),
+        horizonte: Vec3::new(0.55, 0.70, 0.83),
+        zenite: Vec3::new(0.09, 0.28, 0.64),
+    },
+];
+
+/// O que ilumina o mundo em um instante. À noite, o sol daqui é a lua.
+#[derive(Clone, Copy, Debug)]
+pub struct Iluminacao {
+    pub direcao: DVec3,
+    pub sol: Vec3,
+    pub sombra_em_cima: Vec3,
+    pub sombra_embaixo: Vec3,
+    pub horizonte: Vec3,
+    pub zenite: Vec3,
+}
+
+/// Começa parado, às nove da manhã.
+pub struct Dia {
+    hora: f64,
+    anda: bool,
+}
+
+impl Default for Dia {
+    fn default() -> Self {
+        Self::em(9.0)
+    }
+}
+
+impl Dia {
+    /// Parado em uma hora, de 0 a 24.
+    pub fn em(hora: f64) -> Self {
+        Self { hora, anda: false }
+    }
+
+    pub fn esta_andando(&self) -> bool {
+        self.anda
+    }
+
+    pub fn avancar(&mut self, tempo: Duration) {
+        if self.anda {
+            self.hora = (self.hora + tempo.as_secs_f64() * 24.0 / DURACAO).rem_euclid(24.0);
+        }
+    }
+
+    pub fn andar_ou_parar(&mut self) {
+        self.anda = !self.anda;
+    }
+
+    /// Vai para o momento seguinte e fica nele.
+    pub fn pular(&mut self) {
+        self.anda = false;
+        let depois = |hora: f64| (hora - self.hora - 0.01).rem_euclid(24.0);
+        let perto = MOMENTOS
+            .iter()
+            .min_by(|(a, _), (b, _)| depois(*a).total_cmp(&depois(*b)));
+        if let Some((hora, _)) = perto {
+            self.hora = *hora;
+        }
+    }
+
+    pub fn descrever(&self) -> String {
+        let minutos = (self.hora * 60.0) as u32;
+        let relogio = format!("{:02}:{:02}", minutos / 60, minutos % 60);
+        if self.anda {
+            return relogio;
+        }
+        MOMENTOS
+            .iter()
+            .find(|(hora, _)| *hora == self.hora)
+            .map_or(relogio, |(_, nome)| (*nome).to_owned())
+    }
+
+    pub fn iluminar(&self) -> Iluminacao {
+        let volta = ((self.hora - 6.0) * 15.0).to_radians();
+        let inclinacao = INCLINACAO.to_radians();
+        let sol = DVec3::new(
+            volta.cos(),
+            volta.sin() * inclinacao.cos(),
+            volta.sin() * inclinacao.sin(),
+        );
+        let altura = sol.y as f32;
+        let cores = misturar(altura);
+        let forca = (altura.abs() / ALTURA_CHEIA).min(1.0);
+        let da_noite = CORES[0].sol;
+        Iluminacao {
+            direcao: if altura >= 0.0 { sol } else { -sol },
+            sol: if altura >= 0.0 { cores.sol } else { da_noite }
+                * (forca * forca * (3.0 - 2.0 * forca)),
+            sombra_em_cima: cores.sombra_em_cima,
+            sombra_embaixo: cores.sombra_embaixo,
+            horizonte: cores.horizonte,
+            zenite: cores.zenite,
+        }
+    }
+}
+
+/// As cores entre as duas alturas mais próximas da tabela.
+fn misturar(altura: f32) -> Cores {
+    let depois = CORES.partition_point(|cores| cores.altura < altura);
+    let (Some(baixo), Some(alto)) = (
+        depois.checked_sub(1).and_then(|antes| CORES.get(antes)),
+        CORES.get(depois),
+    ) else {
+        return CORES[depois.min(CORES.len() - 1)];
+    };
+    let parte = (altura - baixo.altura) / (alto.altura - baixo.altura);
+    Cores {
+        altura,
+        sol: baixo.sol.lerp(alto.sol, parte),
+        sombra_em_cima: baixo.sombra_em_cima.lerp(alto.sombra_em_cima, parte),
+        sombra_embaixo: baixo.sombra_embaixo.lerp(alto.sombra_embaixo, parte),
+        horizonte: baixo.horizonte.lerp(alto.horizonte, parte),
+        zenite: baixo.zenite.lerp(alto.zenite, parte),
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn a_luz_vem_sempre_de_cima() {
+        for minuto in 0..24 * 60 {
+            let luz = Dia::em(f64::from(minuto) / 60.0).iluminar();
+            assert!(luz.direcao.y >= 0.0 && luz.direcao.is_normalized());
+        }
+    }
+
+    #[test]
+    fn a_luz_nao_muda_de_repente_em_nenhuma_hora() {
+        let mut antes = Dia::em(0.0).iluminar();
+        for segundo in 1..=24 * 3600 {
+            let agora = Dia::em(f64::from(segundo) / 3600.0 % 24.0).iluminar();
+            for (era, ficou) in [
+                (antes.sol, agora.sol),
+                (antes.sombra_em_cima, agora.sombra_em_cima),
+                (antes.horizonte, agora.horizonte),
+                (antes.zenite, agora.zenite),
+            ] {
+                assert!(era.distance(ficou) < 0.002, "no segundo {segundo}");
+            }
+            antes = agora;
+        }
+    }
+
+    #[test]
+    fn a_troca_do_sol_pela_lua_acontece_no_escuro() {
+        for hora in [6.0, 18.0] {
+            assert!(Dia::em(hora).iluminar().sol.length() < 1e-3);
+        }
+    }
+
+    #[test]
+    fn pular_passa_por_todos_os_momentos_e_volta() {
+        let mut dia = Dia::default();
+        let nomes: Vec<_> = (0..5)
+            .map(|_| {
+                dia.pular();
+                dia.descrever()
+            })
+            .collect();
+        assert_eq!(
+            nomes,
+            ["meio-dia", "entardecer", "noite", "amanhecer", "manhã"]
+        );
+    }
+
+    #[test]
+    fn o_dia_so_passa_depois_de_ligado_e_da_a_volta() {
+        let mut dia = Dia::default();
+        dia.avancar(Duration::from_secs(60));
+        assert_eq!(dia.hora, 9.0);
+        dia.andar_ou_parar();
+        dia.avancar(Duration::from_secs_f64(DURACAO));
+        assert!((dia.hora - 9.0).abs() < 1e-9);
+        dia.avancar(Duration::from_secs(10));
+        assert_eq!(dia.descrever(), "10:00");
+    }
+}

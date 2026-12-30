@@ -99,6 +99,42 @@ impl Tampao {
     }
 }
 
+impl Tampao {
+    /// Só serve para um tampão que o processador enxerga e que a placa não está usando.
+    pub fn escrever(&self, placa: &Placa, bytes: &[u8]) -> Resultado<()> {
+        // SAFETY: vale a garantia desta função, e quem chama não passa do tamanho.
+        unsafe {
+            let destino = self.abrir(placa, bytes.len())?;
+            ptr::copy_nonoverlapping(bytes.as_ptr(), destino, bytes.len());
+            placa.api.unmap_memory(self.memoria.alca);
+        }
+        Ok(())
+    }
+
+    /// Vale a mesma condição de `escrever`.
+    pub fn ler(&self, placa: &Placa, tamanho: usize) -> Resultado<Vec<u8>> {
+        let mut bytes = vec![0; tamanho];
+        // SAFETY: vale a garantia desta função, e quem chama não passa do tamanho.
+        unsafe {
+            let origem = self.abrir(placa, tamanho)?;
+            ptr::copy_nonoverlapping(origem, bytes.as_mut_ptr(), tamanho);
+            placa.api.unmap_memory(self.memoria.alca);
+        }
+        Ok(bytes)
+    }
+
+    unsafe fn abrir(&self, placa: &Placa, tamanho: usize) -> Resultado<*mut u8> {
+        let nada = vk::MemoryMapFlags::empty();
+        // SAFETY: vale a garantia de quem chama.
+        let lugar = unsafe {
+            placa
+                .api
+                .map_memory(self.memoria.alca, 0, tamanho as u64, nada)?
+        };
+        Ok(lugar.cast())
+    }
+}
+
 /// Procura a primeira memória que o pedido aceita e que tem todas as qualidades.
 fn escolher(
     tipos: &vk::PhysicalDeviceMemoryProperties,
