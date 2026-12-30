@@ -1,5 +1,6 @@
 //! Tudo o que fala com a placa de vídeo. O resto do jogo só conhece o `Video`.
 
+mod abrigo;
 mod cadeia;
 mod envio;
 mod instancia;
@@ -26,6 +27,7 @@ use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 use crate::{
     Resultado, dia::Iluminacao, malha::Retangulo, painel::Linha, partes::Partes, vulto::Vulto,
 };
+use abrigo::Abrigo;
 use cadeia::Cadeia;
 use instancia::Instancia;
 use luz::{Luz, Vista};
@@ -49,6 +51,7 @@ pub struct Video {
     luz: Option<Luz>,
     painel: Option<Painel>,
     terreno: Option<Terreno>,
+    abrigo: Option<Abrigo>,
     texturas: Option<Texturas>,
     precisa_refazer: bool,
     placa: Rc<Placa>,
@@ -58,7 +61,11 @@ pub struct Video {
 
 impl Video {
     /// As faces são as do mundo inteiro, e ficam guardadas na placa.
-    pub fn criar(janela: Arc<Window>, faces: &[Retangulo]) -> Resultado<Self> {
+    pub fn criar(
+        janela: Arc<Window>,
+        faces: &[Retangulo],
+        abrigo: &crate::abrigo::Abrigo,
+    ) -> Resultado<Self> {
         let instancia = Rc::new(Instancia::criar(janela.display_handle()?.as_raw())?);
         let superficie = Rc::new(Superficie::criar(&instancia, Arc::clone(&janela))?);
         let placa = Rc::new(Placa::escolher(&instancia, &superficie)?);
@@ -72,6 +79,7 @@ impl Video {
             luz: None,
             painel: None,
             terreno: Some(Terreno::criar(&placa, faces)?),
+            abrigo: Some(Abrigo::criar(&placa, abrigo)?),
             texturas: Some(Texturas::criar(&placa)?),
             precisa_refazer: true,
             placa,
@@ -168,12 +176,12 @@ impl Video {
         if let Some(nova) = nova {
             // O formato pode mudar quando a janela vai para outra tela.
             if self.luz.as_ref().map(|luz| luz.formato) != Some(nova.formato)
-                && let Some(texturas) = &self.texturas
+                && let (Some(texturas), Some(abrigo)) = (&self.texturas, &self.abrigo)
             {
                 self.luz = Some(Luz::criar(
                     &self.placa,
                     nova.formato,
-                    texturas,
+                    (texturas, abrigo),
                     QUADROS_NA_FILA,
                 )?);
                 self.painel = Some(Painel::criar(&self.placa, nova.formato)?);
@@ -195,6 +203,7 @@ impl Drop for Video {
             mem::forget(self.painel.take());
             mem::forget(self.terreno.take());
             mem::forget(self.texturas.take());
+            mem::forget(self.abrigo.take());
         }
     }
 }

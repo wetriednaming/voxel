@@ -54,55 +54,20 @@ fn com_o_dia_parado_em_um_momento_so_uma_sombra_aparece() {
     }
 }
 
+/// Já aconteceu: o vento trocava a sombra seis vezes por segundo, e o ar piscava.
 #[test]
-fn com_o_sol_parado_so_o_vento_muda_a_sombra() {
-    for hora in [9.0, 17.2] {
+fn com_o_sol_parado_o_vento_nao_muda_a_sombra() {
+    let ver = |dia: &Dia| {
+        let sombras = dia.iluminar().sombras;
+        sombras.map(|sombra| (sombra.minuto, sombra.peso))
+    };
+    for hora in [9.0, 9.225, 17.2] {
         let mut dia = Dia::em(hora);
-        let de_onde = dia.iluminar().sombras[0].minuto;
+        let antes = ver(&dia);
         for _ in 0..600 {
             dia.avancar(Duration::from_millis(4));
-            for sombra in dia.iluminar().sombras {
-                assert!(sombra.peso == 0.0 || sombra.minuto == de_onde, "{sombra:?}");
-            }
+            assert_eq!(ver(&dia), antes);
         }
-    }
-}
-
-/// O que se vê de uma sombra só pode mudar aos poucos, e o desenho dela, só escondido.
-#[test]
-fn com_o_vento_nenhuma_sombra_muda_a_vista() {
-    for quadro in [0.0004, 0.004, 0.1] {
-        let mut dia = Dia::em(9.0);
-        let mut antes = dia.iluminar().sombras;
-        let mut trocas = 0;
-        for passo in 0..4000 {
-            if passo % 700 == 300 {
-                dia.andar_ou_parar();
-            }
-            dia.avancar(Duration::from_secs_f64(quadro));
-            let agora = dia.iluminar().sombras;
-            assert!((agora[0].peso + agora[1].peso - 1.0).abs() < 1e-5);
-            let limite = (quadro * TROCAS) as f32 + 1e-5;
-            for (era, ficou) in antes.iter().zip(&agora) {
-                if era.vento == ficou.vento {
-                    assert!((era.peso - ficou.peso).abs() <= limite);
-                } else {
-                    trocas += 1;
-                    assert!(era.peso <= limite && ficou.peso <= limite);
-                }
-            }
-            // Quando o sol e a lua trocam de lugar, a luz vira para o outro lado no escuro.
-            let sol = dia.iluminar().direcao;
-            let desvio = |s: &SombraDoMinuto| {
-                let angulo = s.direcao.angle_between(sol);
-                angulo.min(std::f64::consts::PI - angulo)
-            };
-            let maior = agora.iter().map(desvio).fold(0.0, f64::max);
-            assert!(maior.to_degrees() < 0.6, "{maior}");
-            antes = agora;
-        }
-        let esperadas = quadro * 4000.0 * TROCAS;
-        assert!((f64::from(trocas) - esperadas).abs() <= 2.0, "{trocas}");
     }
 }
 

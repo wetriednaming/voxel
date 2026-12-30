@@ -52,6 +52,8 @@ struct Sol {
     ar: vec4<f32>,
     // Onde os olhos estão no desenho do vento, que se repete, e há quantos segundos ele sopra.
     vento: vec4<f32>,
+    // Onde os olhos estão em `abrigo`, em blocos.
+    no_abrigo: vec4<f32>,
     cor: vec4<f32>,
     // A luz que chega na sombra, no topo e no fundo dos blocos.
     sombra_em_cima: vec4<f32>,

@@ -11,8 +11,8 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## O que vem agora
 
 1. [Luz do sol, #46](https://github.com/wetriednaming/voxel/issues/46). A Yuna [reconferiu o #50](https://github.com/wetriednaming/voxel/pull/50#issuecomment-8225380777). O Arthur gostou das cores.
-2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48). O [#52 aguarda correção na medição do vento](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8225450715) e no [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md). Depende do #50. O Arthur jogou com a força menor. A tecla 7 liga e desliga.
-3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53). A mudança depende do #52. [Sem fachos, topo e rocha quase empataram](docs/pesquisa/medicoes/topo-e-rocha/README.md). O custo dos fachos segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
+2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. O Arthur testou e gostou da quinta versão. A Yuna confirmou que os anéis e o remendo sumiram e [pediu um ajuste na poeira do bosque](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8228395988). A tecla 7 liga e desliga.
+3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53). O [#55](https://github.com/wetriednaming/voxel/pull/55) já incorpora a quinta versão do #52. A Yuna vai repetir a [medição](docs/pesquisa/medicoes/topo-e-rocha/README.md). O custo do ar segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
 4. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26).
 5. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 6. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
@@ -22,21 +22,21 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O repositório é público, e tudo o que entra aparece na hora, até rascunho.
 - O Git de cada computador pode assinar commit com e-mail pessoal. Confira o autor antes de enviar.
 - Três documentos numeram os experimentos com E. Diga sempre de quem é.
-- As medições vêm de um computador só e de um mundo de teste. Não servem para prometer desempenho.
+- Os números da Claire vêm de um computador só e de um mundo de teste. Não servem para prometer desempenho.
 - Só as fontes do estudo de profundidade foram abertas de novo. As dos outros pareceres ainda não.
 
 ## Depende do Arthur
 
-- O ok para juntar a luz do sol.
-- Dizer o que achou da força nova dos fachos e quais defeitos viu na primeira versão.
+- O ok para juntar a luz do sol, os fachos e a mudança do topo, nessa ordem, depois das revisões.
+- O ok para juntar o estudo do BSL.
 
 ## Onde está cada coisa
 
 - As etapas até o jogo completo: [plano](docs/plano.md).
-- O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md), [decisão 0003](docs/decisoes/0003-a-tecnologia.md), [decisão 0004](docs/decisoes/0004-a-ambicao-do-jogo.md), [decisão 0005](docs/decisoes/0005-a-iluminacao.md) e [decisão 0006](docs/decisoes/0006-os-fachos-antes-das-tochas.md).
+- O que foi aprovado: as [decisões](docs/decisoes), da 0001 à 0007.
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O básico das animações e o que fica para depois: [animações](docs/animacoes.md).
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Yuna em 30/12/2026 às 12:35.
+Atualizado por Yuna em 30/12/2026 às 14:08.

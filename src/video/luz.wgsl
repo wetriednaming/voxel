@@ -11,8 +11,7 @@ struct Dados {
     ceu: vec4<f32>,
     // O bloco onde os olhos estão. O quarto número é a camada de sombra em desenho.
     bloco: vec4<i32>,
-    // Onde os olhos estão dentro desse bloco. O quarto número é o ponto do vento em que as folhas
-    // da camada em desenho estão, em segundos.
+    // Onde os olhos estão dentro desse bloco.
     sobra: vec4<f32>,
 }
 
@@ -102,74 +101,11 @@ fn achar_no_mapa(dos_olhos: vec3<f32>, minuto: i32, mapa: i32) -> vec3<f32> {
     return vec3(papel * medidas.z, 0.5 - fundo / FUNDO_DO_MAPA);
 }
 
-fn por_no_papel(face: Face) -> vec4<f32> {
+@vertex
+fn posicionar_sombra(face: Face) -> @builtin(position) vec4<f32> {
     let dos_olhos = vec3<f32>(achar_blocos(face)) - dados.sobra.xyz;
     let camada = dados.bloco.w;
     return vec4(achar_no_mapa(dos_olhos, camada / MAPAS, camada % MAPAS), 1.0);
-}
-
-@vertex
-fn posicionar_sombra(face: Face) -> @builtin(position) vec4<f32> {
-    return por_no_papel(face);
-}
-
-// Uma folha no papel do sol.
-struct Folhagem {
-    @builtin(position) papel: vec4<f32>,
-    // Onde o ponto está no mundo. Dá a volta a cada 256 blocos.
-    @location(0) lugar: vec3<f32>,
-    @location(1) @interpolate(flat) textura: u32,
-}
-
-@vertex
-fn posicionar_folhagem(face: Face) -> Folhagem {
-    let eixo = face.direcao_e_quinas.x / 2u;
-    let bits = vec2<f32>(achar_bits(face));
-    var lugar = vec3<f32>(face.canto & vec3(255));
-    lugar[(eixo + 1u) % 3u] += bits.x;
-    lugar[(eixo + 2u) % 3u] += bits.y;
-    return Folhagem(por_no_papel(face), lugar, face.textura);
-}
-
-const FOLHA = 7u;
-// O tamanho de uma fresta, em frestas por bloco, e que parte da copa deixa passar luz.
-const FRESTAS = 2.6;
-const FECHADO = 0.6;
-
-fn sortear(lugar: vec3<i32>) -> f32 {
-    var n = u32(lugar.x) * 1664525u + u32(lugar.y) * 22695477u + u32(lugar.z) * 134775813u;
-    n = (n ^ (n >> 15u)) * 2246822519u;
-    n = (n ^ (n >> 13u)) * 3266489917u;
-    return f32((n ^ (n >> 16u)) & 0xffffu) / 65535.0;
-}
-
-// Um número de 0 a 1 que muda aos poucos de um lugar para o outro.
-fn ondular(lugar: vec3<f32>) -> f32 {
-    let canto = vec3<i32>(floor(lugar));
-    let parte = smoothstep(vec3(0.0), vec3(1.0), fract(lugar));
-    var soma = 0.0;
-    for (var qual = 0; qual < 8; qual += 1) {
-        let lado = vec3(qual & 1, (qual >> 1u) & 1, qual >> 2u);
-        let pesos = select(1.0 - parte, parte, lado == vec3(1));
-        soma += pesos.x * pesos.y * pesos.z * sortear(canto + lado);
-    }
-    return soma;
-}
-
-// Só as folhas têm frestas, e o vento abre umas e fecha outras.
-@fragment
-fn furar_folhagem(folha: Folhagem) {
-    if folha.textura != FOLHA {
-        return;
-    }
-    let tempo = dados.sobra.w;
-    // As frestas seguem os quadradinhos da textura.
-    let lugar = (floor(folha.lugar * LADO + 0.01) + 0.5) / LADO;
-    let sopro = 0.12 * vec3(sin(0.9 * tempo + lugar.z), 0.5 * sin(1.3 * tempo + lugar.x), 0.0);
-    let abre = 0.09 * sin(1.7 * tempo + 1.9 * lugar.x + 2.3 * lugar.z);
-    if ondular((lugar + sopro) * FRESTAS) + abre > FECHADO {
-        discard;
-    }
 }
 
 fn ler_textura(lugar: vec2<f32>, textura: i32) -> vec3<f32> {
@@ -207,24 +143,52 @@ fn ler_borda(centro: vec2<f32>, camada: i32, fundo: f32) -> f32 {
     return (em_cima * peso_antes.y + embaixo * peso_depois.y) / 9.0;
 }
 
+// Que parte do alcance de um mapa fica para trás quando a sombra dele começa a se afastar da face
+// como a do seguinte, quando os dois começam a se misturar e quando só sobra o seguinte. Trocar de
+// uma vez deixaria um remendo no chão, porque um mapa é bem mais nítido que o outro.
+const COMECO_DO_AFASTAMENTO = 0.3;
+const COMECO_DA_TROCA = 0.75;
+const FIM_DA_TROCA = 0.91;
+
+fn ler_sombra(dos_olhos: vec3<f32>, minuto: i32, mapa: i32) -> f32 {
+    let lugar = achar_no_mapa(dos_olhos, minuto, mapa);
+    return ler_borda(lugar.xy * 0.5 + 0.5, minuto * MAPAS + mapa, lugar.z);
+}
+
 // Quanto do sol chega ao ponto na sombra de um minuto, de 0 a 1.
 fn medir_minuto(dos_olhos: vec3<f32>, normal: vec3<f32>, minuto: i32) -> f32 {
     let papel = abs(achar_no_papel(dos_olhos, minuto));
     let longe = max(papel.x, papel.y);
-    let pixel = 1.0 / vec2<f32>(textureDimensions(mapas));
-    for (var mapa = 0; mapa < MAPAS; mapa += 1) {
-        let um_sobre_o_raio = sol.sombras[minuto].mapas[mapa].z;
-        // A troca de mapa segue os olhos, e não o centro do mapa, que anda aos pulos.
-        if longe * um_sobre_o_raio <= ALCANCE_DO_MAPA {
-            // Sair um pouco da face impede que ela faça sombra nela mesma. Ir um pouco para o
-            // sol impede que ela faça sombra no canto com a face vizinha.
-            let largura = 2.0 * pixel.x / um_sobre_o_raio;
-            let sair = (normal * 2.5 + sol.sombras[minuto].direcao.xyz) * largura;
-            let lugar = achar_no_mapa(dos_olhos + sair, minuto, mapa);
-            return ler_borda(lugar.xy * 0.5 + 0.5, minuto * MAPAS + mapa, lugar.z);
-        }
+    // A troca de mapa segue os olhos, e não o centro do mapa, que anda aos pulos.
+    var mapa = 0;
+    while mapa < MAPAS - 1 && longe * sol.sombras[minuto].mapas[mapa].z >= FIM_DA_TROCA {
+        mapa += 1;
     }
-    return 1.0;
+    let um_sobre_o_raio = sol.sombras[minuto].mapas[mapa].z;
+    let parte = longe * um_sobre_o_raio;
+    if parte > ALCANCE_DO_MAPA {
+        return 1.0;
+    }
+    // O último mapa não tem para quem passar a vez.
+    let seguinte = min(mapa + 1, MAPAS - 1);
+    let dois_pixels = 2.0 / f32(textureDimensions(mapas).x);
+    let largura = mix(
+        dois_pixels / um_sobre_o_raio,
+        dois_pixels / sol.sombras[minuto].mapas[seguinte].z,
+        smoothstep(COMECO_DO_AFASTAMENTO, COMECO_DA_TROCA, parte),
+    );
+    // Sair um pouco da face impede que ela faça sombra nela mesma. Quanto mais inclinada a face
+    // fica para o sol, mais longe é preciso ir, e ir além disso tiraria a sombra do lugar. Ir um
+    // pouco para o sol impede que ela faça sombra no canto com a face vizinha.
+    let inclinada = abs(achar_no_papel(normal, minuto));
+    let sair = normal * (inclinada.x + inclinada.y + 0.25) + sol.sombras[minuto].direcao.xyz;
+    let lugar = dos_olhos + sair * largura;
+    let luz = ler_sombra(lugar, minuto, mapa);
+    if parte <= COMECO_DA_TROCA || seguinte == mapa {
+        return luz;
+    }
+    let troca = smoothstep(COMECO_DA_TROCA, FIM_DA_TROCA, parte);
+    return mix(luz, ler_sombra(lugar, minuto, seguinte), troca);
 }
 
 // Quanto do sol chega ao ponto, de 0 a 1.

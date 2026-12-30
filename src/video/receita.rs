@@ -66,8 +66,7 @@ pub fn montar(placa: &Rc<Placa>, pedido: &Pedido<'_>) -> Resultado<Recurso<vk::P
         etapa(vk::ShaderStageFlags::VERTEX, pedido.vertice),
         etapa(vk::ShaderStageFlags::FRAGMENT, pedido.fragmento),
     ];
-    // Quem só guarda a distância pode não ter o que calcular em cada pixel.
-    let etapas = &etapas[..if pedido.fragmento.is_empty() { 1 } else { 2 }];
+    let etapas = &etapas[..if pedido.formato.is_some() { 2 } else { 1 }];
     let cantos = vk::PipelineVertexInputStateCreateInfo::default()
         .vertex_binding_descriptions(pedido.leitura)
         .vertex_attribute_descriptions(pedido.campos);

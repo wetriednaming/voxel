@@ -9,6 +9,7 @@ use super::{
 };
 use crate::{
     dia::Iluminacao,
+    mundo::MENOR,
     partes::Partes,
     vulto::{CAIXAS, Vulto},
 };
@@ -24,6 +25,7 @@ pub struct Sol {
     bordas: [[f32; 4]; 4],
     ar: [f32; 4],
     vento: [f32; 4],
+    no_abrigo: [f32; 4],
     cor: [f32; 4],
     sombra_em_cima: [f32; 4],
     sombra_embaixo: [f32; 4],
@@ -66,6 +68,7 @@ pub fn calcular_sol(vista: &Vista) -> Sol {
             },
         ],
         vento: ar::achar_no_vento(vista.olhos, luz.vento),
+        no_abrigo: guardar((vista.olhos - MENOR.as_dvec3()).as_vec3()),
         cor: guardar(luz.sol),
         sombra_em_cima: guardar(luz.sombra_em_cima),
         sombra_embaixo: guardar(luz.sombra_embaixo),

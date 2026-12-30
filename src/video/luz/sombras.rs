@@ -2,7 +2,7 @@
 
 use glam::DVec3;
 
-use crate::dia::SombraDoMinuto;
+use crate::dia::{SombraDoMinuto, achar_eixo_da_volta};
 
 /// Um perto dos olhos, com a sombra mais nítida, e dois que alcançam mais longe.
 pub const MAPAS: usize = 3;
@@ -39,23 +39,19 @@ pub struct Sombra {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lugar {
     minuto: u32,
-    /// Em que ponto do vento as folhas estão. Sem frestas, não importa.
-    vento: Option<u32>,
     centro: [i64; 3],
 }
 
-/// Os dois eixos de um papel virado para o sol. Ele nunca passa bem em cima da cabeça, e por isso
-/// a conta sempre tem resposta.
+/// Os dois eixos de um papel virado para o sol. O primeiro é a linha em torno da qual o sol gira.
+/// Se ele partisse do chão, o papel rodaria depressa perto do meio-dia, e os fachos tremeriam.
 pub fn achar_eixos(direcao: DVec3) -> (DVec3, DVec3) {
-    let lado = DVec3::Y.cross(direcao).normalize();
+    let lado = achar_eixo_da_volta()
+        .reject_from_normalized(direcao)
+        .normalize();
     (lado, direcao.cross(lado))
 }
 
-pub fn calcular(
-    olhos: DVec3,
-    minuto: &SombraDoMinuto,
-    tem_frestas: bool,
-) -> (Sombra, [Lugar; MAPAS]) {
+pub fn calcular(olhos: DVec3, minuto: &SombraDoMinuto) -> (Sombra, [Lugar; MAPAS]) {
     let (lado, cima) = achar_eixos(minuto.direcao);
     let eixos = [lado, cima, minuto.direcao];
     let centros = RAIOS.map(|raio| {
@@ -79,7 +75,6 @@ pub fn calcular(
     };
     let lugares = centros.map(|centro| Lugar {
         minuto: minuto.minuto,
-        vento: tem_frestas.then_some(minuto.vento),
         centro: centro.map(|(pulo, _)| pulo),
     });
     (sombra, lugares)
@@ -91,16 +86,18 @@ mod testes {
     use glam::{DVec2, Vec4, Vec4Swizzles};
 
     use super::*;
-    use crate::video::luz::pecas::{Passada, escolher_corte};
+    use crate::{
+        dia::Dia,
+        video::luz::pecas::{Passada, escolher_corte},
+    };
 
     fn em(olhos: DVec3) -> (Sombra, [Lugar; MAPAS]) {
         let minuto = SombraDoMinuto {
             minuto: 540,
             direcao: DVec3::new(0.7, 0.6, 0.39).normalize(),
             peso: 1.0,
-            vento: 0,
         };
-        calcular(olhos, &minuto, true)
+        calcular(olhos, &minuto)
     }
 
     #[test]
@@ -120,8 +117,7 @@ mod testes {
         let ponto = DVec3::new(3.0, 0.0, -2.0);
         let achar = |olhos: DVec3| {
             let (sombra, lugares) = em(olhos);
-            let lado = DVec3::new(0.7, 0.6, 0.39).normalize();
-            let lado = DVec3::Y.cross(lado).normalize();
+            let (lado, _) = achar_eixos(DVec3::new(0.7, 0.6, 0.39).normalize());
             let falta = f64::from(sombra.mapas[0][0]);
             (lugares[0].centro[0], (ponto - olhos).dot(lado) + falta)
         };
@@ -129,6 +125,17 @@ mod testes {
         let (mesmo, depois) = achar(DVec3::new(0.05, 1.70, -0.03));
         assert_eq!(centro, mesmo);
         assert!((antes - depois).abs() < 1e-6);
+    }
+
+    /// Já aconteceu: perto do meio-dia o papel rodava, e o facho da gruta tremia.
+    #[test]
+    fn o_papel_do_sol_nao_roda_durante_o_dia() {
+        for minuto in 0..24 * 60 {
+            let sol = Dia::em(f64::from(minuto) / 60.0).iluminar().direcao;
+            let (lado, cima) = achar_eixos(sol);
+            assert!(lado.distance(achar_eixo_da_volta()) < 1e-9);
+            assert!(lado.cross(cima).distance(sol) < 1e-9);
+        }
     }
 
     #[test]

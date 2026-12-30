@@ -1,3 +1,4 @@
+mod abrigo;
 mod ajustes;
 mod animacao;
 mod camera;

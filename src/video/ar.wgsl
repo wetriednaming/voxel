@@ -5,6 +5,9 @@
 // câmera não muda nada nesta conta, e o facho não treme.
 
 @group(1) @binding(5) var ar: texture_storage_3d<r16float, write>;
+// Quanto cada lugar do mundo é fechado, de 0 a 1. Quem sabe isso é o jogo.
+@group(1) @binding(6) var abrigo: texture_3d<f32>;
+@group(1) @binding(7) var leitor_do_abrigo: sampler;
 
 // Cada grupo cuida de um plano que passa pelos olhos e pelo sol, e cada linha, de uma direção
 // dentro dele, do sol até o lado oposto. `ar.rs` repete os três números.
@@ -18,25 +21,12 @@ const LEITURAS = 192u;
 const ALTURA_DA_NEVOA = 40.0;
 // A poeira só aparece perto dos olhos, e a cada tantos blocos sobra um terço dela.
 const ALCANCE_DA_POEIRA = 20.0;
-// Quanto da poeira ainda aparece onde não há sombra nenhuma em volta.
-const POEIRA_NO_ABERTO = 0.01;
-
 // Quanto a névoa na sombra recebe da névoa acesa em volta.
-const NEVOA_NA_SOMBRA = 0.75;
-
-// Em quantas distâncias cada plano olha a sombra que há em volta, e a quantos blocos.
-const RONDAS = 48u;
-const EM_VOLTA = 2.5;
-// A névoa recebe luz de mais longe: de fora da sombra de uma copa inteira.
-const LONGE_EM_VOLTA = 7.0;
+const NEVOA_NA_SOMBRA = 0.5;
 
 // Acima de que altura há luz, na direção do sol e a partir dos olhos. Cada leitura olha quatro
 // lugares vizinhos, para a borda do facho sair lisa.
 var<workgroup> alturas: array<array<vec4<f32>, MINUTOS>, LEITURAS>;
-
-// O mesmo em volta de cada ronda, à mesma altura do chão: oito lugares perto e quatro longe.
-const VOLTAS = 3;
-var<workgroup> em_volta: array<array<vec4<f32>, VOLTAS * MINUTOS>, RONDAS>;
 
 // Os quatro lugares ficam desencontrados nos dois sentidos. Em fila, um facho fino pegaria ora
 // uma leitura a mais, ora uma a menos, e sairia listrado.
@@ -80,27 +70,6 @@ fn ler_alturas(vizinhos: Vizinhos, leitura: u32, minuto: i32) -> vec4<f32> {
     return ler_mapas(vizinhos.lado * longe, vizinhos.cima * longe, vizinhos.fundo * longe, minuto);
 }
 
-// Cada volta é um quadrado de quatro lugares, torto em relação aos outros.
-fn ler_em_volta(lado: vec3<f32>, ronda: u32, minuto: i32, a: vec2<f32>) -> vec4<f32> {
-    let parte = f32(ronda) / f32(RONDAS - 1u);
-    let no_plano = lado * parte * parte * f32(ALCANCE);
-    let sombra = sol.sombras[minuto];
-    let passos_x = vec4(a.x, -a.y, -a.x, a.y);
-    let passos_z = vec4(a.y, a.x, -a.y, -a.x);
-    let para = mat4x3<f32>(
-        no_plano + vec3(passos_x.x, 0.0, passos_z.x),
-        no_plano + vec3(passos_x.y, 0.0, passos_z.y),
-        no_plano + vec3(passos_x.z, 0.0, passos_z.z),
-        no_plano + vec3(passos_x.w, 0.0, passos_z.w),
-    );
-    return ler_mapas(
-        sombra.lado.xyz * para,
-        sombra.cima.xyz * para,
-        sombra.direcao.xyz * para,
-        minuto,
-    );
-}
-
 fn ler_mapas(x: vec4<f32>, y: vec4<f32>, sobe: vec4<f32>, minuto: i32) -> vec4<f32> {
     let maior = max(abs(x), abs(y));
     let borda = max(max(maior.x, maior.y), max(maior.z, maior.w));
@@ -139,31 +108,10 @@ fn medir_luz(lugar: f32, altura: f32) -> f32 {
     return soma;
 }
 
-// Que parte do que há perto e longe em volta de um ponto está na sombra, de 0 a 1. `lugar` conta
-// em rondas.
-fn medir_sombra_em_volta(lugar: f32, altura: f32) -> vec2<f32> {
-    let antes = min(u32(lugar), RONDAS - 2u);
-    let parte = lugar - f32(antes);
-    var soma = vec2(0.0);
-    for (var minuto = 0; minuto < MINUTOS; minuto += 1) {
-        let peso = sol.sombras[minuto].direcao.w;
-        if peso > 0.0 {
-            for (var volta = 0; volta < VOLTAS; volta += 1) {
-                let qual = minuto * VOLTAS + volta;
-                let perto = em_volta[antes][qual] - altura;
-                let depois = em_volta[antes + 1u][qual] - altura;
-                let sombra = mix(
-                    clamp(perto, vec4(0.0), vec4(1.0)),
-                    clamp(depois, vec4(0.0), vec4(1.0)),
-                    parte,
-                );
-                soma += peso
-                    * dot(sombra, vec4(0.25))
-                    * select(vec2(0.5, 0.0), vec2(0.0, 1.0), volta == VOLTAS - 1);
-            }
-        }
-    }
-    return soma;
+// Quanto um ponto do ar é fechado, de 0 a 1.
+fn medir_abrigo(dos_olhos: vec3<f32>) -> f32 {
+    let lugar = (sol.no_abrigo.xyz + dos_olhos) / vec3<f32>(textureDimensions(abrigo));
+    return textureSampleLevel(abrigo, leitor_do_abrigo, lugar, 0.0).r;
 }
 
 // O tamanho do desenho do vento, em blocos. As ondas abaixo cabem nele um número certo de vezes.
@@ -217,18 +165,6 @@ fn medir_ar(
             for (var leitura = linha; leitura < LEITURAS; leitura += LINHAS) {
                 alturas[leitura][minuto] = ler_alturas(vizinhos, leitura, minuto);
             }
-            if linha < RONDAS {
-                let lado = achar_lado(f32(coluna) + 0.5);
-                var voltas = array(
-                    vec2(0.92, 0.38) * EM_VOLTA,
-                    vec2(0.2, 0.49) * EM_VOLTA,
-                    vec2(0.71, 0.71) * LONGE_EM_VOLTA,
-                );
-                for (var volta = 0; volta < VOLTAS; volta += 1) {
-                    let lidas = ler_em_volta(lado, linha, minuto, voltas[volta]);
-                    em_volta[linha][minuto * VOLTAS + volta] = lidas;
-                }
-            }
         }
     }
     workgroupBarrier();
@@ -253,11 +189,10 @@ fn medir_ar(
     }
     let brilho = espalhar(para_o_sol) * sol.ar.xy;
     let leituras = sqrt(de_lado) * f32(LEITURAS - 1u);
-    let rondas = sqrt(de_lado) * f32(RONDAS - 1u);
     var nevoa = 0.0;
     var poeira = 0.0;
     var antes = 0.0;
-    var escuro = vec2(0.0);
+    var fechado = 0.0;
     var vento = 0.0;
     textureStore(ar, vec3(coluna, linha, 0u), vec4(0.0));
     for (var fatia = 1u; fatia < FATIAS; fatia += 1u) {
@@ -270,9 +205,9 @@ fn medir_ar(
         if sobe < limite && luz > 0.0 {
             luz *= 1.0 - tapar_com_o_corpo(papel * longe.x, sobe);
         }
-        // O que há em volta e o vento mudam devagar, e uma conta serve para duas fatias.
+        // O abrigo e o vento mudam devagar, e uma conta serve para duas fatias.
         if fatia % 2u == 1u {
-            escuro = medir_sombra_em_volta(parte.y * rondas, longe.y * para_o_sol);
+            fechado = medir_abrigo(direcao * longe.y);
             vento = soprar(direcao * longe.y);
         }
         // Quanto de ar há nesta fatia. O vento junta em uns lugares e tira de outros.
@@ -281,16 +216,16 @@ fn medir_ar(
         let sobra = 1.0 - smoothstep(COMECO_DA_NEBLINA, f32(ALCANCE), longe.x);
         let altura = max(sol.ar.z + direcao.y * longe.x, 0.0);
         // A névoa acesa clareia a da sombra ao lado. Sem isso, a árvore na frente do sol abre um
-        // buraco preto no ar. Onde tudo em volta é sombra, não há quem clareie.
-        nevoa += mix(luz, 1.0, NEVOA_NA_SOMBRA * (1.0 - escuro.x * escuro.y))
+        // buraco preto no ar. Em lugar fechado, não há quem clareie.
+        nevoa += mix(luz, 1.0, NEVOA_NA_SOMBRA * (1.0 - fechado))
             * ar_da_fatia
             * sobra
             * exp(-altura / ALTURA_DA_NEVOA);
-        // O olho só vê a poeira acesa contra um fundo escuro. Ela conta onde a luz passa no meio
-        // da sombra: entre as folhas, por uma porta ou na beira de uma parede.
+        // O olho só vê a poeira acesa contra um fundo escuro. Por isso ela só conta em lugar
+        // fechado, onde a luz entra por uma porta ou por um buraco.
         poeira += luz
             * ar_da_fatia
-            * mix(POEIRA_NO_ABERTO, 1.0, smoothstep(0.25, 1.0, escuro.x))
+            * fechado
             * exp(-longe.x / ALCANCE_DA_POEIRA);
         // A poeira chega logo ao limite. Assim o facho fino aparece, e a porta aberta não ofusca.
         let soma = brilho.x * nevoa + brilho.y * (1.0 - exp(-2.0 * poeira));

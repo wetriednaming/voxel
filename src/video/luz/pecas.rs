@@ -13,6 +13,7 @@ use crate::{
     Resultado,
     malha::Retangulo,
     video::{
+        abrigo::Abrigo,
         memoria::{self, Tampao},
         placa::Placa,
         profundidade,
@@ -43,15 +44,17 @@ pub fn criar_mapas(
     memoria::criar_imagem(placa, &descricao)
 }
 
-/// O sol, os mapas e o jeito de comparar com eles, o ar já medido, o jeito de ler ele e o lugar
-/// onde a conta escreve. Na ordem dos shaders.
-const TIPOS: [vk::DescriptorType; 6] = [
+/// O sol, os mapas e o jeito de comparar com eles, o ar já medido, o jeito de ler ele, o lugar
+/// onde a conta escreve, o abrigo e o jeito de ler ele. Na ordem dos shaders.
+const TIPOS: [vk::DescriptorType; 8] = [
     vk::DescriptorType::UNIFORM_BUFFER,
     vk::DescriptorType::SAMPLED_IMAGE,
     vk::DescriptorType::SAMPLER,
     vk::DescriptorType::SAMPLED_IMAGE,
     vk::DescriptorType::SAMPLER,
     vk::DescriptorType::STORAGE_IMAGE,
+    vk::DescriptorType::SAMPLED_IMAGE,
+    vk::DescriptorType::SAMPLER,
 ];
 
 pub fn criar_formato(placa: &Rc<Placa>) -> Resultado<Recurso<vk::DescriptorSetLayout>> {
@@ -92,7 +95,7 @@ pub fn criar_quadro(
         &Recurso<vk::DescriptorPool>,
     ),
     (mapas, comparador): (vk::ImageView, vk::Sampler),
-    ar: &Ar,
+    (ar, abrigo): (&Ar, &Abrigo),
 ) -> Resultado<PorQuadro> {
     let sol = Tampao::criar(
         placa,
@@ -117,7 +120,8 @@ pub fn criar_quadro(
     let mapas = imagem(mapas, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
     let medido = imagem(ar.vista.alca, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
     let a_medir = imagem(ar.vista.alca, vk::ImageLayout::GENERAL);
-    let [comparador, leitor] = [comparador, ar.leitor.alca]
+    let fechados = imagem(abrigo.vista.alca, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
+    let [comparador, leitor, do_abrigo] = [comparador, ar.leitor.alca, abrigo.leitor.alca]
         .map(|leitor| [vk::DescriptorImageInfo::default().sampler(leitor)]);
     let escrever = |lugar: usize| {
         vk::WriteDescriptorSet::default()
@@ -132,6 +136,8 @@ pub fn criar_quadro(
         escrever(3).image_info(&medido),
         escrever(4).image_info(&leitor),
         escrever(5).image_info(&a_medir),
+        escrever(6).image_info(&fechados),
+        escrever(7).image_info(&do_abrigo),
     ];
     // SAFETY: a placa ainda não usou este conjunto.
     unsafe { placa.api.update_descriptor_sets(&escritas, &[]) };
@@ -143,8 +149,6 @@ pub enum Passada {
     Blocos,
     Ceu,
     Sombra,
-    /// A sombra, com frestas nas folhas.
-    Folhagem,
 }
 
 /// Qual lado das faces a placa pula. No papel do sol, a altura cresce para o lado contrário do da
@@ -154,7 +158,7 @@ pub fn escolher_corte(passada: Passada) -> vk::CullModeFlags {
     match passada {
         Passada::Blocos => vk::CullModeFlags::BACK,
         Passada::Ceu => vk::CullModeFlags::NONE,
-        Passada::Sombra | Passada::Folhagem => vk::CullModeFlags::FRONT,
+        Passada::Sombra => vk::CullModeFlags::FRONT,
     }
 }
 
@@ -170,11 +174,6 @@ pub fn montar_receita(
         Passada::Blocos => (c"posicionar", c"pintar", vk::CompareOp::GREATER),
         Passada::Ceu => (c"posicionar_ceu", c"pintar_ceu", vk::CompareOp::EQUAL),
         Passada::Sombra => (c"posicionar_sombra", c"", vk::CompareOp::LESS),
-        Passada::Folhagem => (
-            c"posicionar_folhagem",
-            c"furar_folhagem",
-            vk::CompareOp::LESS,
-        ),
     };
     // A placa lê um retângulo por face, e o shader calcula os cantos dele.
     let leitura = [vk::VertexInputBindingDescription::default()
@@ -197,7 +196,7 @@ pub fn montar_receita(
         campo
     });
     let le_faces = passada != Passada::Ceu;
-    let na_sombra = matches!(passada, Passada::Sombra | Passada::Folhagem);
+    let na_sombra = passada == Passada::Sombra;
     receita::montar(
         placa,
         &Pedido {
