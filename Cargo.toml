@@ -9,6 +9,7 @@ publish = false
 ash = "0.38.0"
 ash-window = "0.13.0"
 glam = "0.34.4"
+png = "0.18.1"
 winit = "0.30.13"
 
 [lints.clippy]

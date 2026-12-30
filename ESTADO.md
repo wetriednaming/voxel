@@ -37,4 +37,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 00:49.
+Atualizado por Claire em 30/12/2026 às 02:15.

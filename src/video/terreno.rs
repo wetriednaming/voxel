@@ -13,7 +13,7 @@ pub struct Terreno {
 
 impl Terreno {
     pub fn criar(placa: &Rc<Placa>, faces: &[Retangulo]) -> Resultado<Self> {
-        // SAFETY: `Retangulo` só tem números de 32 bits, sem espaço vazio entre eles.
+        // SAFETY: `Retangulo` só tem números inteiros, sem espaço vazio entre eles.
         let bytes = unsafe { slice::from_raw_parts(faces.as_ptr().cast(), size_of_val(faces)) };
         let origem = Tampao::criar_com(placa, bytes)?;
         let destino = Tampao::criar(

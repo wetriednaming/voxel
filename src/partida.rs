@@ -7,11 +7,12 @@ use winit::keyboard::KeyCode;
 
 use crate::{
     ajustes::Ajustes, animacao::Animacao, camera::Camera, comandos::Comandos, corpo::Corpo,
-    mundo::Mundo, relogio::Relogio, terreno,
+    dia::Dia, mundo::Mundo, relogio::Relogio, terreno,
 };
 
 pub struct Partida {
     pub mundo: Mundo,
+    pub dia: Dia,
     camera: Camera,
     comandos: Comandos,
     relogio: Relogio,
@@ -41,6 +42,7 @@ impl Partida {
         let corpo = Corpo::nascer(DVec3::ZERO);
         Self {
             mundo: terreno::montar(),
+            dia: Dia::default(),
             camera: Camera::default(),
             comandos: Comandos::default(),
             relogio: Relogio::default(),
@@ -65,6 +67,7 @@ impl Partida {
     }
 
     pub fn avancar(&mut self, tempo: Duration) {
+        self.dia.avancar(tempo);
         for trecho in self.relogio.avancar(tempo) {
             self.animacao
                 .avancar(&self.corpo, trecho.tempo.as_secs_f64());

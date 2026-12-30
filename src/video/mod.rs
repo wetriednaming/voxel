@@ -1,9 +1,10 @@
 //! Tudo o que fala com a placa de vídeo. O resto do jogo só conhece o `Video`.
 
-mod blocos;
 mod cadeia;
 mod envio;
 mod instancia;
+mod luz;
+pub mod medicao;
 mod memoria;
 mod painel;
 mod placa;
@@ -22,10 +23,10 @@ use ash::vk;
 use glam::{DVec3, Mat4};
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
-use crate::{Resultado, malha::Retangulo, painel::Linha};
-use blocos::Blocos;
+use crate::{Resultado, dia::Iluminacao, malha::Retangulo, painel::Linha, partes::Partes};
 use cadeia::Cadeia;
 use instancia::Instancia;
+use luz::{Luz, Vista};
 use painel::Painel;
 use placa::{Placa, pode_destruir};
 use quadro::Quadro;
@@ -39,18 +40,11 @@ pub use validacao::contar_erros_de_validacao;
 /// prepara um quadro enquanto a placa desenha o outro.
 const QUADROS_NA_FILA: usize = 2;
 
-/// O que aparece em um quadro.
-struct Cena<'a> {
-    olhos: DVec3,
-    terreno: &'a Terreno,
-    texturas: &'a Texturas,
-}
-
 pub struct Video {
     quadros: Vec<Quadro>,
     atual: usize,
     cadeia: Option<Cadeia>,
-    blocos: Option<Blocos>,
+    luz: Option<Luz>,
     painel: Option<Painel>,
     terreno: Option<Terreno>,
     texturas: Option<Texturas>,
@@ -73,7 +67,7 @@ impl Video {
             quadros,
             atual: 0,
             cadeia: None,
-            blocos: None,
+            luz: None,
             painel: None,
             terreno: Some(Terreno::criar(&placa, faces)?),
             texturas: Some(Texturas::criar(&placa)?),
@@ -104,6 +98,7 @@ impl Video {
     pub fn desenhar(
         &mut self,
         olhos: DVec3,
+        (iluminacao, partes): (Iluminacao, Partes),
         linhas: &[Linha],
         calcular_visao: impl FnOnce(f32) -> Mat4,
     ) -> Resultado<bool> {
@@ -113,17 +108,10 @@ impl Video {
         if self.precisa_refazer {
             return Ok(false);
         }
-        let (Some(cadeia), Some(blocos), Some(painel)) = (&self.cadeia, &self.blocos, &self.painel)
+        let (Some(cadeia), Some(luz), Some(painel), Some(terreno)) =
+            (&self.cadeia, &mut self.luz, &self.painel, &self.terreno)
         else {
             return Ok(false);
-        };
-        let (Some(terreno), Some(texturas)) = (&self.terreno, &self.texturas) else {
-            return Ok(false);
-        };
-        let cena = Cena {
-            olhos,
-            terreno,
-            texturas,
         };
         let quadro = &self.quadros[self.atual];
         quadro.esperar()?;
@@ -133,10 +121,23 @@ impl Video {
         };
         let tamanho = cadeia.tamanho;
         let visao = calcular_visao(tamanho.width as f32 / tamanho.height as f32);
-        quadro.enviar(cadeia, imagem, |comandos| {
+        let vista = Vista {
+            olhos,
+            visao,
+            iluminacao,
+            partes,
+        };
+        let atual = self.atual;
+        // O quadro já esperou, então a placa não lê mais o que este guardou da última vez.
+        luz.preparar(atual, &vista)?;
+        let desenhar_mapas = |comandos| {
+            // SAFETY: `enviar` chama isto com os comandos sendo gravados, antes do desenho.
+            unsafe { luz.desenhar_mapas(comandos, atual, &vista, terreno) };
+        };
+        quadro.enviar(cadeia, imagem, desenhar_mapas, |comandos| {
             // SAFETY: `enviar` chama isto no meio do desenho.
             unsafe {
-                blocos.desenhar(comandos, tamanho, visao, &cena);
+                luz.desenhar(comandos, atual, tamanho, &vista, terreno);
                 if !linhas.is_empty() {
                     painel.desenhar(comandos, tamanho, linhas);
                 }
@@ -160,10 +161,15 @@ impl Video {
         // depois que a nova tomar o lugar dela, ou a janela não aceita outra.
         if let Some(nova) = nova {
             // O formato pode mudar quando a janela vai para outra tela.
-            if self.blocos.as_ref().map(|blocos| blocos.formato) != Some(nova.formato)
+            if self.luz.as_ref().map(|luz| luz.formato) != Some(nova.formato)
                 && let Some(texturas) = &self.texturas
             {
-                self.blocos = Some(Blocos::criar(&self.placa, nova.formato, texturas)?);
+                self.luz = Some(Luz::criar(
+                    &self.placa,
+                    nova.formato,
+                    texturas,
+                    QUADROS_NA_FILA,
+                )?);
                 self.painel = Some(Painel::criar(&self.placa, nova.formato)?);
             }
             self.cadeia = Some(nova);
@@ -179,7 +185,7 @@ impl Drop for Video {
             eprintln!("A placa de vídeo não terminou o trabalho antes de o jogo fechar.");
             mem::forget(mem::take(&mut self.quadros));
             mem::forget(self.cadeia.take());
-            mem::forget(self.blocos.take());
+            mem::forget(self.luz.take());
             mem::forget(self.painel.take());
             mem::forget(self.terreno.take());
             mem::forget(self.texturas.take());

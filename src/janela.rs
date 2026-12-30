@@ -56,10 +56,8 @@ impl Jogo {
             .with_title("Voxel")
             .with_inner_size(LogicalSize::new(1280, 720));
         let janela = Arc::new(ciclo.create_window(atributos)?);
-        self.video = Some(Video::criar(
-            Arc::clone(&janela),
-            &malha::montar(&self.partida.mundo),
-        )?);
+        let faces = malha::montar(&self.partida.mundo);
+        self.video = Some(Video::criar(Arc::clone(&janela), &faces)?);
         self.janela = Some(janela);
         Ok(())
     }
@@ -72,26 +70,35 @@ impl Jogo {
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
+        let luz = (self.partida.dia.iluminar(), self.ajustes.partes());
         let linhas: &[Linha] = if self.ajustes.mostra_fps() {
             &self.texto_do_contador
         } else {
             &[]
         };
-        let desenhou = video.desenhar(olhar.olhos, linhas, |proporcao| {
+        let desenhou = video.desenhar(olhar.olhos, luz, linhas, |proporcao| {
             olhar.calcular_visao(proporcao)
         })?;
         // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
         if desenhou && self.contador.marcar(agora) {
             self.texto_do_contador = painel::escrever(self.contador.ler());
+            // A hora no título acompanha o sol, no mesmo ritmo do contador.
+            if let Some(janela) = &self.janela
+                && self.partida.dia.esta_andando()
+            {
+                self.mudar_titulo(janela);
+            }
         }
         Ok(())
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
-        if tecla == KeyCode::Escape {
-            self.mouse.soltar(janela);
-        } else if !self.ajustes.apertar(tecla) {
-            return;
+        match tecla {
+            KeyCode::Escape => self.mouse.soltar(janela),
+            KeyCode::Digit8 => self.partida.dia.pular(),
+            KeyCode::Digit9 => self.partida.dia.andar_ou_parar(),
+            _ if !self.ajustes.apertar(tecla) => return,
+            _ => {}
         }
         self.mudar_titulo(janela);
     }
@@ -110,7 +117,11 @@ impl Jogo {
         } else {
             "clique para jogar"
         };
-        janela.set_title(&format!("Voxel: {}, {volta}", self.ajustes.descrever()));
+        janela.set_title(&format!(
+            "Voxel: {} (8 muda, 9 anda), {}, {volta}",
+            self.partida.dia.descrever(),
+            self.ajustes.descrever()
+        ));
     }
 
     fn fechar_se_falhou(&mut self, ciclo: &ActiveEventLoop, resultado: Resultado<()>) {

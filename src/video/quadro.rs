@@ -3,8 +3,8 @@ use std::rc::Rc;
 use ash::vk;
 
 use super::{
-    blocos::CEU,
     cadeia::{Cadeia, imagem_inteira},
+    luz::CEU,
     placa::Placa,
     recursos::{self, Recurso},
 };
@@ -50,14 +50,16 @@ impl Quadro {
         .map_err(Into::into)
     }
 
-    /// Só pode ser chamada depois de `esperar`. `desenhar` põe os comandos do desenho.
+    /// Só pode ser chamada depois de `esperar`. `antes` põe os comandos que vêm antes de
+    /// começar a desenhar na janela, e `desenhar`, os do desenho.
     pub fn enviar(
         &self,
         cadeia: &Cadeia,
         indice: u32,
+        antes: impl FnOnce(vk::CommandBuffer),
         desenhar: impl FnOnce(vk::CommandBuffer),
     ) -> Resultado<()> {
-        self.gravar(cadeia, indice, desenhar)?;
+        self.gravar(cadeia, indice, antes, desenhar)?;
         let imagem = &cadeia.imagens[indice as usize];
         let comandos = [vk::CommandBufferSubmitInfo::default().command_buffer(self.comandos)];
         let espera = [vk::SemaphoreSubmitInfo::default()
@@ -84,6 +86,7 @@ impl Quadro {
         &self,
         cadeia: &Cadeia,
         indice: u32,
+        antes: impl FnOnce(vk::CommandBuffer),
         desenhar: impl FnOnce(vk::CommandBuffer),
     ) -> Resultado<()> {
         let api = &self.placa.api;
@@ -113,6 +116,7 @@ impl Quadro {
         unsafe {
             api.reset_command_pool(self.reserva.alca, vk::CommandPoolResetFlags::empty())?;
             api.begin_command_buffer(self.comandos, &inicio)?;
+            antes(self.comandos);
             self.mudar_uso(imagem.alca, Uso::Desenhar);
             self.mudar_uso(cadeia.profundidade.imagem.alca, Uso::Medir);
             api.cmd_begin_rendering(self.comandos, &desenho);

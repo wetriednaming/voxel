@@ -1,4 +1,4 @@
-use std::{mem, rc::Rc};
+use std::{mem, process, rc::Rc};
 
 use ash::{ext, khr, vk};
 
@@ -118,6 +118,19 @@ pub fn devolver_se_parou<T>(espera: Result<(), vk::Result>, em_uso: T) -> Result
     espera.map(|()| em_uso)
 }
 
+/// Só volta quando a placa parou, para que o erro de uma espera não deixe quem chamou destruir
+/// o que ela ainda lê. Se a segunda espera também falha, fecha o programa: sair sem destruir
+/// nada é o único jeito seguro.
+pub fn parar_ou_sair(
+    espera: Result<(), vk::Result>,
+    esperar_de_novo: impl FnOnce() -> Result<(), vk::Result>,
+) {
+    if !pode_destruir(espera) && !pode_destruir(esperar_de_novo()) {
+        eprintln!("A placa de vídeo não terminou a medição.");
+        process::exit(1);
+    }
+}
+
 fn pontuar(tipo: vk::PhysicalDeviceType) -> u32 {
     match tipo {
         vk::PhysicalDeviceType::DISCRETE_GPU => 3,
@@ -217,6 +230,8 @@ fn pode_avisar(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Resultado<b
 
 #[cfg(test)]
 mod testes {
+    use std::{env, process::Command};
+
     use super::*;
 
     #[test]
@@ -240,6 +255,42 @@ mod testes {
             assert_eq!(devolvido.is_ok(), espera.is_ok());
             drop(devolvido);
             assert_eq!(Rc::strong_count(&recurso), vivos, "{espera:?}");
+        }
+    }
+
+    const FALHA: Result<(), vk::Result> = Err(vk::Result::ERROR_OUT_OF_HOST_MEMORY);
+    const SEGUNDA_ESPERA: &str = "SEGUNDA_ESPERA";
+    const CAIU: &str = "as faces foram destruídas";
+
+    /// No lugar das faces do terreno, que quem chama a bancada guarda.
+    struct Faces;
+
+    impl Drop for Faces {
+        fn drop(&mut self) {
+            println!("{CAIU}");
+        }
+    }
+
+    /// Roda dentro de outro processo, porque pode fechar o programa.
+    #[test]
+    #[ignore = "é a outra metade de `a_medicao_so_larga_as_faces_com_a_placa_parada`"]
+    fn duas_esperas_em_outro_processo() {
+        let segunda = env::var(SEGUNDA_ESPERA).expect("só roda pelo outro teste");
+        let _faces = Faces;
+        parar_ou_sair(FALHA, || if segunda == "para" { Ok(()) } else { FALHA });
+    }
+
+    #[test]
+    fn a_medicao_so_larga_as_faces_com_a_placa_parada() {
+        for (segunda, para) in [("para", true), ("falha", false)] {
+            let saida = Command::new(env::current_exe().unwrap())
+                .args(["duas_esperas_em_outro_processo", "--ignored", "--nocapture"])
+                .env(SEGUNDA_ESPERA, segunda)
+                .output()
+                .unwrap();
+            let texto = String::from_utf8_lossy(&saida.stdout);
+            assert_eq!(texto.contains(CAIU), para, "{segunda}: {texto}");
+            assert_eq!(saida.status.success(), para, "{segunda}");
         }
     }
 
