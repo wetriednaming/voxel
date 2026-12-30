@@ -65,13 +65,15 @@ fn montar_face(bloco: Bloco, lugar: IVec3, direcao: u32) -> Retangulo {
     }
 }
 
-/// Quatro retângulos em volta da área, para o chão dela poder ter buracos.
+/// Quatro retângulos em volta da área, para o chão dela poder ter buracos. Eles entram um
+/// bloco nela. Só encostar deixaria furos de um pixel na emenda: a borda deles é uma linha
+/// só, a da área tem um canto por bloco, e a placa arredonda as duas de jeitos diferentes.
 fn montar_chao_de_fora() -> [Retangulo; 4] {
     [
-        ([-LONGE, -LONGE], [LONGE, MENOR.z]),
-        ([-LONGE, MAIOR.z], [LONGE, LONGE]),
-        ([-LONGE, MENOR.z], [MENOR.x, MAIOR.z]),
-        ([MAIOR.x, MENOR.z], [LONGE, MAIOR.z]),
+        ([-LONGE, -LONGE], [LONGE, MENOR.z + 1]),
+        ([-LONGE, MAIOR.z - 1], [LONGE, LONGE]),
+        ([-LONGE, MENOR.z], [MENOR.x + 1, MAIOR.z]),
+        ([MAIOR.x - 1, MENOR.z], [LONGE, MAIOR.z]),
     ]
     .map(|([x, z], [ate_x, ate_z])| Retangulo {
         canto: [x, 0, z],
@@ -116,28 +118,34 @@ mod testes {
     }
 
     #[test]
-    fn o_chao_de_fora_encosta_na_area_sem_entrar_nela() {
+    fn o_chao_de_fora_entra_so_um_bloco_na_area() {
         let esta_coberto = |x: i32, z: i32| {
-            let cobre = |face: &&Retangulo| {
+            montar_chao_de_fora().iter().any(|face| {
                 let ([de_x, _, de_z], [fundo, largura]) = (face.canto, face.tamanho);
                 (de_x..de_x + largura).contains(&x) && (de_z..de_z + fundo).contains(&z)
-            };
-            montar_chao_de_fora().iter().filter(cobre).count()
+            })
         };
-        for x in [MENOR.x, 0, MAIOR.x - 1] {
-            for z in [MENOR.z, 0, MAIOR.z - 1] {
-                assert_eq!(esta_coberto(x, z), 0);
+        for x in MENOR.x - 2..MAIOR.x + 2 {
+            for z in MENOR.z - 2..MAIOR.z + 2 {
+                let no_meio = (MENOR.x + 1..MAIOR.x - 1).contains(&x)
+                    && (MENOR.z + 1..MAIOR.z - 1).contains(&z);
+                assert_eq!(esta_coberto(x, z), !no_meio, "em {x}, {z}");
             }
         }
-        for (x, z) in [
-            (MENOR.x - 1, 0),
-            (MAIOR.x, 0),
-            (0, MENOR.z - 1),
-            (0, MAIOR.z),
-            (MENOR.x - 1, MENOR.z - 1),
-            (MAIOR.x, MAIOR.z),
-        ] {
-            assert_eq!(esta_coberto(x, z), 1);
+    }
+
+    /// O chão de fora passa por baixo dela, e taparia um buraco.
+    #[test]
+    fn a_beira_do_terreno_e_lisa() {
+        let mundo = crate::terreno::montar();
+        for x in MENOR.x..MAIOR.x {
+            for z in MENOR.z..MAIOR.z {
+                if x > MENOR.x && x < MAIOR.x - 1 && z > MENOR.z && z < MAIOR.z - 1 {
+                    continue;
+                }
+                assert!(mundo.tem_bloco(IVec3::new(x, -1, z)));
+                assert!(!mundo.tem_bloco(IVec3::new(x, 0, z)), "em {x}, {z}");
+            }
         }
     }
 }
