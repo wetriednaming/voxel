@@ -17,3 +17,7 @@ Ao publicar, "Não lançado" vira `## [0.1.0] - 2027-01-07`, com uma frase, uma 
 - O sol faz sombra, as quinas escurecem e a cor da luz muda com a hora. As teclas 4, 5 e 6 desligam cada parte, a 8 muda a hora e a 9 faz o sol andar.
 - A tecla F3 mostra o FPS e os quadros mais lentos.
 - As setas mudam a sensibilidade e o campo de visão. Os dois voltam ao padrão quando o jogo abre.
+
+### Correções
+
+- Olhar do alto do morro para o campo aberto ficou mais leve. Com os fachos ligados, a direção do sol ainda influencia o FPS.
