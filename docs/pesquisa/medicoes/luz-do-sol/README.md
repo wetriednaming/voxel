@@ -52,12 +52,20 @@ A Yuna achou o salto. Sem a cor, nada enfraquecia o sol de lado nem perto do hor
 
 ## Com a janela aberta
 
-Os números do F3 em uma captura do Arthur, com a luz toda ligada, o sol andando e a janela maximizada em uma tela de 1080p:
+Os números do F3 com o jogador correndo e pulando pelo terreno, o sol andando e a janela maximizada em uma tela de 1080p. Cada linha é uma rodada de 10 segundos, na ordem em que rodaram:
 
-| Agora | Média | 1% low | 0,1% low |
-| ----: | ----: | -----: | -------: |
-| 5.134 | 4.945 |  1.356 |      572 |
+| O que se mede            | Média | 1% low | 0,1% low |
+| :----------------------- | ----: | -----: | -------: |
+| Correndo, com a luz toda | 5.020 |  1.950 |    1.538 |
+| Correndo, sem a luz      | 5.198 |  2.548 |    1.674 |
+| Correndo, com a luz toda | 4.980 |  1.982 |    1.664 |
+| Parado, com a luz toda   | 4.269 |  1.742 |    1.425 |
+| Correndo, com a luz toda | 4.959 |  1.882 |    1.568 |
 
-O mouse estava solto no momento da captura, então ela não prova o ritmo com o jogador andando. O terreno de teste é pequeno, e esses números vão cair quando o mundo crescer.
+- **Quem correu foi um roteiro, e não uma pessoa.** Uma cópia de teste segurou as teclas de andar, correr e pular e girou a câmera aos poucos. Ela andou cerca de 56 blocos por rodada. O roteiro foi temporário e não está no código.
+- **Parado saiu mais lento que correndo** porque a vista é outra: a da abertura, olhando sempre para o mesmo lado.
+- **Uma captura do Arthur, de antes,** com o sol andando e o mouse solto, mostrava média de 4.945, 1% low de 1.356 e 0,1% low de 572.
 
-**Não foi medido:** outra placa de vídeo, nem uma volta inteira pelo terreno com o jogador andando.
+O terreno de teste é pequeno, e esses números vão cair quando o mundo crescer.
+
+**Não foi medido:** outra placa de vídeo, nem uma pessoa jogando com teclado e mouse.

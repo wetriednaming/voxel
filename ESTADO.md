@@ -26,7 +26,6 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## Depende do Arthur
 
 - O ok para juntar a luz, depois de a Yuna reconferir.
-- Um print do F3 enquanto ele corre pelo terreno, para fechar a medida da luz.
 
 ## Onde está cada coisa
 
