@@ -72,7 +72,7 @@ impl Jogo {
         let olhar = self.partida.olhar(&self.ajustes);
         let luz = (
             self.partida.dia.iluminar(),
-            olhar.abrigo,
+            Some(olhar.vulto),
             self.ajustes.partes(),
         );
         let linhas: &[Linha] = if self.ajustes.mostra_fps() {

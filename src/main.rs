@@ -1,4 +1,3 @@
-mod abrigo;
 mod ajustes;
 mod animacao;
 mod camera;
@@ -20,6 +19,7 @@ mod relogio;
 mod terreno;
 mod texturas;
 mod video;
+mod vulto;
 
 use std::{error::Error, process::ExitCode};
 

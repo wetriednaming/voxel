@@ -143,6 +143,8 @@ pub enum Passada {
     Blocos,
     Ceu,
     Sombra,
+    /// A sombra, com frestas nas folhas.
+    Folhagem,
 }
 
 /// Qual lado das faces a placa pula. No papel do sol, a altura cresce para o lado contrário do da
@@ -152,7 +154,7 @@ pub fn escolher_corte(passada: Passada) -> vk::CullModeFlags {
     match passada {
         Passada::Blocos => vk::CullModeFlags::BACK,
         Passada::Ceu => vk::CullModeFlags::NONE,
-        Passada::Sombra => vk::CullModeFlags::FRONT,
+        Passada::Sombra | Passada::Folhagem => vk::CullModeFlags::FRONT,
     }
 }
 
@@ -168,6 +170,11 @@ pub fn montar_receita(
         Passada::Blocos => (c"posicionar", c"pintar", vk::CompareOp::GREATER),
         Passada::Ceu => (c"posicionar_ceu", c"pintar_ceu", vk::CompareOp::EQUAL),
         Passada::Sombra => (c"posicionar_sombra", c"", vk::CompareOp::LESS),
+        Passada::Folhagem => (
+            c"posicionar_folhagem",
+            c"furar_folhagem",
+            vk::CompareOp::LESS,
+        ),
     };
     // A placa lê um retângulo por face, e o shader calcula os cantos dele.
     let leitura = [vk::VertexInputBindingDescription::default()
@@ -190,7 +197,7 @@ pub fn montar_receita(
         campo
     });
     let le_faces = passada != Passada::Ceu;
-    let na_sombra = passada == Passada::Sombra;
+    let na_sombra = matches!(passada, Passada::Sombra | Passada::Folhagem);
     receita::montar(
         placa,
         &Pedido {

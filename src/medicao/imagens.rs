@@ -1,14 +1,21 @@
 //! O que se mede olhando a imagem, sem cronômetro: as horas do dia, os fachos de luz, o tremor e
 //! as viradas da luz.
 
-use std::{fmt::Write as _, fs, io::BufWriter, path::Path, thread};
+use std::{fmt::Write as _, fs, io::BufWriter, path::Path, thread, time::Duration};
 
 use winit::event_loop::ActiveEventLoop;
 
 use super::{
     Cena, LUGARES, Lugar, PASSO, PASSO_DO_SOL, SEM_FACHOS, SO_CONFERE, andar, criar_bancada,
 };
-use crate::{Resultado, dia::MOMENTOS, malha, partes::Partes, terreno, video::medicao::Bancada};
+use crate::{
+    Resultado,
+    dia::{Dia, MOMENTOS},
+    malha,
+    partes::Partes,
+    terreno,
+    video::medicao::Bancada,
+};
 
 /// Quadros seguidos de cada vez. Com o sol andando, eles passam por mais de um minuto do dia.
 const PASSOS: usize = if SO_CONFERE { 3 } else { 40 };
@@ -16,12 +23,48 @@ const PASSOS: usize = if SO_CONFERE { 3 } else { 40 };
 /// Abaixo de tantos níveis em 255, a diferença mal se vê.
 const A_VISTA: u8 = 8;
 
-/// O que muda de um quadro para o outro: blocos para a frente, horas do dia e graus para a
-/// direita.
-const MOVIMENTOS: [(&str, f64, f64, f64); 3] = [
-    ("câmera andando", PASSO, 0.0, 0.0),
-    ("sol andando", 0.0, PASSO_DO_SOL, 0.0),
-    ("câmera girando", 0.0, 0.0, 0.5),
+/// O que muda de um quadro para o outro.
+struct Movimento {
+    nome: &'static str,
+    /// Blocos para a frente.
+    blocos: f64,
+    /// Horas do dia.
+    horas: f64,
+    /// Graus para a direita.
+    graus: f64,
+    /// Segundos de vento.
+    vento: f64,
+}
+
+const NADA: Movimento = Movimento {
+    nome: "",
+    blocos: 0.0,
+    horas: 0.0,
+    graus: 0.0,
+    vento: 0.0,
+};
+
+const MOVIMENTOS: [Movimento; 4] = [
+    Movimento {
+        nome: "câmera andando",
+        blocos: PASSO,
+        ..NADA
+    },
+    Movimento {
+        nome: "sol andando",
+        horas: PASSO_DO_SOL,
+        ..NADA
+    },
+    Movimento {
+        nome: "câmera girando",
+        graus: 0.5,
+        ..NADA
+    },
+    Movimento {
+        nome: "vento soprando",
+        vento: 1.0 / 60.0,
+        ..NADA
+    },
 ];
 
 /// Onde os fachos mais aparecem, e a hora. Cada lugar é fotografado com eles e sem eles. O
@@ -97,16 +140,18 @@ fn medir_tremor(bancada: &mut Bancada, cena: &Cena, arquivo: &Path) -> Resultado
     let mut linhas = String::from(
         "# em cada milhão de pixels, por quadro\nmovimento;lugar;hora;variante;mudam;tremem;vão e voltam\n",
     );
-    for (movimento, blocos, horas, graus) in MOVIMENTOS {
+    for movimento in MOVIMENTOS {
         for lugar in LUGARES {
             for hora in [9.0, 17.2] {
                 for (rotulo, partes) in variantes {
                     let mut fotos = Vec::new();
                     for passo in 0..PASSOS {
                         let passo = passo as f64;
-                        let mut lugar = andar(lugar, blocos * passo);
-                        lugar.2[0] += graus * passo;
-                        let vista = cena.ver_de(lugar, hora + horas * passo, partes);
+                        let mut lugar = andar(lugar, movimento.blocos * passo);
+                        lugar.2[0] += movimento.graus * passo;
+                        let mut dia = Dia::em(hora + movimento.horas * passo);
+                        dia.avancar(Duration::from_secs_f64(movimento.vento * passo));
+                        let vista = cena.ver_com(lugar, dia.iluminar(), partes);
                         bancada.desenhar(&cena.faces, &vista)?;
                         fotos.push(bancada.fotografar()?);
                     }
@@ -114,8 +159,8 @@ fn medir_tremor(bancada: &mut Bancada, cena: &Cena, arquivo: &Path) -> Resultado
                     let vaivem = contar_vaivem(&fotos);
                     writeln!(
                         linhas,
-                        "{movimento};{};{hora};{rotulo};{mudam:.1};{tremem:.1};{vaivem:.1}",
-                        lugar.0
+                        "{};{};{hora};{rotulo};{mudam:.1};{tremem:.1};{vaivem:.1}",
+                        movimento.nome, lugar.0
                     )?;
                 }
             }
@@ -140,7 +185,13 @@ fn medir_viradas(bancada: &mut Bancada, cena: &Cena, arquivo: &Path) -> Resultad
             for (rotulo, partes) in [("tudo", Partes::TODAS), ("sem cor", sem_cor)] {
                 let mut fotografar_em = |segundos: f64| {
                     let hora = (hora + segundos / 3600.0).rem_euclid(24.0);
-                    bancada.desenhar(&cena.faces, &cena.ver_de(lugar, hora, partes))?;
+                    // Só o sol muda. As folhas ficam onde estavam.
+                    let mut luz = Dia::em(hora).iluminar();
+                    luz.vento = 0.0;
+                    for (vento, sombra) in luz.sombras.iter_mut().enumerate() {
+                        sombra.vento = vento as u32;
+                    }
+                    bancada.desenhar(&cena.faces, &cena.ver_com(lugar, luz, partes))?;
                     bancada.fotografar()
                 };
                 let (antes, depois) = (fotografar_em(-1.0)?, fotografar_em(1.0)?);

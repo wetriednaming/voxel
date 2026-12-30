@@ -33,6 +33,11 @@ impl Camera {
         self.direcao
     }
 
+    /// Em radianos, para cima a partir do horizonte.
+    pub fn inclinacao(&self) -> f64 {
+        self.inclinacao
+    }
+
     /// Leva um ponto para o lugar dele na tela. O ponto é medido em blocos, a partir
     /// dos olhos: longe do zero, um `f32` não guardaria o lugar exato no mundo.
     pub fn calcular_visao(&self, campo_de_visao: f32, proporcao: f32) -> Mat4 {

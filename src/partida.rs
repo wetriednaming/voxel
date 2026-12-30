@@ -6,8 +6,16 @@ use glam::{DVec3, Mat4};
 use winit::keyboard::KeyCode;
 
 use crate::{
-    abrigo::Abrigo, ajustes::Ajustes, animacao::Animacao, camera::Camera, comandos::Comandos,
-    corpo::Corpo, dia::Dia, mundo::Mundo, relogio::Relogio, terreno,
+    ajustes::Ajustes,
+    animacao::Animacao,
+    camera::Camera,
+    comandos::Comandos,
+    corpo::Corpo,
+    dia::Dia,
+    mundo::Mundo,
+    relogio::Relogio,
+    terreno,
+    vulto::{self, Pose, Vulto},
 };
 
 pub struct Partida {
@@ -20,15 +28,14 @@ pub struct Partida {
     /// Onde o corpo estava no passo anterior.
     antes: Corpo,
     animacao: Animacao,
-    abrigo: Abrigo,
 }
 
 /// De onde e como o jogador vê o mundo em um quadro.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Olhar {
     pub olhos: DVec3,
-    /// Quanto o lugar é fechado, de 0 a 1.
-    pub abrigo: f32,
+    /// O corpo que faz sombra.
+    pub vulto: Vulto,
     camera: Camera,
     campo_de_visao: f32,
 }
@@ -52,7 +59,6 @@ impl Partida {
             antes: corpo.clone(),
             corpo,
             animacao: Animacao::default(),
-            abrigo: Abrigo::default(),
         }
     }
 
@@ -75,7 +81,6 @@ impl Partida {
         for trecho in self.relogio.avancar(tempo) {
             let segundos = trecho.tempo.as_secs_f64();
             self.animacao.avancar(&self.corpo, segundos);
-            self.abrigo.acostumar(segundos);
             if trecho.termina_em_passo {
                 self.dar_um_passo();
             }
@@ -88,8 +93,6 @@ impl Partida {
         self.animacao.pousar(self.antes.queda);
         let pedido = self.comandos.ler();
         self.corpo.andar(pedido, self.camera.direcao(), &self.mundo);
-        let olhos = achar_olhos_do_corpo(&self.corpo);
-        self.abrigo.olhar(&self.mundo, olhos);
     }
 
     /// Os olhos ficam entre o passo anterior e o atual. Desenhar só nos passos faria o
@@ -105,9 +108,18 @@ impl Partida {
         let efeito = self.animacao.calcular(andado, ajustes.intensidade());
         let (seno, cosseno) = self.camera.direcao().sin_cos();
         let desvio = DVec3::new(cosseno * efeito.lado, efeito.altura, seno * efeito.lado);
+        let (antes, agora) = (&self.antes, &self.corpo);
+        let pose = Pose {
+            pes: antes.pes.lerp(agora.pes, fracao),
+            altura_dos_olhos: antes.altura_dos_olhos
+                + (agora.altura_dos_olhos - antes.altura_dos_olhos) * fracao,
+            direcao: self.camera.direcao(),
+            inclinacao: self.camera.inclinacao(),
+            balanco: efeito.perna,
+        };
         Olhar {
             olhos: self.achar_olhos() + desvio,
-            abrigo: self.abrigo.ler(),
+            vulto: vulto::montar(&pose),
             camera: self.camera,
             campo_de_visao: ajustes.campo_em_radianos() * efeito.abertura as f32,
         }
@@ -247,8 +259,10 @@ mod testes {
                     abertura < 1e-6,
                     "aos {decimo} décimos, {abertura} de abertura"
                 );
-                let abrigo = (rapido.abrigo - pesado.abrigo).abs();
-                assert!(abrigo < 1e-6, "aos {decimo} décimos, {abrigo} de abrigo");
+                for (rapido, pesado) in rapido.vulto.iter().zip(&pesado.vulto) {
+                    let desvio = (rapido.centro - pesado.centro).length();
+                    assert!(desvio < 1e-6, "aos {decimo} décimos, {desvio} no corpo");
+                }
             }
         }
     }

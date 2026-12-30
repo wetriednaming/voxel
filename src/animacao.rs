@@ -24,6 +24,9 @@ const CEDE_POR_VELOCIDADE: f64 = 0.005;
 const CEDE_NO_MAXIMO: f64 = 0.2;
 const MOLA_DO_POUSO: f64 = 12.0;
 
+/// Quanto a perna de quem anda gira para a frente, em radianos. Só a sombra mostra.
+const GIRO_DA_PERNA: f64 = 0.6;
+
 /// Quanto a visão abre na corrida.
 const ABERTURA: f64 = 0.06;
 const MOLA_DA_ABERTURA: f64 = 12.0;
@@ -43,6 +46,8 @@ pub struct Efeito {
     pub lado: f64,
     /// Em blocos, para cima.
     pub altura: f64,
+    /// O giro da perna direita para a frente, em radianos. A câmera não usa.
+    pub perna: f64,
     /// Multiplica o campo de visão.
     pub abertura: f64,
 }
@@ -104,6 +109,7 @@ impl Animacao {
             lado: forca * LARGURA_DO_BALANCO * ciclo.sin(),
             altura: forca * ALTURA_DO_BALANCO * (2.0 * ciclo).sin()
                 - (self.pouso.valor * quanto.pouso).min(CEDE_NO_MAXIMO),
+            perna: self.forca.valor * GIRO_DA_PERNA * ciclo.sin(),
             abertura: 1.0 + ABERTURA * self.corrida.valor * quanto.corrida,
         }
     }

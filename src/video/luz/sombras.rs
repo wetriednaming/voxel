@@ -39,6 +39,8 @@ pub struct Sombra {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lugar {
     minuto: u32,
+    /// Em que ponto do vento as folhas estão. Sem frestas, não importa.
+    vento: Option<u32>,
     centro: [i64; 3],
 }
 
@@ -49,7 +51,11 @@ pub fn achar_eixos(direcao: DVec3) -> (DVec3, DVec3) {
     (lado, direcao.cross(lado))
 }
 
-pub fn calcular(olhos: DVec3, minuto: &SombraDoMinuto) -> (Sombra, [Lugar; MAPAS]) {
+pub fn calcular(
+    olhos: DVec3,
+    minuto: &SombraDoMinuto,
+    tem_frestas: bool,
+) -> (Sombra, [Lugar; MAPAS]) {
     let (lado, cima) = achar_eixos(minuto.direcao);
     let eixos = [lado, cima, minuto.direcao];
     let centros = RAIOS.map(|raio| {
@@ -73,6 +79,7 @@ pub fn calcular(olhos: DVec3, minuto: &SombraDoMinuto) -> (Sombra, [Lugar; MAPAS
     };
     let lugares = centros.map(|centro| Lugar {
         minuto: minuto.minuto,
+        vento: tem_frestas.then_some(minuto.vento),
         centro: centro.map(|(pulo, _)| pulo),
     });
     (sombra, lugares)
@@ -91,8 +98,9 @@ mod testes {
             minuto: 540,
             direcao: DVec3::new(0.7, 0.6, 0.39).normalize(),
             peso: 1.0,
+            vento: 0,
         };
-        calcular(olhos, &minuto)
+        calcular(olhos, &minuto, true)
     }
 
     #[test]

@@ -23,7 +23,9 @@ use ash::vk;
 use glam::{DVec3, Mat4};
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
-use crate::{Resultado, dia::Iluminacao, malha::Retangulo, painel::Linha, partes::Partes};
+use crate::{
+    Resultado, dia::Iluminacao, malha::Retangulo, painel::Linha, partes::Partes, vulto::Vulto,
+};
 use cadeia::Cadeia;
 use instancia::Instancia;
 use luz::{Luz, Vista};
@@ -98,7 +100,7 @@ impl Video {
     pub fn desenhar(
         &mut self,
         olhos: DVec3,
-        (iluminacao, abrigo, partes): (Iluminacao, f32, Partes),
+        (iluminacao, vulto, partes): (Iluminacao, Option<Vulto>, Partes),
         linhas: &[Linha],
         calcular_visao: impl FnOnce(f32) -> Mat4,
     ) -> Resultado<bool> {
@@ -125,7 +127,7 @@ impl Video {
             olhos,
             visao,
             iluminacao,
-            abrigo,
+            vulto,
             partes,
         };
         let atual = self.atual;

@@ -2,6 +2,7 @@
 
 mod ar;
 mod pecas;
+mod silhueta;
 mod sombras;
 
 use std::{rc::Rc, slice};
@@ -19,12 +20,18 @@ use super::{
     terreno::Terreno,
     texturas::Texturas,
 };
-use crate::{Resultado, dia::Iluminacao, partes::Partes};
+use crate::{
+    Resultado,
+    dia::{Iluminacao, TROCAS},
+    partes::Partes,
+    vulto::{CAIXAS, Vulto},
+};
 use ar::Ar;
 pub use ar::COLUNAS as COLUNAS_DO_AR;
 use pecas::{FORMATO_DOS_MAPAS, Passada, criar_formato, criar_mapas, criar_quadro, criar_reserva};
+use silhueta::{ALCANCE_DO_CORPO, CaixaNoPapel, projetar};
 pub use sombras::LADO_DO_MAPA;
-use sombras::{CAMADAS, Lugar, MINUTOS, Sombra};
+use sombras::{CAMADAS, Lugar, MAPAS, MINUTOS, Sombra};
 
 /// A cor do céu sem as cores do dia, em valores lineares.
 pub const CEU: [f32; 4] = [0.27, 0.50, 0.74, 1.0];
@@ -64,12 +71,14 @@ struct Sol {
     cima: [f32; 4],
     bordas: [[f32; 4]; 4],
     ar: [f32; 4],
+    vento: [f32; 4],
     cor: [f32; 4],
     sombra_em_cima: [f32; 4],
     sombra_embaixo: [f32; 4],
     horizonte: [f32; 4],
     zenite: [f32; 4],
     sombras: [Sombra; MINUTOS],
+    corpo: [CaixaNoPapel; CAIXAS],
 }
 
 /// De onde se olha e o que ilumina, em um quadro.
@@ -78,8 +87,8 @@ pub struct Vista {
     pub olhos: DVec3,
     pub visao: Mat4,
     pub iluminacao: Iluminacao,
-    /// Quanto o lugar é fechado, de 0 a 1.
-    pub abrigo: f32,
+    /// O corpo do jogador, para fazer sombra.
+    pub vulto: Option<Vulto>,
     pub partes: Partes,
 }
 
@@ -96,7 +105,8 @@ pub struct Luz {
     receitas: Vec<Recurso<vk::Pipeline>>,
     /// Sem os fachos e com eles.
     do_ceu: [Recurso<vk::Pipeline>; 2],
-    da_sombra: Recurso<vk::Pipeline>,
+    /// Com as folhas inteiras e com frestas entre elas.
+    da_sombra: [Recurso<vk::Pipeline>; 2],
     do_ar: Recurso<vk::Pipeline>,
     entrada: Recurso<vk::PipelineLayout>,
     _reserva: Recurso<vk::DescriptorPool>,
@@ -189,7 +199,10 @@ impl Luz {
                 montar(SHADERS[0], Passada::Ceu)?,
                 montar(SHADERS[Partes::TODAS.numero()], Passada::Ceu)?,
             ],
-            da_sombra: montar(SHADERS[0], Passada::Sombra)?,
+            da_sombra: [
+                montar(SHADERS[0], Passada::Sombra)?,
+                montar(SHADERS[0], Passada::Folhagem)?,
+            ],
             do_ar: receita::montar_conta(placa, entrada.alca, ar::SHADER, c"medir_ar")?,
             entrada,
             _reserva: reserva,
@@ -225,7 +238,8 @@ impl Luz {
         let mut sol = calcular_sol(vista);
         self.faltam.clear();
         for (minuto, pedido) in vista.iluminacao.sombras.iter().enumerate() {
-            let (sombra, lugares) = sombras::calcular(vista.olhos, pedido);
+            let (sombra, lugares) =
+                sombras::calcular(vista.olhos, pedido, vista.partes.mostra_fachos());
             sol.sombras[minuto] = sombra;
             // Uma sombra que ainda não aparece pode esperar a vez dela.
             if !vista.partes.sombra || pedido.peso == 0.0 {
@@ -289,7 +303,7 @@ impl Luz {
                 self.placa.api.cmd_begin_rendering(comandos, &desenho);
                 self.ligar(
                     comandos,
-                    self.da_sombra.alca,
+                    self.da_sombra[usize::from(vista.partes.mostra_fachos())].alca,
                     quadro,
                     tamanho,
                     vista,
@@ -341,11 +355,16 @@ impl Luz {
             .height(tamanho.height as f32)
             .max_depth(1.0);
         let bloco = vista.olhos.floor();
+        let sombra = &vista.iluminacao.sombras[camada / MAPAS];
+        let vento = f64::from(sombra.vento) / TROCAS;
         let dados = Dados {
             visao: vista.visao.to_cols_array(),
             ceu: CEU,
             bloco: bloco.as_ivec3().extend(camada as i32).to_array(),
-            sobra: (vista.olhos - bloco).as_vec3().extend(0.0).to_array(),
+            sobra: (vista.olhos - bloco)
+                .as_vec3()
+                .extend(vento as f32)
+                .to_array(),
         };
         // SAFETY: vale a garantia de `desenhar`. `Dados` só tem números de 32 bits.
         unsafe {
@@ -427,16 +446,24 @@ fn calcular_sol(vista: &Vista) -> Sol {
         bordas: achar_bordas(vista.visao),
         ar: [
             luz.ar,
-            ar::medir_poeira(vista.abrigo),
+            ar::POEIRA,
             vista.olhos.y as f32,
-            0.0,
+            if vista.vulto.is_some() {
+                ALCANCE_DO_CORPO
+            } else {
+                0.0
+            },
         ],
+        vento: ar::achar_no_vento(vista.olhos, luz.vento),
         cor: guardar(luz.sol),
         sombra_em_cima: guardar(luz.sombra_em_cima),
         sombra_embaixo: guardar(luz.sombra_embaixo),
         horizonte: guardar(luz.horizonte),
         zenite: guardar(luz.zenite),
         sombras: [Sombra::default(); MINUTOS],
+        corpo: vista.vulto.map_or_else(Default::default, |vulto| {
+            vulto.map(|caixa| projetar(&caixa, vista.olhos, luz.direcao))
+        }),
     }
 }
 

@@ -14,15 +14,17 @@ use winit::{
 };
 
 use crate::{
-    Resultado, abrigo,
+    Resultado,
     ajustes::Ajustes,
     camera::Camera,
-    dia::Dia,
+    corpo::OLHOS_EM_PE,
+    dia::{Dia, Iluminacao},
     malha::{self, Retangulo},
-    mundo::{MAIOR, MENOR, Mundo},
+    mundo::{MAIOR, MENOR},
     partes::Partes,
     terreno,
     video::medicao::{Bancada, LADO_DO_MAPA, Tempos, Terreno, Vista},
+    vulto::{self, Pose},
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -154,29 +156,37 @@ fn criar_bancada(ciclo: &ActiveEventLoop) -> Resultado<Bancada> {
     Bancada::criar(&Arc::new(ciclo.create_window(atributos)?))
 }
 
-/// O mundo e as faces dele que a placa desenha.
+/// As faces do mundo, já guardadas na placa.
 struct Cena {
-    mundo: Mundo,
     faces: Terreno,
 }
 
 impl Cena {
     fn montar(bancada: &mut Bancada, faces: &[Retangulo]) -> Resultado<Self> {
         Ok(Self {
-            mundo: terreno::montar(),
             faces: bancada.guardar(faces)?,
         })
     }
 
-    fn ver_de(&self, (_, olhos, giro): Lugar, hora: f64, partes: Partes) -> Vista {
+    fn ver_de(&self, lugar: Lugar, hora: f64, partes: Partes) -> Vista {
+        self.ver_com(lugar, Dia::em(hora).iluminar(), partes)
+    }
+
+    fn ver_com(&self, (_, olhos, giro): Lugar, iluminacao: Iluminacao, partes: Partes) -> Vista {
         let mut camera = Camera::default();
         camera.girar((giro[0], giro[1]), 1.0);
         let olhos = DVec3::from_array(olhos);
         Vista {
             olhos,
             visao: camera.calcular_visao(Ajustes::default().campo_em_radianos(), 16.0 / 9.0),
-            iluminacao: Dia::em(hora).iluminar(),
-            abrigo: abrigo::medir(&self.mundo, olhos),
+            iluminacao,
+            vulto: Some(vulto::montar(&Pose {
+                pes: olhos - DVec3::Y * OLHOS_EM_PE,
+                altura_dos_olhos: OLHOS_EM_PE,
+                direcao: camera.direcao(),
+                inclinacao: camera.inclinacao(),
+                balanco: 0.0,
+            })),
             partes,
         }
     }

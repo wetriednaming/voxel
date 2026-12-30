@@ -28,14 +28,23 @@ const FATIAS: u32 = 128;
 
 const FORMATO: vk::Format = vk::Format::R16_SFLOAT;
 
-/// O máximo que a poeira de um lugar fechado brilha.
-const POEIRA: f32 = 0.16;
+/// O máximo que a poeira brilha.
+pub const POEIRA: f32 = 0.16;
 
-/// A poeira só aparece onde quase tudo à vista está coberto. Na beira das árvores o ar continua
-/// limpo, porque dali se vê o campo, e ela o deixaria desbotado.
-pub fn medir_poeira(abrigo: f32) -> f32 {
-    let parte = ((abrigo - 0.8) / 0.2).clamp(0.0, 1.0);
-    POEIRA * parte * parte * (3.0 - 2.0 * parte)
+/// De quantos em quantos blocos o desenho do vento se repete, e para onde ele sopra, em blocos por
+/// segundo.
+const VOLTA_DO_VENTO: f64 = 64.0;
+const SOPRO: DVec3 = DVec3::new(0.22, 0.05, 0.13);
+
+/// Longe do zero, um `f32` não guardaria o lugar exato. Por isso a volta é dada aqui.
+pub fn achar_no_vento(olhos: DVec3, segundos: f64) -> [f32; 4] {
+    // Duas horas depois, um pulo no desenho é melhor que um vento aos trancos.
+    let segundos = segundos.rem_euclid(7200.0);
+    (olhos - SOPRO * segundos)
+        .rem_euclid(DVec3::splat(VOLTA_DO_VENTO))
+        .as_vec3()
+        .extend(segundos as f32)
+        .to_array()
 }
 
 /// O que foi medido no quadro. A ordem dos campos é a ordem de destruir.
@@ -200,11 +209,14 @@ mod testes {
     use crate::{camera::Camera, dia::Dia, partes::Partes};
 
     #[test]
-    fn a_poeira_nao_aparece_debaixo_da_ponte() {
-        assert_eq!(medir_poeira(0.0), 0.0);
-        assert_eq!(medir_poeira(0.75), 0.0);
-        assert!(medir_poeira(0.95) > 0.8 * POEIRA);
-        assert!((medir_poeira(1.0) - POEIRA).abs() < 1e-6);
+    fn o_vento_se_repete_sem_emenda() {
+        let olhos = DVec3::new(-3.0, 1.62, 1e7 + 0.25);
+        let longe = achar_no_vento(olhos + DVec3::X * VOLTA_DO_VENTO, 12.0);
+        for (aqui, longe) in achar_no_vento(olhos, 12.0).iter().zip(longe) {
+            assert!((aqui - longe).abs() < 1e-3);
+        }
+        let shader = include_str!("../ar.wgsl");
+        assert!(shader.contains(&format!("const VOLTA_DO_VENTO = {VOLTA_DO_VENTO:.1};")));
     }
 
     #[test]
@@ -254,7 +266,7 @@ mod testes {
                 olhos: DVec3::ZERO,
                 visao: camera.calcular_visao(1.2, 16.0 / 9.0),
                 iluminacao: Dia::em(f64::from(hora) + 0.4).iluminar(),
-                abrigo: 0.0,
+                vulto: None,
                 partes: Partes::TODAS,
             };
             let (primeira, quantas) = achar_colunas(&vista);
