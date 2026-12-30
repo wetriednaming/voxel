@@ -13,7 +13,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 1. [O terreno com texturas](https://github.com/wetriednaming/voxel/issues/24) foi revisado pela Yuna, e o que ela achou foi corrigido. Falta ela reconferir. O Arthur escolheu o estilo [Natural](docs/design.md#texturas) como base.
 2. [O contador de FPS](https://github.com/wetriednaming/voxel/issues/42), na tecla F3, está no mesmo ponto. Ele foi feito em cima do terreno e entra depois dele.
 3. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
-4. [A luz do sol](https://github.com/wetriednaming/voxel/issues/46) está pronta na branch `feat/46-luz-do-sol`, por cima dos dois. Falta o Arthur ver as cores e a Yuna revisar. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
+4. [A luz do sol](https://github.com/wetriednaming/voxel/issues/46) está pronta no [#50](https://github.com/wetriednaming/voxel/pull/50), por cima dos dois. O Arthur testou e gostou das cores. Falta a Yuna revisar. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 5. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
@@ -26,7 +26,9 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-O ok para juntar o terreno e o contador, depois da revisão da Yuna. Cada novidade espera o ok dele para entrar.
+- O ok para juntar o terreno, o contador e a luz, nesta ordem, depois de a Yuna reconferir.
+- Um print do F3 enquanto ele corre pelo terreno, para fechar a medida da luz.
+- Dizer se as sombras podem continuar com 48 MiB. A Claire recomenda que sim: foi o que tirou o tremor da borda.
 
 ## Onde está cada coisa
 
@@ -37,4 +39,4 @@ O ok para juntar o terreno e o contador, depois da revisão da Yuna. Cada novida
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 23:27.
+Atualizado por Claire em 29/12/2026 às 23:53.
