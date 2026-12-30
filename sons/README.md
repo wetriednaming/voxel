@@ -1,6 +1,6 @@
 # Sons
 
-Os passos do jogo saem de dez gravações de botas de verdade, feitas por duas pessoas e publicadas no [Freesound](https://freesound.org).
+Os passos do jogo saem de dez gravações que duas pessoas publicaram no [Freesound](https://freesound.org): nove de botas e uma de movimento no mato alto.
 
 Todas têm a licença [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br): qualquer pessoa pode usar, mudar e distribuir, sem pedir e sem dar crédito. O crédito está aqui porque o trabalho foi delas. A Claire conferiu a licença na página de cada gravação em 30/12/2026, e baixou os originais no mesmo dia.
 

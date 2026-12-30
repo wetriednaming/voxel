@@ -27,10 +27,10 @@ As texturas ficam em [`texturas`](../texturas), em PNG de 16 × 16 sem transpar�
 
 ## Sons
 
-Os passos vêm de gravações de botas de verdade, e não de sons feitos no computador. Um passo nunca repete o anterior.
+Os passos vêm de gravações de verdade, e não de sons feitos no computador. Um passo nunca repete o anterior.
 
 - **O chão se reconhece de ouvido.** Bloco novo entra com o som do material dele.
-- **O jeito de andar muda a gravação, e não só o volume.** Correr e pousar têm sons próprios, e agachar tira o estalo da sola.
+- **O jeito de andar muda a gravação, e não só o volume.** Correr e pousar têm sons próprios, e agachar tira o estalo da sola. A folha é a exceção: a mesma gravação serve para andar, correr e pousar, e só a força muda.
 
 Os arquivos, os autores e as licenças estão em [`sons`](../sons/README.md).
 
