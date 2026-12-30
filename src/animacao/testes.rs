@@ -175,8 +175,9 @@ fn o_pe_apoia_quando_a_camera_esta_mais_baixa() {
         assert_eq!(contar_apoios(andado), apoio);
         assert_eq!(contar_apoios(andado - 1e-9), apoio - 1);
         assert!((medir(andado).altura + ALTURA_DO_BALANCO).abs() < 1e-9);
-        // Nos ímpares, quem está à frente é a perna direita.
-        assert_eq!(medir(andado).perna > 0.0, apoio % 2 == 1);
+        // Nos ímpares, quem apoia é o pé direito.
+        let ciclo = medir_ciclo(andado);
+        assert!((ciclo - if apoio % 2 == 1 { 0.0 } else { 0.5 }).abs() < 1e-9);
     }
 }
 

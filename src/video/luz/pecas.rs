@@ -147,6 +147,7 @@ pub fn criar_quadro(
 #[derive(Clone, Copy, PartialEq)]
 pub enum Passada {
     Blocos,
+    Corpo,
     Ceu,
     Sombra,
 }
@@ -156,7 +157,7 @@ pub enum Passada {
 /// cantos.
 pub fn escolher_corte(passada: Passada) -> vk::CullModeFlags {
     match passada {
-        Passada::Blocos => vk::CullModeFlags::BACK,
+        Passada::Blocos | Passada::Corpo => vk::CullModeFlags::BACK,
         Passada::Ceu => vk::CullModeFlags::NONE,
         Passada::Sombra => vk::CullModeFlags::FRONT,
     }
@@ -172,6 +173,7 @@ pub fn montar_receita(
     let (vertice, fragmento, comparar) = match passada {
         // Mais perto é maior, como a câmera calcula.
         Passada::Blocos => (c"posicionar", c"pintar", vk::CompareOp::GREATER),
+        Passada::Corpo => (c"posicionar_corpo", c"pintar_corpo", vk::CompareOp::GREATER),
         Passada::Ceu => (c"posicionar_ceu", c"pintar_ceu", vk::CompareOp::EQUAL),
         Passada::Sombra => (c"posicionar_sombra", c"", vk::CompareOp::LESS),
     };
@@ -195,7 +197,7 @@ pub fn montar_receita(
         lugar += 1;
         campo
     });
-    let le_faces = passada != Passada::Ceu;
+    let le_faces = matches!(passada, Passada::Blocos | Passada::Sombra);
     let na_sombra = passada == Passada::Sombra;
     receita::montar(
         placa,
@@ -215,7 +217,7 @@ pub fn montar_receita(
             corte: escolher_corte(passada),
             distancia: vk::PipelineDepthStencilStateCreateInfo::default()
                 .depth_test_enable(true)
-                .depth_write_enable(le_faces)
+                .depth_write_enable(passada != Passada::Ceu)
                 .depth_compare_op(comparar),
             mistura: vk::PipelineColorBlendAttachmentState::default()
                 .color_write_mask(vk::ColorComponentFlags::RGBA),

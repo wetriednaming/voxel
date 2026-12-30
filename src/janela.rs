@@ -1,3 +1,5 @@
+mod resposta;
+
 use std::{sync::Arc, time::Instant};
 
 use winit::{
@@ -21,26 +23,19 @@ use crate::{
     video::Video,
 };
 
+pub use resposta::medir_resposta;
+
 /// Abre a janela e só devolve quando ela fecha.
 pub fn abrir() -> Resultado<()> {
     let ciclo = EventLoop::new()?;
-    let mut jogo = Jogo {
-        video: None,
-        janela: None,
-        mouse: Mouse::default(),
-        ajustes: Ajustes::default(),
-        partida: Partida::comecar(),
-        som: Som::abrir()?,
-        ultimo_quadro: Instant::now(),
-        contador: Contador::default(),
-        texto_do_contador: painel::escrever(Leitura::default()),
-        falha: None,
-    };
+    let mut jogo = Jogo::montar(false)?;
     ciclo.run_app(&mut jogo)?;
     jogo.falha.map_or(Ok(()), Err)
 }
 
 struct Jogo {
+    /// Só fica ligado na medição.
+    mede_a_chegada: bool,
     video: Option<Video>,
     janela: Option<Arc<Window>>,
     mouse: Mouse,
@@ -54,6 +49,22 @@ struct Jogo {
 }
 
 impl Jogo {
+    fn montar(mede_a_chegada: bool) -> Resultado<Self> {
+        Ok(Self {
+            mede_a_chegada,
+            video: None,
+            janela: None,
+            mouse: Mouse::default(),
+            ajustes: Ajustes::default(),
+            partida: Partida::comecar(),
+            som: Som::abrir()?,
+            ultimo_quadro: Instant::now(),
+            contador: Contador::default(),
+            texto_do_contador: painel::escrever(Leitura::default()),
+            falha: None,
+        })
+    }
+
     fn preparar(&mut self, ciclo: &ActiveEventLoop) -> Resultado<()> {
         let atributos = Window::default_attributes()
             .with_title("Voxel")
@@ -64,18 +75,22 @@ impl Jogo {
             Arc::clone(&janela),
             &faces,
             &abrigo::medir(&self.partida.mundo),
+            self.mede_a_chegada,
         )?);
         self.janela = Some(janela);
         Ok(())
     }
 
     fn desenhar(&mut self) -> Resultado<()> {
-        let Some(video) = &mut self.video else {
+        let (Some(video), Some(janela)) = (&mut self.video, &self.janela) else {
             return Ok(());
         };
         let agora = Instant::now();
-        self.partida.avancar(agora - self.ultimo_quadro);
+        let tempo = agora - self.ultimo_quadro;
         self.ultimo_quadro = agora;
+        self.partida.avancar(tempo);
+        self.partida
+            .enquadrar(&self.ajustes, medir_proporcao(janela.inner_size()), tempo);
         let olhar = self.partida.olhar(&self.ajustes);
         for pisada in self.partida.pisadas() {
             let lado = olhar.medir_lado(pisada.lugar);
@@ -112,6 +127,7 @@ impl Jogo {
             KeyCode::Escape => self.mouse.soltar(janela),
             KeyCode::Digit8 => self.partida.dia.pular(),
             KeyCode::Digit9 => self.partida.dia.andar_ou_parar(),
+            KeyCode::KeyF => self.partida.trocar_enquadramento(),
             _ if !self.ajustes.apertar(tecla) => return,
             _ => {}
         }
@@ -133,8 +149,9 @@ impl Jogo {
             "clique para jogar"
         };
         janela.set_title(&format!(
-            "Voxel: {} (8 muda, 9 anda), {}, {volta}",
+            "Voxel: {} (8 muda, 9 anda), câmera {} (F), {}, {volta}",
             self.partida.dia.descrever(),
+            self.partida.enquadramento().descrever(),
             self.ajustes.descrever()
         ));
     }
@@ -235,6 +252,11 @@ impl ApplicationHandler for Jogo {
 /// No Windows, a janela minimizada tem tamanho zero.
 fn esta_visivel(tamanho: PhysicalSize<u32>) -> bool {
     tamanho.width > 0 && tamanho.height > 0
+}
+
+/// A largura dividida pela altura. Minimizada, a janela não tem tamanho, e qualquer número serve.
+fn medir_proporcao(tamanho: PhysicalSize<u32>) -> f32 {
+    tamanho.width.max(1) as f32 / tamanho.height.max(1) as f32
 }
 
 fn escolher_ritmo(tamanho: PhysicalSize<u32>) -> ControlFlow {

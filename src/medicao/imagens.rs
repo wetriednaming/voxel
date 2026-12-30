@@ -124,7 +124,7 @@ fn fotografar(bancada: &mut Bancada, cena: &Cena, pasta: &Path) -> Resultado<()>
     Ok(())
 }
 
-fn guardar_foto(arquivo: &Path, (largura, altura): (u32, u32), pixels: &[u8]) -> Resultado<()> {
+pub fn guardar_foto(arquivo: &Path, (largura, altura): (u32, u32), pixels: &[u8]) -> Resultado<()> {
     let destino = BufWriter::new(fs::File::create(arquivo)?);
     let mut imagem = png::Encoder::new(destino, largura, altura);
     imagem.set_color(png::ColorType::Rgb);

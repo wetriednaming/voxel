@@ -16,7 +16,7 @@ O Arthur aprovou esta ordem em 29/12/2026. Ele acha o andar padrão do Minecraft
 
 ### Etapa Andar: o que se sente em primeira pessoa
 
-O corpo ainda não aparece. Quem mostra o movimento é a câmera, na [tarefa 31](https://github.com/wetriednaming/voxel/issues/31).
+Em primeira pessoa, quem mostra o movimento é a câmera, na [tarefa 31](https://github.com/wetriednaming/voxel/issues/31).
 
 | Efeito | O que faz |
 | :-- | :-- |
@@ -24,15 +24,27 @@ O corpo ainda não aparece. Quem mostra o movimento é a câmera, na [tarefa 31]
 | Pouso | A câmera cede e volta, com mais força em queda alta |
 | Visão na corrida | O campo de visão abre um pouco ao correr e volta ao parar |
 
-### Etapa Mexer: a mão e o corpo
+### Etapa Andar: o corpo em terceira pessoa
 
-| Parte  | O que entra                                               |
-| :----- | :-------------------------------------------------------- |
-| Mão    | Parada, balançando com o passo, batendo e colocando bloco |
-| Corpo  | Parado, andando, correndo, agachado e no ar               |
-| Câmera | Terceira pessoa, para ver o corpo                         |
+O Arthur [adiantou o corpo](decisoes/0008-o-corpo-antes-da-etapa-mexer.md) em 30/12/2026. Ele é um boneco simples, e a aparência fica para depois. A tecla F passa dos olhos para trás, para a frente e volta, na [tarefa 62](https://github.com/wetriednaming/voxel/issues/62).
 
-As tarefas da etapa Mexer serão abertas quando ela começar.
+O Arthur jogou em 30/12/2026 e aprovou como versão inicial. O movimento será reformulado mais para a frente, ainda sem data.
+
+| Movimento | O que o corpo faz |
+| :-- | :-- |
+| Parado | Respira, e os pés não saem do lugar |
+| Andando | O calcanhar toca o chão junto com o som do passo, o joelho dobra e os ombros giram contra o quadril |
+| Correndo | Pende para a frente, abre a passada, dobra os cotovelos e tira os dois pés do chão |
+| De lado e de costas | As pernas viram para o caminho, e o peito continua de frente |
+| Agachado | Pende o tronco e dá três passos curtos para cada som |
+| No ar | Sobe os joelhos, e abre os braços na queda |
+| Pouso | Dobra os joelhos, mais em queda alta |
+
+O pé que apoia ainda escorrega. Pelas medidas da passada, ele desliza 44% do caminho no andar e 15% na corrida. As pernas são curtas para a velocidade e para o ritmo dos passos, que o Arthur já escolheu.
+
+### Etapa Mexer: a mão
+
+Parada, balançando com o passo, batendo e colocando bloco. As tarefas serão abertas quando a etapa começar.
 
 ## O que fica para depois
 
@@ -42,7 +54,7 @@ Nada desta lista está prometido. Cada item entra quando a etapa dele chegar e o
 | :-- | :-- |
 | Depois do básico da câmera | Inclinar de leve ao andar de lado |
 | Depois do básico da mão | Atrasar um pouco ao girar, trocar de item e segurar cada tipo de item de um jeito |
-| Depois do básico do corpo | Andar de costas e de lado, subir, cair e pousar com poses próprias, virar a cabeça antes do corpo, mexer-se quando está parado |
+| Depois do básico do corpo | Virar a cabeça antes do corpo e mexer-se quando está parado |
 | Quando existir água e escada | Nadar, boiar, andar na parte rasa e escalar |
 | Etapa Sobreviver | Comer, beber, levar dano, dormir e usar ferramenta |
 | Etapa Juntos | Gestos para os amigos e detalhes do rosto |
@@ -72,5 +84,5 @@ O [Fresh Moves](https://modrinth.com/resourcepack/tras-fresh-player) é a refer�
 ## O que ainda não sabemos
 
 - **O tamanho de cada efeito.** Só dá para acertar jogando. O Arthur decide na tarefa de [afinar o controle](https://github.com/wetriednaming/voxel/issues/26).
-- **Se o jogador vê o próprio corpo ao olhar para baixo.** O Arthur decide na etapa Mexer.
+- **Se o jogador vê o próprio corpo ao olhar para baixo.** Em aberto, com o Arthur.
 - **Como o Fresh Moves fica em movimento.** Ninguém da equipe viu o pacote rodando.

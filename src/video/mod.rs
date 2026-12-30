@@ -2,6 +2,8 @@
 
 mod abrigo;
 mod cadeia;
+mod carga;
+mod chegada;
 mod envio;
 mod instancia;
 mod luz;
@@ -38,6 +40,8 @@ use superficie::Superficie;
 use terreno::Terreno;
 use texturas::Texturas;
 
+pub use carga::Carga;
+pub use chegada::Chegada;
 pub use validacao::contar_erros_de_validacao;
 
 /// Cada quadro a mais na fila atrasa a resposta do mouse. Com dois, o processador
@@ -54,21 +58,25 @@ pub struct Video {
     abrigo: Option<Abrigo>,
     texturas: Option<Texturas>,
     precisa_refazer: bool,
+    /// Quantos quadros já foram para a tela.
+    enviados: u64,
     placa: Rc<Placa>,
     superficie: Rc<Superficie>,
     janela: Arc<Window>,
 }
 
 impl Video {
-    /// As faces são as do mundo inteiro, e ficam guardadas na placa.
+    /// As faces são as do mundo inteiro, e ficam guardadas na placa. Com
+    /// `mede_a_chegada`, `ler_chegadas` diz quando cada quadro apareceu na tela.
     pub fn criar(
         janela: Arc<Window>,
         faces: &[Retangulo],
         abrigo: &crate::abrigo::Abrigo,
+        mede_a_chegada: bool,
     ) -> Resultado<Self> {
         let instancia = Rc::new(Instancia::criar(janela.display_handle()?.as_raw())?);
         let superficie = Rc::new(Superficie::criar(&instancia, Arc::clone(&janela))?);
-        let placa = Rc::new(Placa::escolher(&instancia, &superficie)?);
+        let placa = Rc::new(Placa::escolher(&instancia, &superficie, mede_a_chegada)?);
         let quadros = (0..QUADROS_NA_FILA)
             .map(|_| Quadro::criar(&placa))
             .collect::<Resultado<_>>()?;
@@ -82,6 +90,7 @@ impl Video {
             abrigo: Some(Abrigo::criar(&placa, abrigo)?),
             texturas: Some(Texturas::criar(&placa)?),
             precisa_refazer: true,
+            enviados: 0,
             placa,
             superficie,
             janela,
@@ -92,6 +101,21 @@ impl Video {
     /// arrastar a borda da janela manda muitos avisos seguidos.
     pub fn mudar_tamanho(&mut self) {
         self.precisa_refazer = true;
+    }
+
+    /// O número do último quadro que foi para a tela. Zero quer dizer nenhum.
+    pub fn numero_do_quadro(&self) -> u64 {
+        self.enviados
+    }
+
+    pub fn ler_chegadas(&self) -> Resultado<Vec<Chegada>> {
+        self.cadeia
+            .as_ref()
+            .map_or(Ok(Vec::new()), Cadeia::ler_chegadas)
+    }
+
+    pub fn preparar_carga(&self, cabem: usize) -> Resultado<Carga> {
+        Carga::criar(&self.placa, cabem)
     }
 
     /// Espera a placa ter lugar para mais um quadro. Esperar antes de ler o mouse, e
@@ -157,7 +181,8 @@ impl Video {
                 }
             }
         })?;
-        self.precisa_refazer = !cadeia.mostrar(imagem)?;
+        self.enviados += 1;
+        self.precisa_refazer = !cadeia.mostrar(imagem, self.enviados)?;
         self.atual = (self.atual + 1) % self.quadros.len();
         Ok(true)
     }
