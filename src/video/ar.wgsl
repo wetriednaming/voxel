@@ -245,6 +245,12 @@ fn medir_ar(
         return;
     }
 
+    // Em tapar_com_o_corpo, só uma caixa com o centro mais perto do sol que a amostra
+    // pode tapá-la. O limite vale para todas as fatias desta direção.
+    var limite = 0.0;
+    for (var qual = 0; qual < CAIXAS; qual += 1) {
+        limite = max(limite, sol.corpo[qual].centro.z);
+    }
     let brilho = espalhar(para_o_sol) * sol.ar.xy;
     let leituras = sqrt(de_lado) * f32(LEITURAS - 1u);
     let rondas = sqrt(de_lado) * f32(RONDAS - 1u);
@@ -259,8 +265,11 @@ fn medir_ar(
         let parte = vec2(f32(fatia) - 0.5, f32(fatia)) / f32(FATIAS - 1u);
         let longe = parte * parte * f32(ALCANCE);
         let sobe = longe.x * para_o_sol;
-        let luz = medir_luz(parte.x * leituras, sobe)
-            * (1.0 - tapar_com_o_corpo(papel * longe.x, sobe));
+        var luz = medir_luz(parte.x * leituras, sobe);
+        // Onde os blocos já taparam toda a luz, o corpo não muda o resultado.
+        if sobe < limite && luz > 0.0 {
+            luz *= 1.0 - tapar_com_o_corpo(papel * longe.x, sobe);
+        }
         // O que há em volta e o vento mudam devagar, e uma conta serve para duas fatias.
         if fatia % 2u == 1u {
             escuro = medir_sombra_em_volta(parte.y * rondas, longe.y * para_o_sol);
