@@ -69,3 +69,45 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/ktlint" "https://github.com/pinterest/ktlint/releases/download/$VERSAO/ktlint"
           echo "$SOMA  $RUNNER_TEMP/ktlint" | sha256sum --check
           java -jar "$RUNNER_TEMP/ktlint" "**/*.kt" "**/*.kts"
+
+  # O jogo é jogado no Windows, e parte do código só compila nele.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Erros comuns em Rust
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Testes em Rust
+        if: ${{ !cancelled() }}
+        run: cargo test --locked
+
+  # A máquina não tem placa de vídeo. Quem desenha é o lavapipe, no processador, e por isso só os
+  # erros e as imagens valem. Os tempos daqui não medem nada.
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Instalar o Vulkan sem placa, a validação e uma tela de mentira
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev mesa-vulkan-drivers vulkan-validationlayers vulkan-tools xvfb libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2
+          xvfb-run -a vulkaninfo --summary
+      - name: Compilar
+        run: cargo build --locked
+      - name: Medir
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a target/debug/voxel medir saida
+      - name: Olhar
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a target/debug/voxel olhar saida
+      - name: Filmar
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a target/debug/voxel filmar saida
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: video
+          path: saida
+          retention-days: 3
