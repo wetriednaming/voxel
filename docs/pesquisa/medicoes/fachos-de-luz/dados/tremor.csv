@@ -1,0 +1,74 @@
+# em cada milhão de pixels, por quadro
+movimento;lugar;hora;variante;mudam;tremem;vão e voltam
+câmera andando;nascimento;9;sem fachos;74767.1;578.0;737133.0
+câmera andando;nascimento;9;tudo;73542.5;566.0;738040.6
+câmera andando;nascimento;17.2;sem fachos;54515.4;444.4;719174.9
+câmera andando;nascimento;17.2;tudo;50536.1;418.9;714704.9
+câmera andando;bosque;9;sem fachos;81433.5;2950.0;855140.3
+câmera andando;bosque;9;tudo;79204.0;2909.9;851362.4
+câmera andando;bosque;17.2;sem fachos;74425.1;2170.2;849849.1
+câmera andando;bosque;17.2;tudo;70612.6;2109.2;847953.8
+câmera andando;ponte;9;sem fachos;131598.2;6521.5;767420.4
+câmera andando;ponte;9;tudo;130217.7;6506.7;766514.8
+câmera andando;ponte;17.2;sem fachos;77823.7;2822.8;753845.5
+câmera andando;ponte;17.2;tudo;80027.9;2882.4;752504.8
+câmera andando;alto;9;sem fachos;19638.6;382.5;539172.9
+câmera andando;alto;9;tudo;19181.0;378.9;537061.1
+câmera andando;alto;17.2;sem fachos;14983.0;259.9;510570.0
+câmera andando;alto;17.2;tudo;13871.9;247.3;504166.2
+câmera andando;gruta;9;sem fachos;55190.3;3541.2;847981.8
+câmera andando;gruta;9;tudo;55190.8;3541.3;847981.8
+câmera andando;gruta;17.2;sem fachos;56245.7;3339.4;838239.8
+câmera andando;gruta;17.2;tudo;51271.6;3024.9;847546.3
+câmera andando;contra-o-sol;9;sem fachos;5899.6;196.4;172679.4
+câmera andando;contra-o-sol;9;tudo;4980.9;171.5;168992.1
+câmera andando;contra-o-sol;17.2;sem fachos;9342.8;157.5;159575.1
+câmera andando;contra-o-sol;17.2;tudo;9031.2;149.1;158307.8
+sol andando;nascimento;9;sem fachos;0.0;0.0;179.4
+sol andando;nascimento;9;tudo;0.0;0.0;177.5
+sol andando;nascimento;17.2;sem fachos;31.9;0.0;293.2
+sol andando;nascimento;17.2;tudo;25.7;0.0;207.4
+sol andando;bosque;9;sem fachos;0.0;0.0;251.7
+sol andando;bosque;9;tudo;0.0;0.0;246.9
+sol andando;bosque;17.2;sem fachos;147.0;0.0;762.0
+sol andando;bosque;17.2;tudo;131.7;0.0;737.4
+sol andando;ponte;9;sem fachos;0.0;0.0;243.1
+sol andando;ponte;9;tudo;0.0;0.0;245.9
+sol andando;ponte;17.2;sem fachos;94.0;0.0;368.0
+sol andando;ponte;17.2;tudo;80.0;0.0;336.6
+sol andando;alto;9;sem fachos;0.0;0.0;920.1
+sol andando;alto;9;tudo;0.0;0.0;873.4
+sol andando;alto;17.2;sem fachos;1.6;0.0;704.6
+sol andando;alto;17.2;tudo;1.0;0.0;666.5
+sol andando;gruta;9;sem fachos;0.0;0.0;0.0
+sol andando;gruta;9;tudo;0.0;0.0;0.0
+sol andando;gruta;17.2;sem fachos;110.2;0.0;150.5
+sol andando;gruta;17.2;tudo;81.1;0.0;146.6
+sol andando;contra-o-sol;9;sem fachos;110.4;0.0;177.5
+sol andando;contra-o-sol;9;tudo;95.7;0.0;173.6
+sol andando;contra-o-sol;17.2;sem fachos;14.3;0.1;846.4
+sol andando;contra-o-sol;17.2;tudo;12.1;0.0;825.6
+câmera girando;nascimento;9;sem fachos;310386.9;52379.5;822449.4
+câmera girando;nascimento;9;tudo;305628.1;51965.5;822436.8
+câmera girando;nascimento;17.2;sem fachos;236148.5;37875.6;821758.3
+câmera girando;nascimento;17.2;tudo;221189.6;35450.8;821753.0
+câmera girando;bosque;9;sem fachos;314155.6;40173.3;924566.9
+câmera girando;bosque;9;tudo;305227.1;39558.9;923781.8
+câmera girando;bosque;17.2;sem fachos;301011.1;36693.2;925436.9
+câmera girando;bosque;17.2;tudo;283298.7;34569.0;925242.6
+câmera girando;ponte;9;sem fachos;274582.7;33145.1;872782.6
+câmera girando;ponte;9;tudo;268788.3;32650.8;872247.3
+câmera girando;ponte;17.2;sem fachos;206244.5;23084.0;869775.8
+câmera girando;ponte;17.2;tudo;204540.7;22839.8;869865.9
+câmera girando;alto;9;sem fachos;232234.6;35616.7;693843.6
+câmera girando;alto;9;tudo;228639.9;35205.4;693264.9
+câmera girando;alto;17.2;sem fachos;182207.7;25508.6;690773.5
+câmera girando;alto;17.2;tudo;172498.3;24304.3;690100.3
+câmera girando;gruta;9;sem fachos;122488.4;11500.9;999966.2
+câmera girando;gruta;9;tudo;122488.3;11500.9;999966.2
+câmera girando;gruta;17.2;sem fachos;123561.8;11314.9;999953.7
+câmera girando;gruta;17.2;tudo;109980.7;9869.6;999934.4
+câmera girando;contra-o-sol;9;sem fachos;59028.2;10720.6;305198.7
+câmera girando;contra-o-sol;9;tudo;53678.9;10290.7;304931.0
+câmera girando;contra-o-sol;17.2;sem fachos;61288.8;7149.5;298704.2
+câmera girando;contra-o-sol;17.2;tudo;60379.1;7131.5;297483.6

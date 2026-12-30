@@ -1,0 +1,74 @@
+# em cada milhão de pixels, por quadro. A oscilação é a dos fachos sozinhos, em níveis de 0 a 255
+movimento;lugar;hora;blocos;piscam só com os fachos;piscam só sem os fachos;oscilação
+câmera andando;nascimento;9;com textura;35.52;47.51;
+câmera andando;nascimento;17.2;com textura;31.31;56.80;
+câmera andando;bosque;9;com textura;184.00;224.10;
+câmera andando;bosque;17.2;com textura;163.39;224.36;
+câmera andando;ponte;9;com textura;227.80;242.69;
+câmera andando;ponte;17.2;com textura;341.84;282.31;
+câmera andando;alto;9;com textura;52.39;55.99;
+câmera andando;alto;17.2;com textura;29.20;41.82;
+câmera andando;gruta;9;com textura;0.04;0.00;
+câmera andando;gruta;17.2;com textura;204.49;519.06;
+câmera andando;contra-o-sol;9;com textura;20.27;45.15;
+câmera andando;contra-o-sol;17.2;com textura;14.70;23.07;
+sol andando;nascimento;9;com textura;0.00;0.00;2
+sol andando;nascimento;17.2;com textura;0.00;0.00;2
+sol andando;bosque;9;com textura;0.00;0.00;2
+sol andando;bosque;17.2;com textura;0.00;0.00;2
+sol andando;ponte;9;com textura;0.00;0.00;2
+sol andando;ponte;17.2;com textura;0.00;0.00;2
+sol andando;alto;9;com textura;0.00;0.00;2
+sol andando;alto;17.2;com textura;0.00;0.00;2
+sol andando;gruta;9;com textura;0.00;0.00;1
+sol andando;gruta;17.2;com textura;0.00;0.00;2
+sol andando;contra-o-sol;9;com textura;0.00;0.00;2
+sol andando;contra-o-sol;17.2;com textura;0.00;0.01;2
+câmera girando;nascimento;9;com textura;2123.04;2536.99;
+câmera girando;nascimento;17.2;com textura;1966.84;4391.69;
+câmera girando;bosque;9;com textura;2559.16;3173.63;
+câmera girando;bosque;17.2;com textura;1451.15;3575.28;
+câmera girando;ponte;9;com textura;2029.47;2523.78;
+câmera girando;ponte;17.2;com textura;1322.54;1566.71;
+câmera girando;alto;9;com textura;2860.33;3271.66;
+câmera girando;alto;17.2;com textura;2167.84;3372.09;
+câmera girando;gruta;9;com textura;0.00;0.03;
+câmera girando;gruta;17.2;com textura;657.06;2102.38;
+câmera girando;contra-o-sol;9;com textura;1219.00;1648.81;
+câmera girando;contra-o-sol;17.2;com textura;547.04;565.06;
+câmera andando;nascimento;9;lisos;0.34;1.05;
+câmera andando;nascimento;17.2;lisos;0.04;0.10;
+câmera andando;bosque;9;lisos;2.09;0.43;
+câmera andando;bosque;17.2;lisos;0.29;0.48;
+câmera andando;ponte;9;lisos;1.24;0.93;
+câmera andando;ponte;17.2;lisos;0.14;0.47;
+câmera andando;alto;9;lisos;0.22;0.34;
+câmera andando;alto;17.2;lisos;0.71;0.28;
+câmera andando;gruta;9;lisos;0.00;0.00;
+câmera andando;gruta;17.2;lisos;12.61;0.90;
+câmera andando;contra-o-sol;9;lisos;0.22;0.37;
+câmera andando;contra-o-sol;17.2;lisos;0.04;0.01;
+sol andando;nascimento;9;lisos;0.00;0.00;2
+sol andando;nascimento;17.2;lisos;0.00;0.00;2
+sol andando;bosque;9;lisos;0.00;0.00;2
+sol andando;bosque;17.2;lisos;0.00;0.00;2
+sol andando;ponte;9;lisos;0.00;0.00;2
+sol andando;ponte;17.2;lisos;0.00;0.00;2
+sol andando;alto;9;lisos;0.00;0.00;2
+sol andando;alto;17.2;lisos;0.00;0.00;2
+sol andando;gruta;9;lisos;0.00;0.00;1
+sol andando;gruta;17.2;lisos;0.00;0.00;2
+sol andando;contra-o-sol;9;lisos;0.00;0.00;2
+sol andando;contra-o-sol;17.2;lisos;0.00;0.00;2
+câmera girando;nascimento;9;lisos;85.32;26.99;
+câmera girando;nascimento;17.2;lisos;18.74;16.00;
+câmera girando;bosque;9;lisos;142.39;14.65;
+câmera girando;bosque;17.2;lisos;44.33;23.08;
+câmera girando;ponte;9;lisos;162.38;45.59;
+câmera girando;ponte;17.2;lisos;146.27;64.53;
+câmera girando;alto;9;lisos;210.87;136.85;
+câmera girando;alto;17.2;lisos;226.63;121.87;
+câmera girando;gruta;9;lisos;0.00;0.00;
+câmera girando;gruta;17.2;lisos;16.87;13.55;
+câmera girando;contra-o-sol;9;lisos;77.11;4.52;
+câmera girando;contra-o-sol;17.2;lisos;2.77;1.28;

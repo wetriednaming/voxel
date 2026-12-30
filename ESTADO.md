@@ -10,8 +10,8 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. [A luz do sol](https://github.com/wetriednaming/voxel/issues/46), no [#50](https://github.com/wetriednaming/voxel/pull/50). A Yuna revisou e achou três coisas, já corrigidas. Falta ela reconferir. O Arthur testou e gostou das cores.
-2. [Os fachos de luz](https://github.com/wetriednaming/voxel/issues/48), em uma branch de teste, com uma tecla para ligar e desligar. O Arthur escolheu fazer isso [antes das tochas](docs/decisoes/0006-os-fachos-antes-das-tochas.md).
+1. [A luz do sol](https://github.com/wetriednaming/voxel/issues/46), no [#50](https://github.com/wetriednaming/voxel/pull/50). A Yuna revisou e achou três coisas, já corrigidas. Depois, a Claire tirou um fio de luz que sobrava nos cantos. Falta a Yuna reconferir. O Arthur testou e gostou das cores.
+2. [Os fachos de luz](https://github.com/wetriednaming/voxel/issues/48), prontos para o Arthur ver na branch `test/48-fachos-de-luz`. A tecla 7 liga e desliga, e o terreno de teste ganhou uma gruta. Os números estão no [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md). Eles vêm [antes das tochas](docs/decisoes/0006-os-fachos-antes-das-tochas.md) por escolha do Arthur.
 3. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 4. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 5. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
@@ -27,6 +27,8 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## Depende do Arthur
 
 - O ok para juntar a luz, depois de a Yuna reconferir.
+- Ver os fachos no jogo. Eles só viram pull request se ele gostar.
+- O ok do [#51](https://github.com/wetriednaming/voxel/pull/51), que registra a ordem nova das etapas.
 
 ## Onde está cada coisa
 
@@ -37,4 +39,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 00:49.
+Atualizado por Claire em 30/12/2026 às 02:01.
