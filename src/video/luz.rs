@@ -22,7 +22,7 @@ use super::{
     terreno::Terreno,
     texturas::Texturas,
 };
-use crate::{Resultado, partes::Partes};
+use crate::{Resultado, partes::Partes, vulto::CAIXAS};
 use ar::Ar;
 pub use ar::COLUNAS as COLUNAS_DO_AR;
 use mapas::Uso;
@@ -37,6 +37,7 @@ pub const CEU: [f32; 4] = [0.27, 0.50, 0.74, 1.0];
 
 /// Cada face tem dois triângulos.
 const PONTOS_DA_FACE: u32 = 6;
+const PONTOS_DA_CAIXA: u32 = 6 * PONTOS_DA_FACE;
 
 macro_rules! abrir_shaders {
     ($($numero:literal)*) => {
@@ -72,6 +73,7 @@ struct PorQuadro {
 pub struct Luz {
     pub formato: vk::Format,
     receitas: Vec<Recurso<vk::Pipeline>>,
+    do_corpo: Vec<Recurso<vk::Pipeline>>,
     /// Sem os fachos e com eles.
     do_ceu: [Recurso<vk::Pipeline>; 2],
     da_sombra: Recurso<vk::Pipeline>,
@@ -157,12 +159,14 @@ impl Luz {
         )?;
         let montar =
             |shader, passada| pecas::montar_receita(placa, entrada.alca, formato, shader, passada);
+        let montar_todas = |passada| {
+            let receitas = SHADERS.iter().map(|shader| montar(shader, passada));
+            receitas.collect::<Resultado<Vec<_>>>()
+        };
         let luz = Self {
             formato,
-            receitas: SHADERS
-                .iter()
-                .map(|shader| montar(shader, Passada::Blocos))
-                .collect::<Resultado<_>>()?,
+            receitas: montar_todas(Passada::Blocos)?,
+            do_corpo: montar_todas(Passada::Corpo)?,
             do_ceu: [
                 montar(SHADERS[0], Passada::Ceu)?,
                 montar(SHADERS[Partes::TODAS.numero()], Passada::Ceu)?,
@@ -239,6 +243,14 @@ impl Luz {
         let receita = self.receitas[vista.partes.numero()].alca;
         // SAFETY: vale a garantia de quem chama.
         unsafe {
+            // O corpo está perto da câmera e esconde o que vem depois.
+            if vista.vulto.is_some_and(|vulto| vulto.aparece) {
+                let do_corpo = self.do_corpo[vista.partes.numero()].alca;
+                self.ligar(comandos, do_corpo, quadro, tamanho, vista, 0);
+                self.placa
+                    .api
+                    .cmd_draw(comandos, PONTOS_DA_CAIXA, CAIXAS as u32, 0, 0);
+            }
             self.ligar(comandos, receita, quadro, tamanho, vista, 0);
             self.ligar_faces(comandos, faces);
             // Desenhar o morro primeiro poupa a conta da luz no chão que ele esconde.

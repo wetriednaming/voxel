@@ -4,15 +4,10 @@ use glam::{DVec3, Mat4, Vec3, Vec4Swizzles};
 
 use super::{
     ar,
-    silhueta::{ALCANCE_DO_CORPO, CaixaNoPapel, projetar},
+    silhueta::Silhueta,
     sombras::{self, MINUTOS, Sombra},
 };
-use crate::{
-    dia::Iluminacao,
-    mundo::MENOR,
-    partes::Partes,
-    vulto::{CAIXAS, Vulto},
-};
+use crate::{dia::Iluminacao, mundo::MENOR, partes::Partes, vulto::Vulto};
 
 /// A ordem dos campos é a mesma de `sol.wgsl`.
 #[repr(C)]
@@ -32,7 +27,7 @@ pub struct Sol {
     horizonte: [f32; 4],
     zenite: [f32; 4],
     pub sombras: [Sombra; MINUTOS],
-    corpo: [CaixaNoPapel; CAIXAS],
+    corpo: Silhueta,
 }
 
 /// De onde se olha e o que ilumina, em um quadro.
@@ -41,7 +36,7 @@ pub struct Vista {
     pub olhos: DVec3,
     pub visao: Mat4,
     pub iluminacao: Iluminacao,
-    /// O corpo do jogador, para fazer sombra.
+    /// O corpo do jogador, que sempre faz sombra e às vezes aparece.
     pub vulto: Option<Vulto>,
     pub partes: Partes,
 }
@@ -57,16 +52,7 @@ pub fn calcular_sol(vista: &Vista) -> Sol {
         lado: guardar(lado.as_vec3()),
         cima: guardar(cima.as_vec3()),
         bordas: achar_bordas(vista.visao),
-        ar: [
-            luz.ar,
-            ar::POEIRA,
-            vista.olhos.y as f32,
-            if vista.vulto.is_some() {
-                ALCANCE_DO_CORPO
-            } else {
-                0.0
-            },
-        ],
+        ar: [luz.ar, ar::POEIRA, vista.olhos.y as f32, 0.0],
         vento: ar::achar_no_vento(vista.olhos, luz.vento),
         no_abrigo: guardar((vista.olhos - MENOR.as_dvec3()).as_vec3()),
         cor: guardar(luz.sol),
@@ -76,7 +62,7 @@ pub fn calcular_sol(vista: &Vista) -> Sol {
         zenite: guardar(luz.zenite),
         sombras: [Sombra::default(); MINUTOS],
         corpo: vista.vulto.map_or_else(Default::default, |vulto| {
-            vulto.map(|caixa| projetar(&caixa, vista.olhos, luz.direcao))
+            Silhueta::montar(&vulto, vista.olhos, luz.direcao)
         }),
     }
 }

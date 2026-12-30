@@ -191,7 +191,7 @@ fn medir_minuto(dos_olhos: vec3<f32>, normal: vec3<f32>, minuto: i32) -> f32 {
     return mix(luz, ler_sombra(lugar, minuto, seguinte), troca);
 }
 
-// Quanto do sol chega ao ponto, de 0 a 1.
+// Quanto do sol passa pelos blocos e chega ao ponto, de 0 a 1.
 fn medir_sol(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
     if dot(normal, sol.direcao.xyz) <= 0.0 {
         return 0.0;
@@ -203,19 +203,25 @@ fn medir_sol(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
             soma += peso * medir_minuto(dos_olhos, normal, minuto);
         }
     }
-    if sol.ar.w > 0.0 {
-        let papel = vec2(dot(dos_olhos, sol.lado.xyz), dot(dos_olhos, sol.cima.xyz));
-        soma *= 1.0 - tapar_com_o_corpo(papel, dot(dos_olhos, sol.direcao.xyz));
-    }
     return soma;
 }
 
-// O mesmo, para quando a cor está desligada. A cor já enfraquece o sol de lado e perto do
+// O mesmo para um ponto do mundo, onde o corpo também faz sombra.
+fn medir_sol_no_mundo(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
+    let dos_blocos = medir_sol(dos_olhos, normal);
+    if dos_blocos <= 0.0 {
+        return 0.0;
+    }
+    let papel = vec2(dot(dos_olhos, sol.lado.xyz), dot(dos_olhos, sol.cima.xyz));
+    return dos_blocos * (1.0 - tapar_com_o_corpo(papel, dot(dos_olhos, sol.direcao.xyz)));
+}
+
+// Sem a cor, a luz precisa enfraquecer aqui. A cor já enfraquece o sol de lado e perto do
 // horizonte. Sem ela, uma parede inteira mudaria de tom no instante em que a luz troca de lado.
-fn medir_sol_sem_cor(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
+fn tirar_a_cor(do_sol: f32, normal: vec3<f32>) -> f32 {
     let de_frente = smoothstep(0.0, LUZ_RASANTE, dot(normal, sol.direcao.xyz));
     // Com o sol e a lua apagados, não há sombra.
-    return mix(1.0, medir_sol(dos_olhos, normal) * de_frente, sol.direcao.w);
+    return mix(1.0, do_sol * de_frente, sol.direcao.w);
 }
 
 fn medir_quina(quinas: vec4<f32>, na_face: vec2<f32>) -> f32 {
@@ -266,6 +272,32 @@ fn acomodar_brilho(cor: vec3<f32>) -> vec3<f32> {
     return mix(cor * brilho / pico, vec3(brilho), branco);
 }
 
+// A luz do céu e a do sol juntas em uma face virada para qualquer lado.
+fn somar_luzes(normal: vec3<f32>, do_sol: f32, quina: f32) -> vec3<f32> {
+    let de_frente = max(dot(normal, sol.direcao.xyz), 0.0);
+    let do_ceu = mix(sol.sombra_embaixo.rgb, sol.sombra_em_cima.rgb, normal.y * 0.5 + 0.5);
+    // A quina tira a luz do céu inteira, e só metade da do sol, que vem de um lado só.
+    return do_ceu * quina + sol.cor.rgb * de_frente * do_sol * mix(1.0, quina, 0.5);
+}
+
+// Põe entre os olhos e a cor já iluminada tudo o que o ar tem.
+fn cobrir_com_o_ar(cor: vec3<f32>, dos_olhos: vec3<f32>) -> vec4<f32> {
+    var ceu = dados.ceu.rgb;
+    if TEM_COR {
+        ceu = calcular_ceu(normalize(dos_olhos));
+    }
+    let neblina = smoothstep(COMECO_DA_NEBLINA, f32(ALCANCE), length(dos_olhos.xz));
+    var pintura = mix(cor, ceu, neblina);
+    if TEM_FACHOS && TEM_SOMBRA && TEM_COR {
+        let longe = length(dos_olhos);
+        pintura += calcular_fachos(dos_olhos / longe, longe);
+    }
+    if TEM_COR {
+        return vec4(acomodar_brilho(pintura), 1.0);
+    }
+    return vec4(pintura, 1.0);
+}
+
 @fragment
 fn pintar(ponto: Ponto) -> @location(0) vec4<f32> {
     let normal = achar_normal(ponto.direcao);
@@ -274,18 +306,13 @@ fn pintar(ponto: Ponto) -> @location(0) vec4<f32> {
         quina = medir_quina(ponto.quinas, ponto.na_face);
     }
     var do_sol = 1.0;
-    if TEM_SOMBRA && TEM_COR {
-        do_sol = medir_sol(ponto.dos_olhos, normal);
-    } else if TEM_SOMBRA {
-        do_sol = medir_sol_sem_cor(ponto.dos_olhos, normal);
+    if TEM_SOMBRA {
+        do_sol = medir_sol_no_mundo(ponto.dos_olhos, normal);
     }
 
     var luz: vec3<f32>;
     if TEM_COR {
-        let de_frente = max(dot(normal, sol.direcao.xyz), 0.0);
-        let do_ceu = mix(sol.sombra_embaixo.rgb, sol.sombra_em_cima.rgb, normal.y * 0.5 + 0.5);
-        // A quina tira a luz do céu inteira, e só metade da do sol, que vem de um lado só.
-        luz = do_ceu * quina + sol.cor.rgb * de_frente * do_sol * mix(1.0, quina, 0.5);
+        luz = somar_luzes(normal, do_sol, quina);
     } else {
         var tom = 0.62;
         if ponto.direcao == 3u {
@@ -295,24 +322,111 @@ fn pintar(ponto: Ponto) -> @location(0) vec4<f32> {
         } else if ponto.direcao < 2u {
             tom = 0.8;
         }
+        if TEM_SOMBRA {
+            do_sol = tirar_a_cor(do_sol, normal);
+        }
         luz = vec3(tom * quina * mix(LUZ_NA_SOMBRA, 1.0, do_sol));
     }
+    return cobrir_com_o_ar(ler_textura(ponto.lugar, ponto.textura) * luz, ponto.dos_olhos);
+}
 
-    var ceu = dados.ceu.rgb;
+struct PontoDoCorpo {
+    @builtin(position) tela: vec4<f32>,
+    @location(0) dos_olhos: vec3<f32>,
+    @location(1) @interpolate(flat) normal: vec3<f32>,
+    @location(2) @interpolate(flat) caixa: i32,
+    @location(3) @interpolate(flat) cor: vec3<f32>,
+}
+
+// Cada caixa tem seis faces, com os cantos na mesma ordem dos blocos.
+@vertex
+fn posicionar_corpo(
+    @builtin(vertex_index) indice: u32,
+    @builtin(instance_index) caixa: u32,
+) -> PontoDoCorpo {
+    let direcao = indice / 6u;
+    let canto = indice % 6u;
+    let eixo = direcao / 2u;
+    let sinal = f32(direcao % 2u) * 2.0 - 1.0;
+    let bits = vec2((LADOS_EM_U >> canto) & 1u, (LADOS_EM_V >> canto) & 1u);
+    let lados = vec2<f32>(select(bits.yx, bits, sinal > 0.0)) * 2.0 - 1.0;
+    let para_fora = sol.caixas[caixa].meios[eixo].xyz * sinal;
+    let dos_olhos = sol.caixas[caixa].centro.xyz
+        + para_fora
+        + sol.caixas[caixa].meios[(eixo + 1u) % 3u].xyz * lados.x
+        + sol.caixas[caixa].meios[(eixo + 2u) % 3u].xyz * lados.y;
+    // A frente do corpo aponta contra Z.
+    let e_a_frente = direcao == 4u;
+    let cor = select(sol.caixas[caixa].cor_dos_lados, sol.caixas[caixa].cor_da_frente, e_a_frente);
+    return PontoDoCorpo(
+        dados.visao * vec4(dos_olhos, 1.0),
+        dos_olhos,
+        normalize(para_fora),
+        i32(caixa),
+        cor.rgb,
+    );
+}
+
+// Quantos blocos de corpo a luz precisa atravessar para sumir. De raspão ela passa um pouco, e a
+// borda da sombra sai macia.
+const CORPO_FECHADO = 0.07;
+
+// Quanto do sol as outras caixas do corpo tapam em um ponto de uma delas, de 0 a 1. A conta do
+// chão só compara o centro das caixas com o ponto, e tão perto isso erra.
+fn tapar_no_corpo(dos_olhos: vec3<f32>, propria: i32) -> f32 {
+    var tapado = 0.0;
+    for (var qual = 0; qual < CAIXAS; qual += 1) {
+        if qual == propria {
+            continue;
+        }
+        let meios = sol.caixas[qual].meios;
+        let do_centro = dos_olhos - sol.caixas[qual].centro.xyz;
+        let medidas = vec3(meios[0].w, meios[1].w, meios[2].w);
+        // O ponto e o rumo do sol contados em meios lados da caixa.
+        let lugar = vec3(
+            dot(do_centro, meios[0].xyz),
+            dot(do_centro, meios[1].xyz),
+            dot(do_centro, meios[2].xyz),
+        ) * medidas;
+        let rumo = vec3(
+            dot(sol.direcao.xyz, meios[0].xyz),
+            dot(sol.direcao.xyz, meios[1].xyz),
+            dot(sol.direcao.xyz, meios[2].xyz),
+        ) * medidas;
+        let inverso = 1.0 / select(rumo, vec3(1e-5), abs(rumo) < vec3(1e-5));
+        let uma = (-1.0 - lugar) * inverso;
+        let outra = (1.0 - lugar) * inverso;
+        let perto = min(uma, outra);
+        let longe = max(uma, outra);
+        let entra = max(max(perto.x, perto.y), max(perto.z, 0.0));
+        let sai = min(longe.x, min(longe.y, longe.z));
+        tapado = max(tapado, smoothstep(0.0, CORPO_FECHADO, sai - entra));
+    }
+    return tapado;
+}
+
+@fragment
+fn pintar_corpo(ponto: PontoDoCorpo) -> @location(0) vec4<f32> {
+    let normal = ponto.normal;
+    var do_sol = 1.0;
+    if TEM_SOMBRA {
+        do_sol = medir_sol(ponto.dos_olhos, normal);
+        if do_sol > 0.0 {
+            do_sol *= 1.0 - tapar_no_corpo(ponto.dos_olhos, ponto.caixa);
+        }
+    }
+    var luz: vec3<f32>;
     if TEM_COR {
-        ceu = calcular_ceu(normalize(ponto.dos_olhos));
+        luz = somar_luzes(normal, do_sol, 1.0);
+    } else {
+        // Os tons das faces dos blocos, misturados conforme a caixa se inclina.
+        let tons = vec3(0.8, select(0.45, 1.0, normal.y > 0.0), 0.62);
+        if TEM_SOMBRA {
+            do_sol = tirar_a_cor(do_sol, normal);
+        }
+        luz = vec3(dot(normal * normal, tons) * mix(LUZ_NA_SOMBRA, 1.0, do_sol));
     }
-    let cor = ler_textura(ponto.lugar, ponto.textura) * luz;
-    let neblina = smoothstep(COMECO_DA_NEBLINA, f32(ALCANCE), length(ponto.dos_olhos.xz));
-    var pintura = mix(cor, ceu, neblina);
-    if TEM_FACHOS && TEM_SOMBRA && TEM_COR {
-        let longe = length(ponto.dos_olhos);
-        pintura += calcular_fachos(ponto.dos_olhos / longe, longe);
-    }
-    if TEM_COR {
-        return vec4(acomodar_brilho(pintura), 1.0);
-    }
-    return vec4(pintura, 1.0);
+    return cobrir_com_o_ar(ponto.cor * luz, ponto.dos_olhos);
 }
 
 // O sol brilha muito mais do que a luz que ele deixa no chão.

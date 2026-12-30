@@ -1,9 +1,9 @@
 //! O que faz a câmera parecer um corpo andando. Nada daqui volta para o corpo: a
 //! mira, a velocidade e o pulo são os mesmos com tudo no zero.
 
-use std::f64::consts::{E, TAU};
+use std::f64::consts::TAU;
 
-use crate::corpo::Corpo;
+use crate::{corpo::Corpo, mola::Mola};
 
 /// Um passo de cada pé, em blocos. Andando, dá pouco mais de dois pés no chão por
 /// segundo. Mais curta que isso, a câmera treme em vez de balançar.
@@ -21,16 +21,13 @@ const ALTURA_DO_BALANCO: f64 = 0.0385;
 const LARGURA_DO_BALANCO: f64 = 0.035;
 
 /// A velocidade de quem anda, em blocos por segundo. Nela, o balanço está em 100%.
-const ANDANDO: f64 = 4.317;
+pub const ANDANDO: f64 = 4.317;
 const MOLA_DO_BALANCO: f64 = 12.0;
 
 /// Quanto a câmera cede para cada bloco por segundo da queda, e o máximo, em blocos.
 const CEDE_POR_VELOCIDADE: f64 = 0.005;
 const CEDE_NO_MAXIMO: f64 = 0.2;
 const MOLA_DO_POUSO: f64 = 12.0;
-
-/// Quanto a perna de quem anda gira para a frente, em radianos. Só a sombra mostra.
-const GIRO_DA_PERNA: f64 = 0.6;
 
 /// Quanto a visão abre na corrida.
 const ABERTURA: f64 = 0.06;
@@ -51,29 +48,8 @@ pub struct Efeito {
     pub lado: f64,
     /// Em blocos, para cima.
     pub altura: f64,
-    /// O giro da perna direita para a frente, em radianos. A câmera não usa.
-    pub perna: f64,
     /// Multiplica o campo de visão.
     pub abertura: f64,
-}
-
-/// Vai até um alvo sem passar dele, e começa e termina devagar. Quanto maior a força,
-/// mais rápido ela chega.
-#[derive(Default)]
-struct Mola {
-    valor: f64,
-    velocidade: f64,
-}
-
-impl Mola {
-    /// É a solução exata: o mesmo tempo dá o mesmo resultado em um quadro ou em muitos.
-    fn avancar(&mut self, alvo: f64, forca: f64, segundos: f64) {
-        let falta = self.valor - alvo;
-        let impulso = self.velocidade + forca * falta;
-        let resto = (-forca * segundos).exp();
-        self.velocidade = (self.velocidade - forca * impulso * segundos) * resto;
-        self.valor = alvo + (falta + impulso * segundos) * resto;
-    }
 }
 
 #[derive(Default)]
@@ -101,8 +77,7 @@ impl Animacao {
     /// Recebe a velocidade da queda, em blocos por segundo.
     pub fn pousar(&mut self, queda: f64) {
         let fundo = (queda * CEDE_POR_VELOCIDADE).min(CEDE_NO_MAXIMO);
-        // Com este empurrão, a mola desce exatamente até o fundo antes de voltar.
-        self.pouso.velocidade += fundo * MOLA_DO_POUSO * E;
+        self.pouso.empurrar(fundo, MOLA_DO_POUSO);
     }
 
     /// O balanço segue a distância andada, e não o relógio. Por isso, quem empurra uma
@@ -114,10 +89,15 @@ impl Animacao {
             lado: forca * LARGURA_DO_BALANCO * ciclo.sin(),
             altura: forca * ALTURA_DO_BALANCO * (2.0 * ciclo).sin()
                 - (self.pouso.valor * quanto.pouso).min(CEDE_NO_MAXIMO),
-            perna: self.forca.valor * GIRO_DA_PERNA * ciclo.sin(),
             abertura: 1.0 + ABERTURA * self.corrida.valor * quanto.corrida,
         }
     }
+}
+
+/// Em que parte do ciclo das pernas o pé direito está, de 0 a 1. Em zero, ele apoia. Meio ciclo
+/// depois, é a vez do esquerdo.
+pub fn medir_ciclo(andado: f64) -> f64 {
+    ((andado - PRIMEIRO_APOIO) / PASSADA).rem_euclid(1.0)
 }
 
 /// Quantas vezes um pé já apoiou no chão, para quem andou esta distância.

@@ -12,12 +12,21 @@ use crate::{
     comandos::Comandos,
     corpo::Corpo,
     dia::Dia,
+    enquadramento::{Enquadramento, Recuo, medir_espaco},
     mundo::Mundo,
     pisada::{Compasso, Pisada},
+    postura::Gestos,
     relogio::Relogio,
     terreno,
-    vulto::{self, Pose, Vulto},
+    vulto::{self, Vulto},
 };
+
+/// Mais perto que isto do corpo, em blocos, a câmera de fora não o mostra. Ele taparia a tela.
+const PERTO_DEMAIS: f64 = 0.1;
+
+/// Quantos segundos a câmera precisa ficar livre para o corpo voltar. Andando, a perna entra e
+/// sai da frente dela, e sem esta espera o corpo piscaria a cada passo.
+const ESPERA_DO_CORPO: f64 = 0.5;
 
 pub struct Partida {
     pub mundo: Mundo,
@@ -29,6 +38,13 @@ pub struct Partida {
     /// Onde o corpo estava no passo anterior.
     antes: Corpo,
     animacao: Animacao,
+    gestos: Gestos,
+    enquadramento: Enquadramento,
+    recuo: Recuo,
+    /// Quantos segundos faltam para a câmera de fora mostrar o corpo.
+    escondido: f64,
+    /// A largura da janela dividida pela altura.
+    proporcao: f32,
     compasso: Compasso,
     pisadas: Vec<Pisada>,
 }
@@ -36,8 +52,8 @@ pub struct Partida {
 /// De onde e como o jogador vê o mundo em um quadro.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Olhar {
+    /// De onde se vê. Na câmera de fora, não é onde ficam os olhos do corpo.
     pub olhos: DVec3,
-    /// O corpo que faz sombra.
     pub vulto: Vulto,
     camera: Camera,
     campo_de_visao: f32,
@@ -68,6 +84,11 @@ impl Partida {
             antes: corpo.clone(),
             corpo,
             animacao: Animacao::default(),
+            gestos: Gestos::default(),
+            enquadramento: Enquadramento::default(),
+            recuo: Recuo::default(),
+            escondido: 0.0,
+            proporcao: 16.0 / 9.0,
             compasso: Compasso::default(),
             pisadas: Vec::new(),
         }
@@ -76,6 +97,17 @@ impl Partida {
     /// A câmera gira na hora, mesmo com o corpo no meio de um passo.
     pub fn girar(&mut self, mouse: (f64, f64), graus_por_unidade: f64) {
         self.camera.girar(mouse, graus_por_unidade);
+    }
+
+    pub fn enquadramento(&self) -> Enquadramento {
+        self.enquadramento
+    }
+
+    /// Passa dos olhos para trás, de trás para a frente e volta.
+    pub fn trocar_enquadramento(&mut self) {
+        self.enquadramento = self.enquadramento.trocar();
+        self.recuo = Recuo::default();
+        self.escondido = 0.0;
     }
 
     pub fn mudar_tecla(&mut self, tecla: KeyCode, apertou: bool) {
@@ -93,6 +125,7 @@ impl Partida {
         for trecho in self.relogio.avancar(tempo) {
             let segundos = trecho.tempo.as_secs_f64();
             self.animacao.avancar(&self.corpo, segundos);
+            self.gestos.avancar(&self.corpo, segundos);
             self.pisadas.extend(self.compasso.andar(
                 [&self.antes, &self.corpo],
                 trecho.fracao,
@@ -105,10 +138,26 @@ impl Partida {
         }
     }
 
+    /// Põe a câmera de fora no lugar dela. Vem depois de [`Self::avancar`], uma vez por quadro. A
+    /// proporção é a largura da janela dividida pela altura.
+    pub fn enquadrar(&mut self, ajustes: &Ajustes, proporcao: f32, tempo: Duration) {
+        self.proporcao = proporcao;
+        if self.enquadramento != Enquadramento::DosOlhos {
+            let (campo, segundos) = (self.medir_campo(ajustes), tempo.as_secs_f64());
+            self.recuo.avancar(self.medir_livre(campo), segundos);
+            self.escondido = if self.encosta_no_corpo(&self.montar_corpo(), campo) {
+                ESPERA_DO_CORPO
+            } else {
+                (self.escondido - segundos).max(0.0)
+            };
+        }
+    }
+
     fn dar_um_passo(&mut self) {
         self.antes = self.corpo.clone();
         // O desenho chega agora ao fim do passo anterior, e só agora mostra o pouso.
         self.animacao.pousar(self.antes.queda);
+        self.gestos.pousar(self.antes.queda);
         if self.antes.queda > 0.0 {
             self.pisadas
                 .extend(self.compasso.pousar(&self.antes, &self.mundo));
@@ -135,26 +184,82 @@ impl Partida {
         achar_olhos_do_corpo(&self.antes).lerp(achar_olhos_do_corpo(&self.corpo), fracao)
     }
 
-    pub fn olhar(&self, ajustes: &Ajustes) -> Olhar {
+    pub fn achar_pes(&self) -> DVec3 {
         let fracao = self.relogio.medir_fracao();
-        let andado = self.antes.andado + (self.corpo.andado - self.antes.andado) * fracao;
-        let efeito = self.animacao.calcular(andado, ajustes.intensidade());
-        let (seno, cosseno) = self.camera.direcao().sin_cos();
-        let desvio = DVec3::new(cosseno * efeito.lado, efeito.altura, seno * efeito.lado);
-        let (antes, agora) = (&self.antes, &self.corpo);
-        let pose = Pose {
-            pes: antes.pes.lerp(agora.pes, fracao),
-            altura_dos_olhos: antes.altura_dos_olhos
-                + (agora.altura_dos_olhos - antes.altura_dos_olhos) * fracao,
-            direcao: self.camera.direcao(),
-            inclinacao: self.camera.inclinacao(),
-            balanco: efeito.perna,
+        self.antes.pes.lerp(self.corpo.pes, fracao)
+    }
+
+    /// A câmera do enquadramento e para que lado dos olhos ela se afasta.
+    fn achar_camera(&self) -> (Camera, DVec3) {
+        let camera = match self.enquadramento {
+            Enquadramento::DosOlhos | Enquadramento::DeTras => self.camera,
+            Enquadramento::DeFrente => self.camera.virar(),
+        };
+        (camera, -camera.medir_frente())
+    }
+
+    fn medir_livre(&self, campo_de_visao: f32) -> f64 {
+        let (camera, para_tras) = self.achar_camera();
+        let cego = camera.medir_espaco_cego(campo_de_visao, self.proporcao);
+        medir_espaco(&self.mundo, self.achar_olhos(), para_tras, &cego)
+    }
+
+    fn medir_andado(&self) -> f64 {
+        let fracao = self.relogio.medir_fracao();
+        self.antes.andado + (self.corpo.andado - self.antes.andado) * fracao
+    }
+
+    /// O campo de visão com o efeito da corrida, em radianos.
+    fn medir_campo(&self, ajustes: &Ajustes) -> f32 {
+        let efeito = self
+            .animacao
+            .calcular(self.medir_andado(), ajustes.intensidade());
+        ajustes.campo_em_radianos() * efeito.abertura as f32
+    }
+
+    fn montar_corpo(&self) -> Vulto {
+        let direcao = self.camera.direcao();
+        let postura = self
+            .gestos
+            .posar(self.medir_andado(), direcao, self.camera.inclinacao());
+        vulto::montar(self.achar_pes(), direcao, &postura)
+    }
+
+    /// Dos olhos até a câmera de fora. Ela segue reta, para não enjoar: quem balança é o corpo.
+    fn medir_recuo(&self, campo_de_visao: f32) -> DVec3 {
+        self.achar_camera().1 * self.recuo.medir(self.medir_livre(campo_de_visao))
+    }
+
+    /// Se a câmera de fora encosta no corpo e o veria por dentro.
+    fn encosta_no_corpo(&self, vulto: &Vulto, campo_de_visao: f32) -> bool {
+        let lugar = self.achar_olhos() + self.medir_recuo(campo_de_visao);
+        let cego = self
+            .achar_camera()
+            .0
+            .medir_espaco_cego(campo_de_visao, self.proporcao)
+            .mover(lugar)
+            .engordar(PERTO_DEMAIS);
+        vulto.caixas.iter().any(|caixa| caixa.encosta_em(&cego))
+    }
+
+    pub fn olhar(&self, ajustes: &Ajustes) -> Olhar {
+        let campo_de_visao = self.medir_campo(ajustes);
+        let mut vulto = self.montar_corpo();
+        let desvio = if self.enquadramento == Enquadramento::DosOlhos {
+            let efeito = self
+                .animacao
+                .calcular(self.medir_andado(), ajustes.intensidade());
+            let (seno, cosseno) = self.camera.direcao().sin_cos();
+            DVec3::new(cosseno * efeito.lado, efeito.altura, seno * efeito.lado)
+        } else {
+            vulto.aparece = self.escondido <= 0.0 && !self.encosta_no_corpo(&vulto, campo_de_visao);
+            self.medir_recuo(campo_de_visao)
         };
         Olhar {
             olhos: self.achar_olhos() + desvio,
-            vulto: vulto::montar(&pose),
-            camera: self.camera,
-            campo_de_visao: ajustes.campo_em_radianos() * efeito.abertura as f32,
+            vulto,
+            camera: self.achar_camera().0,
+            campo_de_visao,
         }
     }
 }
@@ -166,9 +271,10 @@ fn achar_olhos_do_corpo(corpo: &Corpo) -> DVec3 {
 #[cfg(test)]
 mod testes {
     use super::*;
-    use crate::relogio::PASSO;
+    use crate::{caixa::Caixa, relogio::PASSO};
 
     const QUADRO: Duration = Duration::from_millis(5);
+    const LARGA: f32 = 16.0 / 9.0;
 
     #[test]
     fn o_desenho_anda_um_pouco_a_cada_quadro() {
@@ -292,7 +398,7 @@ mod testes {
                     abertura < 1e-6,
                     "aos {decimo} décimos, {abertura} de abertura"
                 );
-                for (rapido, pesado) in rapido.vulto.iter().zip(&pesado.vulto) {
+                for (rapido, pesado) in rapido.vulto.caixas.iter().zip(&pesado.vulto.caixas) {
                     let desvio = (rapido.centro - pesado.centro).length();
                     assert!(desvio < 1e-6, "aos {decimo} décimos, {desvio} no corpo");
                 }
@@ -317,6 +423,151 @@ mod testes {
         assert!((partida.olhar(&Ajustes::default()).olhos.y - 1.62).abs() < 1e-9);
         partida.avancar(PASSO);
         assert!(partida.olhar(&Ajustes::default()).olhos.y < 1.60);
+    }
+
+    #[test]
+    fn a_camera_de_fora_mostra_o_corpo_e_nao_muda_o_caminho_dele() {
+        let ajustes = Ajustes::default();
+        let jogar_de = |trocas: usize| {
+            let mut partida = Partida::comecar();
+            for _ in 0..trocas {
+                partida.trocar_enquadramento();
+            }
+            partida.mudar_tecla(KeyCode::KeyW, true);
+            partida.mudar_tecla(KeyCode::Space, true);
+            let mut caminho = Vec::new();
+            for quadro in 0..800 {
+                partida.girar((0.7, if quadro < 400 { 0.4 } else { -0.5 }), 0.15);
+                partida.avancar(QUADRO);
+                partida.enquadrar(&ajustes, LARGA, QUADRO);
+                let olhar = partida.olhar(&ajustes);
+                assert!(!partida.mundo.tem_bloco(olhar.olhos.floor().as_ivec3()));
+                assert!(trocas > 0 || !olhar.vulto.aparece);
+                caminho.push((partida.corpo.pes, olhar.vulto.caixas));
+            }
+            (caminho, partida)
+        };
+        let (dos_olhos, _) = jogar_de(0);
+        for (trocas, sinal) in [(1, -1.0), (2, 1.0)] {
+            let (de_fora, partida) = jogar_de(trocas);
+            assert!(de_fora == dos_olhos);
+            let olhar = partida.olhar(&ajustes);
+            let ate_a_camera = olhar.olhos - partida.achar_olhos();
+            assert!(ate_a_camera.dot(partida.camera.medir_frente()) * sinal > 0.0);
+        }
+    }
+
+    /// Os pontos do canto e do meio da imagem, no lugar mais perto que aparece.
+    fn achar_borda(olhar: &Olhar, proporcao: f32) -> Vec<DVec3> {
+        let volta = olhar.calcular_visao(proporcao).inverse();
+        let lado = |n: i32| (n % 5 - 2) as f32 / 2.0;
+        (0..25)
+            .map(|n| {
+                let ponto = volta.project_point3(glam::Vec3::new(lado(n), lado(n / 5), 1.0));
+                olhar.olhos + ponto.as_dvec3()
+            })
+            .collect()
+    }
+
+    /// Já aconteceu: com a visão aberta e perto de um barranco, um canto da imagem entrava na
+    /// terra e mostrava o céu.
+    #[test]
+    fn com_a_visao_mais_aberta_o_canto_da_imagem_nao_entra_no_barranco() {
+        let mut ajustes = Ajustes::default();
+        for _ in 0..200 {
+            ajustes.apertar(KeyCode::ArrowUp);
+        }
+        while ajustes.intensidade().corrida < 2.0 {
+            ajustes.apertar(KeyCode::Digit3);
+        }
+        // Na janela muito larga, a imagem já começava dentro da parede, mesmo dos olhos.
+        for (proporcao, trocas, giro) in [
+            (LARGA, 1, (-25.0, -75.0)),
+            (2.0 * LARGA, 1, (-25.0, -75.0)),
+            (2.0 * LARGA, 0, (0.0, 0.0)),
+            (2.0 * LARGA, 1, (0.0, 0.0)),
+            (2.0 * LARGA, 2, (0.0, 0.0)),
+        ] {
+            let mut partida = Partida::comecar();
+            partida.levar(DVec3::new(13.695, 0.0, -9.0));
+            for _ in 0..trocas {
+                partida.trocar_enquadramento();
+            }
+            partida.mudar_tecla(KeyCode::KeyW, true);
+            partida.mudar_tecla(KeyCode::ControlLeft, true);
+            for quadro in 0..300 {
+                if quadro == 240 {
+                    partida.girar(giro, 1.0);
+                }
+                partida.avancar(QUADRO);
+                partida.enquadrar(&ajustes, proporcao, QUADRO);
+                for ponto in achar_borda(&partida.olhar(&ajustes), proporcao) {
+                    assert!(
+                        !partida.mundo.tem_bloco(ponto.floor().as_ivec3()),
+                        "no quadro {quadro}, com {proporcao}, a imagem corta o bloco em {ponto}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Já aconteceu: olhando para cima, a câmera ficava dentro da canela. De frente, na corrida
+    /// contra a escada, ela entrava no tronco.
+    #[test]
+    fn a_camera_nunca_mostra_o_corpo_por_dentro() {
+        let ajustes = Ajustes::default();
+        let de_lado = &[KeyCode::KeyD][..];
+        let correndo = &[KeyCode::KeyW, KeyCode::ControlLeft][..];
+        for (trocas, altura, teclas) in [
+            (1, -87.0, de_lado),
+            (2, 87.0, de_lado),
+            (2, 72.0, correndo),
+            (1, -60.0, correndo),
+        ] {
+            let mut partida = Partida::comecar();
+            for _ in 0..trocas {
+                partida.trocar_enquadramento();
+            }
+            partida.girar((0.0, altura), 1.0);
+            for quadro in 0..600 {
+                for tecla in teclas {
+                    partida.mudar_tecla(*tecla, quadro >= 200);
+                }
+                partida.avancar(QUADRO);
+                partida.enquadrar(&ajustes, LARGA, QUADRO);
+                let olhar = partida.olhar(&ajustes);
+                for ponto in achar_borda(&olhar, LARGA) {
+                    let ponto = Caixa::reta(ponto, DVec3::splat(1e-6));
+                    let corta = olhar
+                        .vulto
+                        .caixas
+                        .iter()
+                        .any(|caixa| caixa.encosta_em(&ponto));
+                    assert!(!(corta && olhar.vulto.aparece), "no quadro {quadro}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn olhando_para_cima_o_corpo_nao_pisca() {
+        for altura in [-89.0, -80.0, -75.0, -70.0, -60.0] {
+            let mut partida = Partida::comecar();
+            partida.trocar_enquadramento();
+            partida.girar((180.0, altura), 1.0);
+            partida.mudar_tecla(KeyCode::KeyW, true);
+            let mut aparece = Vec::new();
+            for _ in 0..800 {
+                partida.avancar(QUADRO);
+                partida.enquadrar(&Ajustes::default(), LARGA, QUADRO);
+                aparece.push(partida.olhar(&Ajustes::default()).vulto.aparece);
+            }
+            let trocas = aparece.windows(2).filter(|par| par[0] != par[1]).count();
+            assert!(
+                trocas <= 2,
+                "a {altura} graus, o corpo piscou {trocas} vezes"
+            );
+        }
     }
 
     #[test]

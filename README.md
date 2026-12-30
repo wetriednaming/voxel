@@ -41,6 +41,7 @@ Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre c
 | 4, 5, 6 e 7 | Ligam e desligam a sombra das quinas, a sombra do sol, as cores do dia e os fachos de luz. Os fachos só aparecem com a sombra do sol e as cores ligadas |
 | 8 | Vai para o próximo momento do dia: manhã, meio-dia, entardecer, noite e amanhecer |
 | 9 | Faz o sol andar ou parar. Um dia inteiro passa em quatro minutos |
+| F | Passa a câmera para trás do jogador, para a frente dele e de volta aos olhos |
 | F3 | Mostra e esconde o FPS: o atual, a média, o 1% low e o 0,1% low dos últimos 10 segundos |
 | 0 | Muda o volume do som, de 0% a 100% |
 | 1, 2 e 3 | Mudam o balanço, o pouso e a visão na corrida, de 0% a 200% |

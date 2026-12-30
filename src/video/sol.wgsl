@@ -3,7 +3,7 @@
 
 const MAPAS = 3;
 // As caixas do corpo do jogador.
-const CAIXAS = 6;
+const CAIXAS = 12;
 const MINUTOS = 2;
 
 // Até onde a vista vai, em blocos, e onde a neblina começa.
@@ -37,6 +37,15 @@ struct Caixa {
     lados: array<vec4<f32>, 3>,
 }
 
+// A mesma caixa no mundo, a partir dos olhos.
+struct CaixaNoMundo {
+    centro: vec4<f32>,
+    // Do centro até o meio de três faces. O quarto número é um sobre o quadrado do tamanho.
+    meios: array<vec4<f32>, 3>,
+    cor_da_frente: vec4<f32>,
+    cor_dos_lados: vec4<f32>,
+}
+
 struct Sol {
     // Leva um ponto da tela de volta para uma direção no mundo.
     volta: mat4x4<f32>,
@@ -47,8 +56,8 @@ struct Sol {
     cima: vec4<f32>,
     // Os quatro lados do que a câmera vê, apontando para dentro.
     bordas: array<vec4<f32>, 4>,
-    // Quanto a névoa brilha em cada bloco de luz, o máximo que a poeira brilha, a altura dos
-    // olhos no mundo e até onde o corpo faz sombra em volta deles. Sem corpo, é zero.
+    // Quanto a névoa brilha em cada bloco de luz, o máximo que a poeira brilha e a altura dos
+    // olhos no mundo.
     ar: vec4<f32>,
     // Onde os olhos estão no desenho do vento, que se repete, e há quantos segundos ele sopra.
     vento: vec4<f32>,
@@ -61,7 +70,11 @@ struct Sol {
     horizonte: vec4<f32>,
     zenite: vec4<f32>,
     sombras: array<Sombra, MINUTOS>,
+    // Onde o meio do corpo cai no papel, a caixa mais perto do sol e até onde o corpo faz sombra em
+    // volta do meio. Sem corpo, é zero.
+    volta_do_corpo: vec4<f32>,
     corpo: array<Caixa, CAIXAS>,
+    caixas: array<CaixaNoMundo, CAIXAS>,
 }
 
 @group(1) @binding(0) var<uniform> sol: Sol;
@@ -76,7 +89,9 @@ fn achar_no_papel(dos_olhos: vec3<f32>, minuto: i32) -> vec2<f32> {
 // Quanto do sol o corpo do jogador tapa em um ponto do papel do sol de agora, de 0 a 1. O corpo
 // anda a cada quadro, e por isso não entra nos mapas: a sombra dele sai de uma conta.
 fn tapar_com_o_corpo(papel: vec2<f32>, altura: f32) -> f32 {
-    if dot(papel, papel) > sol.ar.w * sol.ar.w {
+    let do_meio = papel - sol.volta_do_corpo.xy;
+    let alcance = sol.volta_do_corpo.w;
+    if altura >= sol.volta_do_corpo.z || dot(do_meio, do_meio) >= alcance * alcance {
         return 0.0;
     }
     var tapado = 0.0;
