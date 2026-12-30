@@ -5,7 +5,7 @@ use std::{fmt::Write as _, fs, path::Path};
 use glam::DVec3;
 use winit::event_loop::ActiveEventLoop;
 
-use super::{HOJE, LUGARES, Lugar, SO_CONFERE, SOMBRA, VARIANTES, criar_bancada, guardar_foto};
+use super::{HOJE, LUGARES, Lugar, SO_CONFERE, VARIANTES, criar_bancada, guardar_foto};
 use crate::{
     Resultado,
     ajustes::Ajustes,
@@ -17,7 +17,12 @@ use crate::{
     video::medicao::{Bancada, Faces, Vista},
 };
 
-const TUDO: Partes = VARIANTES[VARIANTES.len() - 1].1;
+const TUDO_EM_PIXELS: Partes = VARIANTES[VARIANTES.len() - 1].1;
+/// Como o jogo abre.
+const TUDO: Partes = Partes {
+    em_pixels: false,
+    ..TUDO_EM_PIXELS
+};
 
 /// Quadros seguidos de cada vez.
 const PASSOS: usize = if SO_CONFERE { 3 } else { 20 };
@@ -62,7 +67,11 @@ fn fotografar_o_dia(bancada: &Bancada, faces: &Faces, pasta: &Path) -> Resultado
 }
 
 fn medir_tremor(bancada: &Bancada, faces: &Faces, arquivo: &Path) -> Resultado<()> {
-    let variantes = [("hoje", HOJE), ("sombra em pixels", SOMBRA), ("tudo", TUDO)];
+    let variantes = [
+        ("hoje", HOJE),
+        ("tudo", TUDO),
+        ("tudo, borda em pixels", TUDO_EM_PIXELS),
+    ];
     let mut linhas = String::from(
         "# em cada milhão de pixels, por quadro\nmovimento;lugar;hora;variante;mudam;tremem\n",
     );

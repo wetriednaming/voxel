@@ -38,7 +38,7 @@ impl Default for Ajustes {
             partes: Partes {
                 quinas: true,
                 sombra: true,
-                em_pixels: true,
+                em_pixels: false,
                 cor: true,
             },
         }
@@ -184,10 +184,10 @@ mod testes {
             repetir(&mut ajustes, tecla, 1);
         }
         assert!(!ajustes.partes().tem_alguma());
-        repetir(&mut ajustes, KeyCode::Digit7, 1);
         assert_eq!(ajustes.partes(), Partes::NENHUMA);
+        repetir(&mut ajustes, KeyCode::Digit7, 1);
         repetir(&mut ajustes, KeyCode::Digit5, 1);
-        assert_eq!(ajustes.partes().numero(), 2);
+        assert_eq!(ajustes.partes().numero(), 6);
     }
 
     #[test]

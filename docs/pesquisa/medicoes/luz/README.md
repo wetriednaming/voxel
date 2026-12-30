@@ -37,13 +37,13 @@ Nos quadros mais longos, cerca de 2% levam 1,4 ms a mais. O [controle](dados/con
 
 Conta, em cada milhão de pixels, os que mudam em um quadro e voltam no seguinte. São 20 quadros seguidos de cada vez, nos mesmos quatro lugares, de manhã e no entardecer. Os números estão em [tremor.csv](dados/tremor.csv).
 
-| O que se move           |  Hoje | Só a sombra do sol | Quinas, sombra e cor |
-| :---------------------- | ----: | -----------------: | -------------------: |
-| A câmera, no pior lugar | 2.739 |              2.439 |                2.491 |
-| O sol, no pior lugar    |     0 |                 15 |                  169 |
+| O que se move | Hoje | Tudo, com a borda lisa | Tudo, com a borda no pixel |
+| :-- | --: | --: | --: |
+| A câmera, no pior lugar | 2.739 | 2.514 | 2.491 |
+| O sol, no pior lugar | 0 | 584 | 169 |
 
 - **Andando**, a sombra não treme mais que o desenho de hoje.
-- **Com o sol andando**, há um pouco de tremor, mais no bosque ao entardecer. No pior caso, são cerca de 350 pixels de uma tela em 1080p.
+- **Com o sol andando**, a borda lisa treme mais que a pixelada. O pior caso é o bosque ao entardecer, com cerca de 1.200 pixels de uma tela em 1080p.
 - O sol anda no ritmo do teste, de um dia a cada quatro minutos. Um dia mais longo não foi medido.
 
 ## Capturas
@@ -75,7 +75,7 @@ As cinco horas do dia que a tecla 8 percorre, com tudo ligado:
 cargo run --release
 ```
 
-A luz já começa ligada, de manhã. O título da janela mostra o que está valendo.
+A luz já começa ligada, de manhã, com a borda da sombra lisa. O título da janela mostra o que está valendo.
 
 | Tecla | O que faz                                                            |
 | :---- | :------------------------------------------------------------------- |
