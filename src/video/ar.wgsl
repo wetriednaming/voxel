@@ -281,7 +281,7 @@ fn medir_ar(
         // da sombra: entre as folhas, por uma porta ou na beira de uma parede.
         poeira += luz
             * ar_da_fatia
-            * mix(POEIRA_NO_ABERTO, 1.0, smoothstep(0.18, 0.75, escuro.x))
+            * mix(POEIRA_NO_ABERTO, 1.0, smoothstep(0.25, 1.0, escuro.x))
             * exp(-longe.x / ALCANCE_DA_POEIRA);
         // A poeira chega logo ao limite. Assim o facho fino aparece, e a porta aberta não ofusca.
         let soma = brilho.x * nevoa + brilho.y * (1.0 - exp(-2.0 * poeira));

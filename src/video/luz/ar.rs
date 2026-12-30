@@ -29,7 +29,7 @@ const FATIAS: u32 = 128;
 const FORMATO: vk::Format = vk::Format::R16_SFLOAT;
 
 /// O máximo que a poeira brilha.
-pub const POEIRA: f32 = 0.16;
+pub const POEIRA: f32 = 0.125;
 
 /// De quantos em quantos blocos o desenho do vento se repete, e para onde ele sopra, em blocos por
 /// segundo.
