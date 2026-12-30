@@ -160,6 +160,26 @@ fn a_cabeca_desce_duas_vezes_e_vai_para_os_lados_uma_vez_por_passada() {
     assert!((descendo.count() as i32 - 500).abs() <= 2);
 }
 
+#[test]
+fn o_pe_apoia_quando_a_camera_esta_mais_baixa() {
+    let animacao = Animacao {
+        forca: Mola {
+            valor: 1.0,
+            velocidade: 0.0,
+        },
+        ..Animacao::default()
+    };
+    let medir = |andado: f64| animacao.calcular(andado, CHEIO);
+    for apoio in 1..=6 {
+        let andado = medir_apoio(apoio);
+        assert_eq!(contar_apoios(andado), apoio);
+        assert_eq!(contar_apoios(andado - 1e-9), apoio - 1);
+        assert!((medir(andado).altura + ALTURA_DO_BALANCO).abs() < 1e-9);
+        // Nos ímpares, quem está à frente é a perna direita.
+        assert_eq!(medir(andado).perna > 0.0, apoio % 2 == 1);
+    }
+}
+
 /// Na primeira versão, a cabeça passava de 2 blocos por segundo na corrida, e enjoava.
 #[test]
 fn nem_na_corrida_a_cabeca_se_mexe_rapido() {

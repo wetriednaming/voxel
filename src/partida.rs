@@ -13,6 +13,7 @@ use crate::{
     corpo::Corpo,
     dia::Dia,
     mundo::Mundo,
+    pisada::{Compasso, Pisada},
     relogio::Relogio,
     terreno,
     vulto::{self, Pose, Vulto},
@@ -28,6 +29,8 @@ pub struct Partida {
     /// Onde o corpo estava no passo anterior.
     antes: Corpo,
     animacao: Animacao,
+    compasso: Compasso,
+    pisadas: Vec<Pisada>,
 }
 
 /// De onde e como o jogador vê o mundo em um quadro.
@@ -59,6 +62,8 @@ impl Partida {
             antes: corpo.clone(),
             corpo,
             animacao: Animacao::default(),
+            compasso: Compasso::default(),
+            pisadas: Vec::new(),
         }
     }
 
@@ -78,9 +83,16 @@ impl Partida {
 
     pub fn avancar(&mut self, tempo: Duration) {
         self.dia.avancar(tempo);
+        self.pisadas.clear();
         for trecho in self.relogio.avancar(tempo) {
             let segundos = trecho.tempo.as_secs_f64();
             self.animacao.avancar(&self.corpo, segundos);
+            self.pisadas.extend(self.compasso.andar(
+                [&self.antes, &self.corpo],
+                trecho.fracao,
+                self.camera.direcao(),
+                &self.mundo,
+            ));
             if trecho.termina_em_passo {
                 self.dar_um_passo();
             }
@@ -91,8 +103,27 @@ impl Partida {
         self.antes = self.corpo.clone();
         // O desenho chega agora ao fim do passo anterior, e só agora mostra o pouso.
         self.animacao.pousar(self.antes.queda);
+        if self.antes.queda > 0.0 {
+            self.pisadas
+                .extend(self.compasso.pousar(&self.antes, &self.mundo));
+        }
         let pedido = self.comandos.ler();
         self.corpo.andar(pedido, self.camera.direcao(), &self.mundo);
+    }
+
+    /// Os toques no chão que aconteceram no último quadro.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "quem lê é o som, que ainda não existe")
+    )]
+    pub fn pisadas(&self) -> &[Pisada] {
+        &self.pisadas
+    }
+
+    #[cfg(test)]
+    pub fn levar(&mut self, pes: DVec3) {
+        self.corpo = Corpo::nascer(pes);
+        self.antes = self.corpo.clone();
     }
 
     /// Os olhos ficam entre o passo anterior e o atual. Desenhar só nos passos faria o

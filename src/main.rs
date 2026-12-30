@@ -15,6 +15,7 @@ mod mundo;
 mod painel;
 mod partes;
 mod partida;
+mod pisada;
 mod quinas;
 mod relogio;
 mod terreno;

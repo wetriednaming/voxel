@@ -9,6 +9,11 @@ use crate::corpo::Corpo;
 /// segundo. Mais curta que isso, a câmera treme em vez de balançar.
 const PASSADA: f64 = 4.0;
 
+/// Quanto andou, em blocos, quando o primeiro pé apoia, e quanto anda até o outro. É onde
+/// a câmera chega ao ponto mais baixo do balanço, para o som e a imagem baterem juntos.
+const PRIMEIRO_APOIO: f64 = PASSADA * 3.0 / 8.0;
+const ENTRE_APOIOS: f64 = PASSADA / 2.0;
+
 /// Quanto a cabeça sobe e desce, e vai para os lados, em blocos. O Arthur escolheu
 /// jogando: com pouco mais da metade disso, a sensação de movimento some. Para não
 /// enjoar, a imagem não inclina e o pé não dá tranco ao bater no chão.
@@ -113,6 +118,16 @@ impl Animacao {
             abertura: 1.0 + ABERTURA * self.corrida.valor * quanto.corrida,
         }
     }
+}
+
+/// Quantas vezes um pé já apoiou no chão, para quem andou esta distância.
+pub fn contar_apoios(andado: f64) -> u64 {
+    ((andado - PRIMEIRO_APOIO) / ENTRE_APOIOS + 1.0) as u64
+}
+
+/// Quanto o corpo andou até um apoio. O primeiro é o 1.
+pub fn medir_apoio(apoio: u64) -> f64 {
+    PRIMEIRO_APOIO + ENTRE_APOIOS * (apoio as f64 - 1.0)
 }
 
 #[cfg(test)]

@@ -4,7 +4,7 @@ use glam::DVec3;
 
 use crate::mundo::Mundo;
 
-const LARGURA: f64 = 0.6;
+pub const LARGURA: f64 = 0.6;
 const ALTURA: f64 = 1.8;
 
 /// Encostar não é bater. Sem esta folga, o arredondamento faria o corpo encostado em

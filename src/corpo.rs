@@ -79,6 +79,10 @@ impl Corpo {
         self.esta_correndo
     }
 
+    pub fn esta_agachado(&self) -> bool {
+        self.altura_dos_olhos < OLHOS_EM_PE
+    }
+
     /// O quanto andou de lado no último passo, em blocos por segundo.
     pub fn medir_velocidade(&self) -> f64 {
         self.passo / PASSO.as_secs_f64()
