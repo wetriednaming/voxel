@@ -15,6 +15,8 @@ O Arthur testou a primeira em 30/12/2026 e gostou dos fachos dentro da gruta. No
 | O corpo não interage com a luz | O jogador faz sombra no chão, nas paredes e no ar. Quem para na porta da gruta corta o facho |
 | Há defeitos na imagem | Ele não disse quais. Os que a Claire achou estão [mais abaixo](#defeitos-achados) |
 
+No mesmo dia, ele viu a segunda versão e achou os fachos fortes demais. A névoa caiu para 40% do que era, e a poeira, para 78%. A poeira também passou a pedir mais sombra em volta para aparecer. Os números e as imagens daqui são dessa versão mais fraca, que ele ainda não viu.
+
 ## Como funciona
 
 - **O ar brilha onde o sol passa e some na sombra.** A conta usa os mapas da sombra do chão, então o facho sempre combina com ela.
@@ -32,13 +34,13 @@ Tempo da placa de vídeo por quadro, em milissegundos, com o jogador e o sol and
 
 | O sol | O que se mede | Terreno de teste, 1080p | Terreno cheio, 1080p | Terreno de teste, 4K | Terreno cheio, 4K |
 | :-- | :-- | --: | --: | --: | --: |
-| Fora da vista | Sem os fachos | 0,179 | 0,241 | 0,667 | 0,729 |
-| Fora da vista | Com os fachos | 0,303 | 0,372 | 0,868 | 0,943 |
-| À frente | Sem os fachos | 0,092 | 0,156 | 0,287 | 0,327 |
-| À frente | Com os fachos | 0,407 | 0,481 | 0,665 | 0,713 |
+| Fora da vista | Sem os fachos | 0,179 | 0,246 | 0,654 | 0,747 |
+| Fora da vista | Com os fachos | 0,303 | 0,378 | 0,898 | 1,022 |
+| À frente | Sem os fachos | 0,091 | 0,157 | 0,286 | 0,326 |
+| À frente | Com os fachos | 0,408 | 0,484 | 0,724 | 0,827 |
 
-- **Os fachos custam 0,12 ms em 1080p, e 0,32 ms com o sol à frente.** A primeira versão custava 0,07 e 0,19 ms. O aumento vem de olhar em volta de cada ponto do ar e do vento.
-- **No quadro que refaz os seis mapas de sombra,** o total vai de 0,61 ms, no terreno de teste em 1080p, a 1,58 ms, no cheio em 4K. Com o vento, metade deles é refeita seis vezes por segundo, mesmo com o sol parado.
+- **Os fachos custam 0,12 ms em 1080p, e 0,32 ms com o sol à frente.** A primeira versão custava 0,07 e 0,19 ms. O aumento vem de olhar em volta de cada ponto do ar e do vento. Enfraquecer os fachos não mudou o peso em 1080p. Em 4K, os números variam até 0,11 ms de uma rodada para outra.
+- **No quadro que refaz os seis mapas de sombra,** o total vai de 0,61 ms, no terreno de teste em 1080p, a 1,71 ms, no cheio em 4K. Com o vento, metade deles é refeita seis vezes por segundo, mesmo com o sol parado.
 - **A memória cresce 8 MiB,** como antes.
 
 ## Tremor
@@ -48,15 +50,15 @@ O vento sopra, o sol anda, a câmera anda ou a câmera gira, por 40 quadros, em 
 | O que se move | Sem os fachos | Com os fachos |
 | :------------ | ------------: | ------------: |
 | O vento       |             0 |             0 |
-| O sol         |           0,1 |           0,9 |
-| A câmera anda |         6.522 |         6.289 |
-| A câmera gira |        52.380 |        40.235 |
+| O sol         |           0,1 |           0,5 |
+| A câmera anda |         6.522 |         6.400 |
+| A câmera gira |        52.380 |        45.995 |
 
-- **Com a câmera parada, os fachos não tremem.** Eles se movem devagar: clareiam e escurecem de novo em até 0,9% da tela, no bosque, em dois terços de segundo. É o vento nas folhas.
-- **Com o sol andando depressa,** esse vaivém chega a 2% da tela.
-- **Com a câmera em movimento, a textura dos blocos já pisca sem eles.** Com os fachos, 22 das 24 comparações têm menos pixels piscando ou o mesmo tanto, e duas têm mais: 3% no bosque e 17% no lugar onde o jogo começa, às nove.
+- **Com a câmera parada, os fachos não tremem.** Eles se movem devagar: clareiam e escurecem de novo em até 0,6% da tela, no bosque, em dois terços de segundo. É o vento nas folhas.
+- **Com o sol andando depressa,** esse vaivém chega a 1,2% da tela.
+- **Com a câmera em movimento, a textura dos blocos já pisca sem eles.** Com os fachos, 23 das 24 comparações têm menos pixels piscando ou o mesmo tanto, e uma tem 0,1% a mais: a gruta, às nove.
 - **Os números menores não provam que a imagem melhorou.** A névoa diminui o contraste, e a contagem só vê mudanças de 8 níveis ou mais.
-- **Nada salta nas viradas.** Às seis, ao meio-dia, às dezoito e à meia-noite, a maior mudança é de 8 níveis em 255, em 6 de cada milhão de pixels.
+- **Nada salta nas viradas.** Às seis, ao meio-dia, às dezoito e à meia-noite, a maior mudança é de 6 níveis em 255.
 - **O que está fora da tela é pulado,** com metade do tempo na média. Em 54 vistas, a imagem sai idêntica à da conta completa.
 
 ## Com a janela aberta
@@ -65,10 +67,10 @@ Os números do F3, com o mesmo roteiro que correu e pulou sozinho na [medição 
 
 | O que se mede | Média | 1% low | 0,1% low |
 | :------------ | ----: | -----: | -------: |
-| Sem os fachos | 4.853 |  1.870 |    1.593 |
-| Com os fachos | 2.788 |  1.277 |    1.191 |
-| Sem os fachos | 4.798 |  1.757 |    1.096 |
-| Com os fachos | 2.796 |  1.258 |    1.074 |
+| Sem os fachos | 4.692 |  1.249 |      426 |
+| Com os fachos | 2.756 |  1.277 |    1.180 |
+| Sem os fachos | 4.920 |  1.881 |    1.631 |
+| Com os fachos | 2.781 |  1.274 |    1.171 |
 
 **A média cai 42%, porque o quadro ainda é muito leve.** Cada um demora 0,15 ms a mais. Em um jogo a 240 FPS, isso seria 4% do tempo do quadro.
 
