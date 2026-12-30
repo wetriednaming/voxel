@@ -1,7 +1,7 @@
 //! Traduz os shaders e abre as texturas para a placa de vídeo. Um erro neles para a compilação, e não
 //! o jogo aberto, e ninguém precisa do Vulkan SDK para compilar.
 
-use std::{env, error::Error, fs, io::BufReader, path::Path};
+use std::{collections::HashSet, env, error::Error, fs, io::BufReader, path::Path};
 
 use naga::{
     back::spv,
@@ -17,6 +17,13 @@ const LUZ: &str = "src/video/luz.wgsl";
 const AR: &str = "src/video/ar.wgsl";
 /// O que os dois de cima têm em comum.
 const SOL: &str = "src/video/sol.wgsl";
+
+// Os números que o SPIR-V dá a cada coisa, com os nomes de lá.
+const OP_TYPE_ARRAY: u32 = 28;
+const OP_TYPE_POINTER: u32 = 32;
+const OP_DECORATE: u32 = 71;
+const ARRAY_STRIDE: u32 = 6;
+const WORKGROUP: u32 = 4;
 
 /// As partes de `luz.wgsl`. A ordem é a dos bits do número de cada variante.
 const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "TEM_COR", "TEM_FACHOS"];
@@ -103,9 +110,36 @@ fn traduzir(texto: &str, origem: &str, nome: &str) -> Result<(), Box<dyn Error>>
         zero_initialize_workgroup_memory: spv::ZeroInitializeWorkgroupMemoryMode::None,
         ..spv::Options::default()
     };
-    let palavras = spv::write_vec(&modulo, &analise, &opcoes, None)?;
+    let palavras = tirar_passos(&spv::write_vec(&modulo, &analise, &opcoes, None)?);
     let bytes: Vec<u8> = palavras.iter().flat_map(|p| p.to_ne_bytes()).collect();
     let destino = Path::new(&env::var("OUT_DIR")?).join(format!("{nome}.spv"));
     fs::write(destino, bytes)?;
     Ok(())
+}
+
+/// O naga escreve em toda lista quantos bytes separam um item do outro. Na memória do grupo, quem
+/// escolhe isso é a placa, e o Vulkan recusa o shader que traz o número.
+fn tirar_passos(palavras: &[u32]) -> Vec<u32> {
+    let (cabecalho, mut resto) = palavras.split_at(5);
+    let mut instrucoes = Vec::new();
+    while let Some(primeira) = resto.first() {
+        let (instrucao, depois) = resto.split_at((primeira >> 16) as usize);
+        instrucoes.push(instrucao);
+        resto = depois;
+    }
+    let separar = |instrucao: &[u32]| (instrucao[0] & 0xffff, instrucao[1..].to_vec());
+    // Todo tipo vem antes de quem o usa. De trás para a frente, uma volta acha as listas de listas.
+    let mut do_grupo = HashSet::new();
+    for instrucao in instrucoes.iter().rev() {
+        match separar(instrucao) {
+            (OP_TYPE_POINTER, campos) if campos[1] == WORKGROUP => do_grupo.insert(campos[2]),
+            (OP_TYPE_ARRAY, campos) if do_grupo.contains(&campos[0]) => do_grupo.insert(campos[1]),
+            _ => false,
+        };
+    }
+    instrucoes.retain(|instrucao| match separar(instrucao) {
+        (OP_DECORATE, campos) => campos[1] != ARRAY_STRIDE || !do_grupo.contains(&campos[0]),
+        _ => true,
+    });
+    [vec![cabecalho], instrucoes].concat().concat()
 }
