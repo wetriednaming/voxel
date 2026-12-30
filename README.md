@@ -39,6 +39,7 @@ Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre c
 | ← e → | Mudam a sensibilidade, na mesma escala do Minecraft |
 | ↓ e ↑ | Mudam o campo de visão |
 | T | Troca o estilo das texturas |
+| F3 | Mostra e esconde o FPS: o atual, a média, o 1% low e o 0,1% low dos últimos 10 segundos |
 | 1, 2 e 3 | Mudam o balanço, o pouso e a visão na corrida, de 0% a 200% |
 
 ## Licença

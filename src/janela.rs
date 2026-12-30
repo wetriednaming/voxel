@@ -9,7 +9,16 @@ use winit::{
     window::{Window, WindowId},
 };
 
-use crate::{Resultado, ajustes::Ajustes, malha, mouse::Mouse, partida::Partida, video::Video};
+use crate::{
+    Resultado,
+    ajustes::Ajustes,
+    contador::{Contador, Leitura},
+    malha,
+    mouse::Mouse,
+    painel::{self, Linha},
+    partida::Partida,
+    video::Video,
+};
 
 /// Abre a janela e só devolve quando ela fecha.
 pub fn abrir() -> Resultado<()> {
@@ -21,6 +30,8 @@ pub fn abrir() -> Resultado<()> {
         ajustes: Ajustes::default(),
         partida: Partida::comecar(),
         ultimo_quadro: Instant::now(),
+        contador: Contador::default(),
+        texto_do_contador: painel::escrever(Leitura::default()),
         falha: None,
     };
     ciclo.run_app(&mut jogo)?;
@@ -34,6 +45,8 @@ struct Jogo {
     ajustes: Ajustes,
     partida: Partida,
     ultimo_quadro: Instant,
+    contador: Contador,
+    texto_do_contador: [Linha; 4],
     falha: Option<Box<dyn std::error::Error>>,
 }
 
@@ -56,10 +69,20 @@ impl Jogo {
             return Ok(());
         };
         let agora = Instant::now();
-        self.partida.avancar(agora - self.ultimo_quadro);
+        let tempo = agora - self.ultimo_quadro;
+        self.partida.avancar(tempo);
+        // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
+        if self.contador.contar(tempo) {
+            self.texto_do_contador = painel::escrever(self.contador.ler());
+        }
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
-        video.desenhar(olhar.olhos, self.ajustes.estilo(), |proporcao| {
+        let linhas: &[Linha] = if self.ajustes.mostra_fps() {
+            &self.texto_do_contador
+        } else {
+            &[]
+        };
+        video.desenhar(olhar.olhos, self.ajustes.estilo(), linhas, |proporcao| {
             olhar.calcular_visao(proporcao)
         })
     }
@@ -115,6 +138,7 @@ impl ApplicationHandler for Jogo {
             WindowEvent::CloseRequested => ciclo.exit(),
             WindowEvent::Resized(tamanho) => {
                 video.mudar_tamanho();
+                self.contador.pular_o_proximo();
                 ciclo.set_control_flow(escolher_ritmo(tamanho));
                 self.acompanhar_a_janela(janela);
             }

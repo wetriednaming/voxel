@@ -24,6 +24,7 @@ pub struct Ajustes {
     corrida: i32,
     /// O lugar do estilo das texturas em `ESTILOS`.
     estilo: usize,
+    mostra_fps: bool,
 }
 
 impl Default for Ajustes {
@@ -35,6 +36,7 @@ impl Default for Ajustes {
             pouso: 100,
             corrida: 100,
             estilo: 0,
+            mostra_fps: false,
         }
     }
 }
@@ -51,6 +53,7 @@ impl Ajustes {
             KeyCode::Digit2 => avancar_efeito(&mut self.pouso),
             KeyCode::Digit3 => avancar_efeito(&mut self.corrida),
             KeyCode::KeyT => self.estilo = (self.estilo + 1) % ESTILOS.len(),
+            KeyCode::F3 => self.mostra_fps = !self.mostra_fps,
             _ => return false,
         }
         true
@@ -79,9 +82,13 @@ impl Ajustes {
         self.estilo
     }
 
+    pub fn mostra_fps(&self) -> bool {
+        self.mostra_fps
+    }
+
     pub fn descrever(&self) -> String {
         format!(
-            "textura {} (T), sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3)",
+            "textura {} (T), sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3), FPS (F3)",
             ESTILOS[self.estilo],
             self.sensibilidade,
             self.campo_de_visao,
@@ -154,6 +161,16 @@ mod testes {
         for esperado in [1, 2, 3, 0] {
             repetir(&mut ajustes, KeyCode::KeyT, 1);
             assert_eq!(ajustes.estilo(), esperado);
+        }
+    }
+
+    #[test]
+    fn o_fps_comeca_escondido_e_a_mesma_tecla_liga_e_desliga() {
+        let mut ajustes = Ajustes::default();
+        assert!(!ajustes.mostra_fps());
+        for esperado in [true, false] {
+            repetir(&mut ajustes, KeyCode::F3, 1);
+            assert_eq!(ajustes.mostra_fps(), esperado);
         }
     }
 

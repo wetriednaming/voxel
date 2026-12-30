@@ -5,9 +5,11 @@ mod cadeia;
 mod envio;
 mod instancia;
 mod memoria;
+mod painel;
 mod placa;
 mod profundidade;
 mod quadro;
+mod receita;
 mod recursos;
 mod superficie;
 mod terreno;
@@ -20,10 +22,11 @@ use ash::vk;
 use glam::{DVec3, Mat4};
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
-use crate::{Resultado, malha::Retangulo};
+use crate::{Resultado, malha::Retangulo, painel::Linha};
 use blocos::Blocos;
 use cadeia::Cadeia;
 use instancia::Instancia;
+use painel::Painel;
 use placa::{Placa, pode_destruir};
 use quadro::Quadro;
 use superficie::Superficie;
@@ -50,6 +53,7 @@ pub struct Video {
     atual: usize,
     cadeia: Option<Cadeia>,
     blocos: Option<Blocos>,
+    painel: Option<Painel>,
     terreno: Option<Terreno>,
     texturas: Option<Texturas>,
     precisa_refazer: bool,
@@ -72,6 +76,7 @@ impl Video {
             atual: 0,
             cadeia: None,
             blocos: None,
+            painel: None,
             terreno: Some(Terreno::criar(&placa, faces)?),
             texturas: Some(Texturas::criar(&placa)?),
             precisa_refazer: true,
@@ -95,11 +100,13 @@ impl Video {
 
     /// Desenha um quadro. Não faz nada enquanto a janela está minimizada.
     ///
-    /// `calcular_visao` recebe a largura da imagem dividida pela altura.
+    /// `linhas` é o texto por cima do mundo, e pode vir vazio. `calcular_visao` recebe a
+    /// largura da imagem dividida pela altura.
     pub fn desenhar(
         &mut self,
         olhos: DVec3,
         estilo: usize,
+        linhas: &[Linha],
         calcular_visao: impl FnOnce(f32) -> Mat4,
     ) -> Resultado<()> {
         if self.precisa_refazer {
@@ -108,7 +115,8 @@ impl Video {
         if self.precisa_refazer {
             return Ok(());
         }
-        let (Some(cadeia), Some(blocos)) = (&self.cadeia, &self.blocos) else {
+        let (Some(cadeia), Some(blocos), Some(painel)) = (&self.cadeia, &self.blocos, &self.painel)
+        else {
             return Ok(());
         };
         let (Some(terreno), Some(texturas)) = (&self.terreno, &self.texturas) else {
@@ -130,7 +138,12 @@ impl Video {
         let visao = calcular_visao(tamanho.width as f32 / tamanho.height as f32);
         quadro.enviar(cadeia, imagem, |comandos| {
             // SAFETY: `enviar` chama isto no meio do desenho.
-            unsafe { blocos.desenhar(comandos, tamanho, visao, &cena) };
+            unsafe {
+                blocos.desenhar(comandos, tamanho, visao, &cena);
+                if !linhas.is_empty() {
+                    painel.desenhar(comandos, tamanho, linhas);
+                }
+            }
         })?;
         self.precisa_refazer = !cadeia.mostrar(imagem)?;
         self.atual = (self.atual + 1) % self.quadros.len();
@@ -154,6 +167,7 @@ impl Video {
                 && let Some(texturas) = &self.texturas
             {
                 self.blocos = Some(Blocos::criar(&self.placa, nova.formato, texturas)?);
+                self.painel = Some(Painel::criar(&self.placa, nova.formato)?);
             }
             self.cadeia = Some(nova);
         }
@@ -169,6 +183,7 @@ impl Drop for Video {
             mem::forget(mem::take(&mut self.quadros));
             mem::forget(self.cadeia.take());
             mem::forget(self.blocos.take());
+            mem::forget(self.painel.take());
             mem::forget(self.terreno.take());
             mem::forget(self.texturas.take());
         }
