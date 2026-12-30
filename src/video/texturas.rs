@@ -40,8 +40,7 @@ impl Texturas {
             .array_layers(CAMADAS)
             .samples(vk::SampleCountFlags::TYPE_1)
             .usage(vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_DST);
-        let (imagem, memoria) = memoria::criar_imagem(placa, &descricao)?;
-        copiar_pixels(placa, imagem.alca)?;
+        let (imagem, memoria) = copiar_pixels(placa, memoria::criar_imagem(placa, &descricao)?)?;
         let vista = recursos::criar_vista(
             placa,
             &vk::ImageViewCreateInfo::default()
@@ -72,7 +71,10 @@ impl Texturas {
     }
 }
 
-fn copiar_pixels(placa: &Rc<Placa>, imagem: vk::Image) -> Resultado<()> {
+type ImagemComMemoria = (Recurso<vk::Image>, Recurso<vk::DeviceMemory>);
+
+fn copiar_pixels(placa: &Rc<Placa>, destino: ImagemComMemoria) -> Resultado<ImagemComMemoria> {
+    let imagem = destino.0.alca;
     let niveis = montar_niveis();
     let origem = Tampao::criar_com(placa, &niveis.concat())?;
     let mut inicio = 0;
@@ -108,7 +110,8 @@ fn copiar_pixels(placa: &Rc<Placa>, imagem: vk::Image) -> Resultado<()> {
         .dst_access_mask(vk::AccessFlags2::SHADER_SAMPLED_READ)
         .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
         .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
-    enviar_e_esperar(placa, |comandos| {
+    let em_uso = (origem, destino);
+    let (_, destino) = enviar_e_esperar(placa, em_uso, |comandos, (origem, _)| {
         let (antes, depois) = ([receber], [ler]);
         let api = &placa.api;
         // SAFETY: os comandos estão sendo gravados, e a origem tem todos os níveis.
@@ -129,7 +132,8 @@ fn copiar_pixels(placa: &Rc<Placa>, imagem: vk::Image) -> Resultado<()> {
                 &vk::DependencyInfo::default().image_memory_barriers(&depois),
             );
         }
-    })
+    })?;
+    Ok(destino)
 }
 
 fn medir_nivel(nivel: u32) -> vk::Extent3D {
