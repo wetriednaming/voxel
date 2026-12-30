@@ -10,7 +10,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. [A medida da câmera](https://github.com/wetriednaming/voxel/issues/26). [Os números](docs/pesquisa/medicoes/resposta-da-camera/README.md) saíram e esperam a revisão da Yuna. O jogo leva 0,61 ms do mouse até enviar o quadro.
+1. [A medida da câmera](https://github.com/wetriednaming/voxel/issues/26). [Os números](docs/pesquisa/medicoes/resposta-da-camera/README.md) saíram e esperam a revisão da Yuna. O jogo leva 0,61 ms do mouse até enviar o quadro. Depois vem afinar parada, corrida, pulo e agachamento com o Arthur.
 2. [O custo dos fachos](https://github.com/wetriednaming/voxel/issues/54) olhando de frente e de costas para o sol.
 3. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 4. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).

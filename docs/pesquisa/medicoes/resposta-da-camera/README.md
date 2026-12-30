@@ -46,6 +46,19 @@ Com ela ligada, o jogo passa a esperar a tela a cada quadro. A causa dentro do d
 - **Solto:** é o mais parecido com o jogo de verdade. O quadro pronto leva de 4,3 a 9,0 ms para aparecer. Esperar a próxima troca de imagem explicaria de 0 a 4,2. Sobra uma troca inteira, e a suspeita é o Windows, que junta a janela com o resto da área de trabalho.
 - **Preso:** mostra quanto custa esperar a tela. O quadro pronto ainda fica uns 18 ms na fila, ou quatro trocas de imagem. Vale lembrar disso se um dia o jogo ganhar uma opção para limitar os quadros.
 
+## Pedir a imagem antes de ler o mouse
+
+O jogo lia o mouse e só depois esperava a tela entregar uma imagem para desenhar. Agora ele espera primeiro. Medi as duas versões uma atrás da outra:
+
+| Situação | Trecho | Antes | Depois |
+| :-- | :-- | --: | --: |
+| O jogo como ele é | Até enviar | 0,61 / 1,03 | 0,62 / 1,09 |
+| Preso aos 240 quadros, na janela | Até enviar | 6,32 / 8,46 | 2,40 / 4,50 |
+| Preso aos 240 quadros, na janela | Até a tela | 24,48 / 26,56 | 20,55 / 22,68 |
+
+- **No jogo de hoje, nada muda.** Ele quase nunca espera a tela, então não havia atraso para tirar.
+- **Quando o jogo espera a tela, o giro sai uns 4 ms mais novo.** Deve valer para placas que não têm o modo de mostrar só a imagem mais nova. Isso não foi testado em nenhuma.
+
 ## Como foi medido
 
 - **Os toques.** O programa pede ao Windows para mexer o mouse 40 unidades, em intervalos de 25 a 55 ms. O caminho é o mesmo de um mouse de verdade, dentro do jogo de verdade.
@@ -81,3 +94,5 @@ cargo run --release -- responder-tela saida
 | O jogo como ele é | [toques](jogo-toques.csv) | [quadros](jogo-quadros.csv) |
 | Com a hora da tela, solto | [toques](com-a-tela-solto-toques.csv) | [quadros](com-a-tela-solto-quadros.csv) |
 | Com a hora da tela, preso | [toques](com-a-tela-preso-toques.csv) | [quadros](com-a-tela-preso-quadros.csv) |
+| Depois do conserto, o jogo como ele é | [toques](conserto-jogo-toques.csv) | [quadros](conserto-jogo-quadros.csv) |
+| Depois do conserto, com a hora da tela | [toques](conserto-com-a-tela-toques.csv) | [quadros](conserto-com-a-tela-quadros.csv) |

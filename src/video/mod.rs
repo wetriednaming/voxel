@@ -58,6 +58,8 @@ pub struct Video {
     abrigo: Option<Abrigo>,
     texturas: Option<Texturas>,
     precisa_refazer: bool,
+    /// A imagem que a tela já entregou e que ainda não foi desenhada.
+    imagem_pedida: Option<u32>,
     /// Quantos quadros já foram para a tela.
     enviados: u64,
     placa: Rc<Placa>,
@@ -90,6 +92,7 @@ impl Video {
             abrigo: Some(Abrigo::criar(&placa, abrigo)?),
             texturas: Some(Texturas::criar(&placa)?),
             precisa_refazer: true,
+            imagem_pedida: None,
             enviados: 0,
             placa,
             superficie,
@@ -118,10 +121,27 @@ impl Video {
         Carga::criar(&self.placa, cabem)
     }
 
-    /// Espera a placa ter lugar para mais um quadro. Esperar antes de ler o mouse, e
-    /// não depois, faz o quadro sair com o giro mais novo.
-    pub fn esperar_a_vez(&self) -> Resultado<()> {
-        self.quadros[self.atual].esperar()
+    /// Espera a placa ter lugar para mais um quadro e a tela entregar uma imagem. Esperar
+    /// antes de ler o mouse, e não depois, faz o quadro sair com o giro mais novo.
+    pub fn esperar_a_vez(&mut self) -> Resultado<()> {
+        // A imagem pedida é usada mesmo que a janela tenha mudado. Refazer as imagens com ela
+        // na mão deixaria aberto o aviso de `imagem_pronta`, que o próximo pedido usa.
+        if self.imagem_pedida.is_some() {
+            return Ok(());
+        }
+        if self.precisa_refazer {
+            self.refazer_cadeia()?;
+        }
+        if self.precisa_refazer {
+            return Ok(());
+        }
+        if let Some(cadeia) = &self.cadeia {
+            let quadro = &self.quadros[self.atual];
+            quadro.esperar()?;
+            self.imagem_pedida = cadeia.pedir_imagem(quadro.imagem_pronta.alca)?;
+            self.precisa_refazer = self.imagem_pedida.is_none();
+        }
+        Ok(())
     }
 
     /// Desenha um quadro e devolve `true`. Devolve `false` quando não há onde desenhar, como
@@ -136,23 +156,17 @@ impl Video {
         linhas: &[Linha],
         calcular_visao: impl FnOnce(f32) -> Mat4,
     ) -> Resultado<bool> {
-        if self.precisa_refazer {
-            self.refazer_cadeia()?;
-        }
-        if self.precisa_refazer {
+        // O sistema também pede desenhos por conta própria, sem que ninguém tenha esperado.
+        self.esperar_a_vez()?;
+        let Some(imagem) = self.imagem_pedida.take() else {
             return Ok(false);
-        }
+        };
         let (Some(cadeia), Some(luz), Some(painel), Some(terreno)) =
             (&self.cadeia, &mut self.luz, &self.painel, &self.terreno)
         else {
             return Ok(false);
         };
         let quadro = &self.quadros[self.atual];
-        quadro.esperar()?;
-        let Some(imagem) = cadeia.pedir_imagem(quadro.imagem_pronta.alca)? else {
-            self.precisa_refazer = true;
-            return Ok(false);
-        };
         let tamanho = cadeia.tamanho;
         let visao = calcular_visao(tamanho.width as f32 / tamanho.height as f32);
         let vista = Vista {
@@ -182,7 +196,8 @@ impl Video {
             }
         })?;
         self.enviados += 1;
-        self.precisa_refazer = !cadeia.mostrar(imagem, self.enviados)?;
+        // A janela pode ter mudado depois do pedido, e esse aviso não pode se perder.
+        self.precisa_refazer |= !cadeia.mostrar(imagem, self.enviados)?;
         self.atual = (self.atual + 1) % self.quadros.len();
         Ok(true)
     }

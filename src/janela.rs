@@ -232,7 +232,7 @@ impl ApplicationHandler for Jogo {
     }
 
     fn about_to_wait(&mut self, ciclo: &ActiveEventLoop) {
-        let (Some(video), Some(janela)) = (&self.video, &self.janela) else {
+        let (Some(video), Some(janela)) = (&mut self.video, &self.janela) else {
             return;
         };
         if esta_visivel(janela.inner_size()) {
