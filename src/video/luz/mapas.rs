@@ -57,7 +57,11 @@ impl Luz {
                     vista,
                     camada,
                 );
-                self.desenhar_faces(comandos, faces);
+                self.ligar_faces(comandos, faces);
+                // A sombra é vista do sol. A ordem a partir dos olhos não ajuda aqui.
+                self.placa
+                    .api
+                    .cmd_draw(comandos, super::PONTOS_DA_FACE, faces.quantas, 0, 0);
                 self.placa.api.cmd_end_rendering(comandos);
             }
         }

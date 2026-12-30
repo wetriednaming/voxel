@@ -244,7 +244,17 @@ impl Luz {
         // SAFETY: vale a garantia de quem chama.
         unsafe {
             self.ligar(comandos, receita, quadro, tamanho, vista, 0);
-            self.desenhar_faces(comandos, faces);
+            self.ligar_faces(comandos, faces);
+            // Desenhar o morro primeiro poupa a conta da luz no chão que ele esconde.
+            for camada in faces.de_perto(vista.olhos.y.floor() as i32) {
+                self.placa.api.cmd_draw(
+                    comandos,
+                    PONTOS_DA_FACE,
+                    camada.quantas,
+                    0,
+                    camada.primeira,
+                );
+            }
             // O céu vem por último, para só pintar o que os blocos não taparam.
             if vista.partes.cor {
                 let receita = self.do_ceu[usize::from(vista.partes.mostra_fachos())].alca;
@@ -298,12 +308,11 @@ impl Luz {
         }
     }
 
-    unsafe fn desenhar_faces(&self, comandos: vk::CommandBuffer, faces: &Terreno) {
+    unsafe fn ligar_faces(&self, comandos: vk::CommandBuffer, faces: &Terreno) {
         let api = &self.placa.api;
         // SAFETY: vale a garantia de `desenhar`.
         unsafe {
             api.cmd_bind_vertex_buffers(comandos, 0, &[faces.faces.alca.alca], &[0]);
-            api.cmd_draw(comandos, PONTOS_DA_FACE, faces.quantas, 0, 0);
         }
     }
 }
