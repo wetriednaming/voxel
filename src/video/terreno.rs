@@ -22,18 +22,19 @@ impl Terreno {
             vk::BufferUsageFlags::TRANSFER_DST | vk::BufferUsageFlags::VERTEX_BUFFER,
             vk::MemoryPropertyFlags::DEVICE_LOCAL,
         )?;
-        enviar_e_esperar(placa, |comandos| {
-            let tudo = [vk::BufferCopy::default().size(bytes.len() as u64)];
-            // SAFETY: os dois lados têm o mesmo tamanho. Esperar a placa parar, logo
-            // depois, garante que a cópia termina antes do primeiro desenho.
-            unsafe {
-                placa
-                    .api
-                    .cmd_copy_buffer(comandos, origem.alca.alca, destino.alca.alca, &tudo);
-            }
-        })?;
+        let (_, faces_na_placa) =
+            enviar_e_esperar(placa, (origem, destino), |comandos, (origem, destino)| {
+                let tudo = [vk::BufferCopy::default().size(bytes.len() as u64)];
+                // SAFETY: os dois lados têm o mesmo tamanho. Esperar a placa parar, logo
+                // depois, garante que a cópia termina antes do primeiro desenho.
+                unsafe {
+                    placa
+                        .api
+                        .cmd_copy_buffer(comandos, origem.alca.alca, destino.alca.alca, &tudo);
+                }
+            })?;
         Ok(Self {
-            faces: destino,
+            faces: faces_na_placa,
             quantas: faces.len() as u32,
         })
     }

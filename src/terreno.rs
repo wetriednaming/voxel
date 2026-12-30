@@ -92,7 +92,8 @@ pub fn montar() -> Mundo {
 }
 
 fn cavar_o_rio(mundo: &mut Mundo) {
-    for x in -26_i32..14 {
+    // Para antes do barranco do leste, para sobrar uma faixa plana ao lado da parede.
+    for x in -26_i32..12 {
         let torta = MARGENS[x.rem_euclid(12) as usize];
         let ponta = (-22 - x).max(0);
         let (norte, sul) = (

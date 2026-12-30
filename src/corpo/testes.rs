@@ -1,6 +1,6 @@
 //! Compara o corpo com a tabela de `docs/pesquisa/camera-e-movimento.md`.
 
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 use glam::IVec3;
 
@@ -331,6 +331,21 @@ fn o_corpo_nunca_entra_em_um_bloco() {
                     corpo.pes
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn da_para_correr_raspando_no_barranco_do_terreno_nos_dois_sentidos() {
+    let mundo = terreno::montar();
+    for (de, direcao) in [(-30.5, PI), (-5.5, NORTE)] {
+        let mut corpo = nascer(&mundo, 13.7, 0.0, de);
+        let mut passos = 0;
+        while (corpo.pes.z - de).abs() < 25.0 {
+            corpo.andar(CORRER, direcao, &mundo);
+            passos += 1;
+            assert!(passos < 120, "parou em {}", corpo.pes);
+            assert_eq!(corpo.pes.y, 0.0);
         }
     }
 }

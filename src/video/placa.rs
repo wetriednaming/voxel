@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{mem, rc::Rc};
 
 use ash::{ext, khr, vk};
 
@@ -108,6 +108,16 @@ pub fn pode_destruir(espera: Result<(), vk::Result>) -> bool {
     matches!(espera, Ok(()) | Err(vk::Result::ERROR_DEVICE_LOST))
 }
 
+/// Devolve o que a placa usava, se ela parou. Perder a memória é melhor do que destruir algo
+/// que ela ainda lê.
+pub fn devolver_se_parou<T>(espera: Result<(), vk::Result>, em_uso: T) -> Result<T, vk::Result> {
+    if !pode_destruir(espera) {
+        mem::forget(em_uso);
+        return Err(espera.err().unwrap_or(vk::Result::ERROR_UNKNOWN));
+    }
+    espera.map(|()| em_uso)
+}
+
 fn pontuar(tipo: vk::PhysicalDeviceType) -> u32 {
     match tipo {
         vk::PhysicalDeviceType::DISCRETE_GPU => 3,
@@ -215,6 +225,22 @@ mod testes {
         assert!(pode_destruir(Err(vk::Result::ERROR_DEVICE_LOST)));
         assert!(!pode_destruir(Err(vk::Result::TIMEOUT)));
         assert!(!pode_destruir(Err(vk::Result::ERROR_OUT_OF_HOST_MEMORY)));
+    }
+
+    #[test]
+    fn a_espera_que_falha_larga_sem_destruir() {
+        let casos = [
+            (Ok(()), 1),
+            (Err(vk::Result::ERROR_DEVICE_LOST), 1),
+            (Err(vk::Result::ERROR_OUT_OF_HOST_MEMORY), 2),
+        ];
+        for (espera, vivos) in casos {
+            let recurso = Rc::new(());
+            let devolvido = devolver_se_parou(espera, Rc::clone(&recurso));
+            assert_eq!(devolvido.is_ok(), espera.is_ok());
+            drop(devolvido);
+            assert_eq!(Rc::strong_count(&recurso), vivos, "{espera:?}");
+        }
     }
 
     #[test]
