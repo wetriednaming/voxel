@@ -3,6 +3,7 @@ use std::{cell::Cell, mem, rc::Rc};
 use ash::{khr, vk};
 
 use super::{
+    chegada::{self, Chegada, Numero, PedidoDeHora, PedidosDeHora, RelogioDaTela},
     placa::{Placa, pode_destruir},
     profundidade::Profundidade,
     recursos::{self, Recurso},
@@ -33,6 +34,8 @@ pub struct Cadeia {
     pub profundidade: Profundidade,
     pub tamanho: vk::Extent2D,
     pub formato: vk::Format,
+    /// Só existe na medição.
+    relogio: Option<RelogioDaTela>,
     alca: vk::SwapchainKHR,
     api: khr::swapchain::Device,
     placa: Rc<Placa>,
@@ -62,6 +65,9 @@ impl Cadeia {
         }
         let formato = escolher_formato(&formatos)
             .ok_or("a placa de vídeo não informou nenhum formato de imagem. Atualize o driver")?;
+        if placa.mede_a_chegada {
+            chegada::conferir_a_janela(placa, superficie)?;
+        }
         let descricao = vk::SwapchainCreateInfoKHR::default()
             .surface(onde)
             .min_image_count(contar_imagens(&limites))
@@ -75,6 +81,11 @@ impl Cadeia {
             .composite_alpha(vk::CompositeAlphaFlagsKHR::OPAQUE)
             .present_mode(escolher_modo(&modos))
             .clipped(true)
+            .flags(if placa.mede_a_chegada {
+                chegada::DA_CADEIA
+            } else {
+                vk::SwapchainCreateFlagsKHR::empty()
+            })
             .old_swapchain(antiga.map_or(vk::SwapchainKHR::null(), |antiga| antiga.alca));
         let profundidade = Profundidade::criar(placa, tamanho)?;
         let api = khr::swapchain::Device::new(&placa.instancia.api, &placa.api);
@@ -85,12 +96,16 @@ impl Cadeia {
             profundidade,
             tamanho,
             formato: formato.format,
+            relogio: None,
             alca,
             api,
             placa: Rc::clone(placa),
             superficie: Rc::clone(superficie),
         };
         cadeia.preparar_imagens()?;
+        if placa.mede_a_chegada {
+            cadeia.relogio = Some(RelogioDaTela::criar(placa, alca)?);
+        }
         Ok(Some(cadeia))
     }
 
@@ -113,6 +128,13 @@ impl Cadeia {
         Ok(())
     }
 
+    /// Os quadros que apareceram na tela desde a última leitura.
+    pub fn ler_chegadas(&self) -> Resultado<Vec<Chegada>> {
+        self.relogio
+            .as_ref()
+            .map_or(Ok(Vec::new()), RelogioDaTela::ler)
+    }
+
     /// Devolve `None` quando a janela mudou e a cadeia precisa ser refeita.
     pub fn pedir_imagem(&self, aviso: vk::Semaphore) -> Resultado<Option<u32>> {
         // SAFETY: o quadro anterior que usou este aviso já terminou.
@@ -127,13 +149,19 @@ impl Cadeia {
         }
     }
 
-    /// Devolve `false` quando a cadeia não combina mais com a janela.
-    pub fn mostrar(&self, indice: u32) -> Resultado<bool> {
+    /// Devolve `false` quando a cadeia não combina mais com a janela. `numero` precisa crescer
+    /// a cada quadro.
+    pub fn mostrar(&self, indice: u32, numero: u64) -> Resultado<bool> {
         let imagem = &self.imagens[indice as usize];
         let avisos = [imagem.desenho_pronto.alca];
         let cercas = [imagem.apresentou.alca];
         let (cadeias, indices) = ([self.alca], [indice]);
         let mut aviso_da_tela = vk::SwapchainPresentFenceInfoEXT::default().fences(&cercas);
+        let numeros = [numero];
+        let mut numerado = Numero::novo(&numeros);
+        let relogio = self.relogio.as_ref();
+        let horas = [PedidoDeHora::novo(relogio.map_or(0, RelogioDaTela::numero))];
+        let mut com_hora = PedidosDeHora::novo(&horas);
         let mut pedido = vk::PresentInfoKHR::default()
             .wait_semaphores(&avisos)
             .swapchains(&cadeias)
@@ -147,6 +175,9 @@ impl Cadeia {
             }
             imagem.foi_para_a_tela.set(false);
             pedido = pedido.push_next(&mut aviso_da_tela);
+        }
+        if self.relogio.is_some() {
+            pedido = pedido.push_next(&mut numerado).push_next(&mut com_hora);
         }
         // SAFETY: a imagem foi pedida e desenhada neste mesmo quadro.
         let resposta = unsafe { self.api.queue_present(self.placa.fila, &pedido) };

@@ -33,9 +33,16 @@ const LONGE: i32 = 1 << 29;
 
 pub fn montar(mundo: &Mundo) -> Vec<Retangulo> {
     let mut faces = montar_chao_de_fora().to_vec();
-    for x in MENOR.x..MAIOR.x {
-        for y in MENOR.y..MAIOR.y {
-            for z in MENOR.z..MAIOR.z {
+    faces.extend(montar_trecho(mundo, MENOR, MAIOR));
+    faces
+}
+
+/// Só as faces dos blocos entre os dois cantos, sem incluir o maior.
+pub fn montar_trecho(mundo: &Mundo, menor: IVec3, maior: IVec3) -> Vec<Retangulo> {
+    let mut faces = Vec::new();
+    for x in menor.x..maior.x {
+        for y in menor.y..maior.y {
+            for z in menor.z..maior.z {
                 let lugar = IVec3::new(x, y, z);
                 if let Some(bloco) = mundo.achar(lugar) {
                     faces.extend(
