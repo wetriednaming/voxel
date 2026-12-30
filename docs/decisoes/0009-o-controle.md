@@ -30,4 +30,4 @@ O jogo abre assim.
 - O corpo dá 200 passos por segundo, com as velocidades do Minecraft.
 - Os outros dois controles saíram do código. Eles continuam [neste commit](https://github.com/wetriednaming/voxel/tree/c2fa3ea).
 - A sensibilidade depende do mouse de cada um. As setas mudam, e o jogo ainda não guarda a escolha.
-- Falta o Arthur dizer se o controle já está melhor que o do Minecraft.
+- Para o Arthur, o controle já está melhor que o do Minecraft. Isso vale para o controle, e não para a etapa Andar inteira.

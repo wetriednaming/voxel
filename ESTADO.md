@@ -12,7 +12,7 @@ As [três dúvidas de profundidade](docs/pesquisa/comparacao.md#dúvidas-para-a-
 
 Em 30/12/2026, o Arthur pausou a expansão: primeiro se conclui o que já começou. Cada pessoa fica com uma tarefa por vez, e frente nova espera o ok dele.
 
-1. [O controle](https://github.com/wetriednaming/voxel/issues/26), com a Claire: o Arthur [escolheu](docs/decisoes/0009-o-controle.md). Falta a revisão da Yuna e ele dizer se já supera o Minecraft. Ao mesmo tempo, [os fachos](https://github.com/wetriednaming/voxel/issues/54), com a Yuna.
+1. [O controle](https://github.com/wetriednaming/voxel/issues/26), com a Claire: o Arthur [escolheu](docs/decisoes/0009-o-controle.md). Para ele, já supera o do Minecraft. Falta a revisão da Yuna. Ao mesmo tempo, [os fachos](https://github.com/wetriednaming/voxel/issues/54), com a Yuna.
 2. [Testes no Windows](https://github.com/wetriednaming/voxel/issues/75) e, depois dos fachos, [as cores em toda placa](https://github.com/wetriednaming/voxel/issues/35), com a Claire.
 3. [O movimento do corpo](https://github.com/wetriednaming/voxel/issues/80), depois do controle.
 
@@ -45,4 +45,4 @@ As [pesquisas de personagens](https://github.com/wetriednaming/voxel/issues/63),
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 20:07.
+Atualizado por Claire em 30/12/2026 às 20:10.
