@@ -11,7 +11,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## O que vem agora
 
 1. [Luz do sol, #46](https://github.com/wetriednaming/voxel/issues/46). A Yuna [reconferiu o #50](https://github.com/wetriednaming/voxel/pull/50#issuecomment-8225380777). O Arthur gostou das cores.
-2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. Os [três defeitos](https://github.com/wetriednaming/voxel/issues/48#issuecomment-8226965158) que o Arthur achou foram consertados, e falta ele testar. Se ele gostar, a Yuna revisa de novo. O [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md) tem os números. A tecla 7 liga e desliga.
+2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. Os [três defeitos](https://github.com/wetriednaming/voxel/issues/48#issuecomment-8226965158) que o Arthur achou foram consertados. Ele testou e gostou, e falta a Yuna revisar o conserto. O [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md) tem os números. A tecla 7 liga e desliga.
 3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53). A Yuna abriu o [#55](https://github.com/wetriednaming/voxel/pull/55), em cima do #52. O conserto conflita com ele em `ar.wgsl`. O custo dos fachos segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
 4. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26).
 5. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
@@ -27,7 +27,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-- Testar os fachos consertados, e o ok para juntar com a luz do sol.
+- O ok para juntar a luz do sol e os fachos, depois da revisão da Yuna.
 - O ok para juntar o estudo do BSL.
 
 ## Onde está cada coisa
@@ -39,4 +39,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 13:46.
+Atualizado por Claire em 30/12/2026 às 13:50.

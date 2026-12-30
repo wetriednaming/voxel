@@ -15,7 +15,7 @@ Ele testou quatro versões em 30/12/2026:
 | **Segunda:** forte demais | A névoa caiu para 40% do que era, e a poeira, para 78% |
 | **Terceira:** a luz pisca no ar, e a sombra das árvores fica errada | As frestas nas folhas saíram, como conta a próxima parte |
 
-Ele gostou da quarta versão, mas achou três defeitos andando. Os números e as imagens daqui são da quinta, com os três consertados. Ele ainda não testou esta.
+Ele gostou da quarta versão, mas achou três defeitos andando. Os números e as imagens daqui são da quinta, com os três consertados. Ele testou e gostou.
 
 ## Os três defeitos
 
