@@ -10,9 +10,9 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. [Luz do sol, #46](https://github.com/wetriednaming/voxel/issues/46). A Yuna [reconferiu o #50](https://github.com/wetriednaming/voxel/pull/50#issuecomment-8225380777). O Arthur gostou das cores.
+1. [Luz do sol, #46](https://github.com/wetriednaming/voxel/issues/46). A Yuna [reconferiu o #50](https://github.com/wetriednaming/voxel/pull/50#issuecomment-8228397167). O Arthur gostou das cores.
 2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. O Arthur testou e gostou da quinta versão. A Yuna confirmou que os anéis e o remendo sumiram e [pediu um ajuste na poeira do bosque](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8228395988). A tecla 7 liga e desliga.
-3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53). O [#55](https://github.com/wetriednaming/voxel/pull/55) já incorpora a quinta versão do #52. A Yuna vai repetir a [medição](docs/pesquisa/medicoes/topo-e-rocha/README.md). O custo do ar segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
+3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53). A Yuna resolveu o conflito do [#55](https://github.com/wetriednaming/voxel/pull/55) com o #52 e [mediu de novo](docs/pesquisa/medicoes/topo-e-rocha/README.md). Sem fachos, topo e rocha quase empataram na placa em 1080p. O custo do ar segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
 4. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26).
 5. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 6. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
@@ -39,4 +39,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Yuna em 30/12/2026 às 14:08.
+Atualizado por Yuna em 30/12/2026 às 14:43.
