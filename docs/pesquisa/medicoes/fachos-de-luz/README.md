@@ -15,7 +15,7 @@ Ele testou quatro versões em 30/12/2026:
 | **Segunda:** forte demais | A névoa caiu para 40% do que era, e a poeira, para 78% |
 | **Terceira:** a luz pisca no ar, e a sombra das árvores fica errada | As frestas nas folhas saíram, como conta a próxima parte |
 
-Ele gostou da quarta versão, mas achou três defeitos andando. Os números e as imagens daqui são da quinta, com os três consertados. Ele testou e gostou.
+Ele gostou da quarta versão, mas achou três defeitos andando. A quinta consertou os três, e ele testou e gostou. Depois disso, a Yuna achou [um lugar em que o ar ainda piscava](#o-que-sobrou-no-bosque-e-na-ponte). A sexta conserta esse, e o Arthur ainda não a testou.
 
 ## Os três defeitos
 
@@ -42,6 +42,29 @@ Ele gostou da quarta versão, mas achou três defeitos andando. Os números e as
 - **Na gruta, o número não cai, e não deveria.** Quem anda perto de um facho o vê atravessar a tela. Ele passa uma vez só: nenhum ponto vai e volta duas vezes.
 - **A sombra agora sai do lugar bem menos.** Ela precisa se afastar um pouco da face, para a face não fazer sombra nela mesma. O afastamento era fixo, e agora sai da inclinação da face.
 
+## O que sobrou no bosque e na ponte
+
+A Yuna [achou dois clarões](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8228395988) para quem anda entre os troncos do bosque. Procurando a causa, a Claire achou o mesmo defeito debaixo da ponte.
+
+![O bosque, a ponte e a gruta, antes à esquerda e depois à direita. O véu claro sobre os troncos some, e o facho da gruta continua](../../../imagens/fachos-no-bosque.webp)
+
+- **No bosque,** as folhas contavam como teto. Agora só bloco maciço tapa o céu.
+- **Na ponte,** o vão entre quatro troncos parecia fechado, com o rio aberto em volta. Agora cada lugar faz a média com os vizinhos, três vezes. Uma sala continua fechada, e um vão pequeno não.
+
+A conta abaixo desenha cada foto com e sem a poeira e compara as duas. São 121 fotos em 4 segundos, em 960 × 540, com a câmera andando. "Aceso" é o ponto em que a poeira soma 8 níveis de 255, ou mais, na pior foto:
+
+| Caminho | Aceso, antes | Aceso, agora | Acende duas vezes, antes | Acende duas vezes, agora |
+| :-- | --: | --: | --: | --: |
+| Bosque, às 8h, no caminho da Yuna | 13,6% | 0% | 8,6% | 0% |
+| Bosque, às 8h, em outra fila de troncos | 56,2% | 0% | 30,8% | 0% |
+| Bosque, às 17h12, atravessando | 11,0% | 0% | 5,6% | 0% |
+| Debaixo da ponte, às 8h | 86,7% | 0% | 3,1% | 0% |
+| Rio, às 8h, passando pela ponte | 4,0% | 0% | 0,1% | 0% |
+| Gruta, ao meio-dia | 100% | 100% | 0% | 0% |
+| Porta da gruta, às 17h12 | 48,0% | 47,9% | 0,3% | 0,3% |
+
+Os três caminhos do bosque e os dois da ponte foram a zero, e a gruta quase não mudou. Um teste confere que nenhum lugar fora da rocha é fechado.
+
 ## O erro das frestas
 
 Na segunda versão, a Claire abriu frestas nas folhas só no mapa de sombra, para toda árvore fazer fachos. O vento abria e fechava essas frestas seis vezes por segundo. Isso causou os dois defeitos que o Arthur viu:
@@ -53,7 +76,7 @@ Agora a sombra é a mesma com e sem os fachos, e a tecla 7 só mexe no ar. O ven
 
 **Com o sol andando, dois outros tremores saíram:**
 
-- A poeira olhava oito lugares em volta de cada ponto. A beira de uma sombra passava por eles aos saltos, e agora são dezesseis.
+- A poeira olhava oito lugares em volta de cada ponto, e a beira de uma sombra passava por eles aos saltos. A quarta versão olhava dezesseis. A quinta não olha mais nenhum, porque o jogo diz onde é fechado.
 - O mapa de sombra rodava depressa perto do meio-dia, e o facho da gruta tremia. Agora ele se apoia na linha em torno da qual o sol gira, que nunca se mexe. Isso também deixou mais firme a sombra do sol.
 
 ## Como funciona
@@ -61,7 +84,7 @@ Agora a sombra é a mesma com e sem os fachos, e a tecla 7 só mexe no ar. O ven
 - **O ar brilha onde o sol passa e some na sombra.** A conta usa os mapas da sombra do chão, então o facho sempre combina com ela.
 - **A conta é feita em volta do sol, e não da câmera.** Girar a cabeça não muda nada nela. Cada quadro é calculado do zero, sem misturar com os anteriores, e por isso nada deixa rastro.
 - **A névoa brilha para quem olha na direção do sol.** É mais forte no amanhecer e fraca às nove. De costas para o sol, quase não se vê.
-- **A poeira só aparece em lugar fechado.** O jogo conta quanto do céu está tapado em cada lugar e guarda o resultado na placa. Debaixo de uma árvore, o céu aparece dos lados, e não há poeira.
+- **A poeira só aparece em lugar fechado.** O jogo conta quanto do céu está tapado em cada lugar e guarda o resultado na placa. Folha não conta como teto, e um vão pequeno também não. Debaixo de uma árvore ou de uma ponte, não há poeira.
 - **O corpo é feito de seis caixas:** cabeça, tronco, braços e pernas, que balançam com o passo. Só a sombra delas aparece. Olhar para baixo ainda não mostra os pés.
 - **A lua também faz facho,** bem mais fraco.
 - **A tecla 7 liga e desliga** os fachos, sem mudar a sombra. Eles só aparecem com a sombra do sol e as cores do dia ligadas.
@@ -83,6 +106,7 @@ Tempo da placa de vídeo por quadro, em milissegundos, com o jogador e o sol and
 - **A sombra ficou mais cara,** porque perto da troca o ponto lê dois mapas. São 0,02 ms a mais em 1080p e uns 0,07 em 4K, em quatro lugares, medidos sem os fachos.
 - **No total, o quadro ficou 12% mais leve em 1080p.** Em 4K, quase empata: com o sol fora da vista, a troca de mapa pesa mais do que se ganhou nos fachos. Os números de 4K variam mais de 0,1 ms de uma rodada para outra.
 - **No quadro que refaz os seis mapas de sombra,** o total vai de 0,48 ms, no terreno de teste em 1080p, a 1,44 ms, no cheio em 4K. Com o sol parado, nenhum mapa é refeito por causa do vento.
+- **A sexta versão custa o mesmo que a quinta.** Medindo uma e outra em seguida, duas vezes, no terreno de teste em 1080p, as duas deram 0,309 ms. Só a conta feita na abertura mudou, e a tabela é da quinta.
 - **A memória cresce 8 MiB,** como antes, mais 0,3 MiB para dizer onde é fechado.
 
 ## Tremor
@@ -93,8 +117,8 @@ São 40 fotos seguidas, em seis lugares e duas horas do dia. O vento sopra por 2
 | :-- | :-- | --: | --: | --: |
 | O vento | Clareiam e escurecem de novo | 0 | 70.285 | 0 |
 | O sol | Clareiam e escurecem de novo | 318 | 11.523 | 315 |
-| A câmera anda | Mudam em uma foto e voltam na seguinte | 6.508 | 6.400 | 6.489 |
-| A câmera gira | Mudam em uma foto e voltam na seguinte | 52.371 | 45.995 | 52.058 |
+| A câmera anda | Mudam em uma foto e voltam na seguinte | 6.508 | 6.400 | 6.493 |
+| A câmera gira | Mudam em uma foto e voltam na seguinte | 52.371 | 45.995 | 52.055 |
 
 - **O relatório anterior dizia que os fachos não tremiam com a câmera parada.** Era verdade só para o tremor de uma foto para a outra. A piscada mais lenta, que o Arthur viu, aparecia na contagem, e a Claire não deu o peso certo a ela.
 - **A bancada também errava o relógio do vento,** como a [Yuna mostrou](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8225450715). Cada foto começava um dia novo, e as folhas voltavam atrás no meio da sequência. Agora um relógio só vale para a sequência toda. A coluna "Com as frestas" foi medida de novo assim.
@@ -105,18 +129,17 @@ São 40 fotos seguidas, em seis lugares e duas horas do dia. O vento sopra por 2
 
 ## Com a janela aberta
 
-Esta parte é da quarta versão, e não foi medida de novo.
-
-Os números do F3, com o mesmo roteiro que correu e pulou sozinho na [medição da luz do sol](../luz-do-sol/README.md#com-a-janela-aberta). A janela estava maximizada em uma tela de 1080p. Cada linha é uma rodada de 10 segundos, na ordem em que rodaram:
+Medida na sexta versão. A janela estava maximizada em uma tela de 1080p, com o sol andando. Um roteiro correu, pulou e girou a câmera sozinho. Cada linha é uma rodada, com os números do F3 nos últimos 10 segundos, na ordem em que rodaram:
 
 | O que se mede | Média | 1% low | 0,1% low |
 | :------------ | ----: | -----: | -------: |
-| Sem os fachos | 4.884 |  1.836 |    1.471 |
-| Com os fachos | 2.738 |  1.148 |      824 |
-| Sem os fachos | 4.677 |  1.538 |      893 |
-| Com os fachos | 2.677 |  1.227 |      988 |
+| Sem os fachos | 4.661 |  1.427 |      856 |
+| Com os fachos | 3.053 |  1.352 |    1.195 |
+| Sem os fachos | 4.857 |  1.819 |    1.552 |
+| Com os fachos | 3.049 |  1.372 |    1.261 |
 
-**A média cai 43%, porque o quadro ainda é muito leve.** Cada um demora 0,16 ms a mais. Em um jogo a 240 FPS, isso seria 4% do tempo do quadro.
+- **A média cai 36%, porque o quadro ainda é muito leve.** Cada um demora 0,12 ms a mais. Em um jogo a 240 FPS, isso seria 3% do tempo do quadro. Na quarta versão, a média caía 43%, mas o roteiro era outro.
+- **O jogo abre em 0,34 a 0,38 segundo,** até o primeiro quadro. A conta de onde é fechado leva de 0,05 a 0,06 segundo disso.
 
 ## Defeitos achados
 
@@ -130,7 +153,7 @@ Os números do F3, com o mesmo roteiro que correu e pulou sozinho na [medição 
 - Placa GeForce RTX 4060, processador Ryzen 5 5600, Windows 11, em 30/12/2026, com outros programas abertos.
 - `cargo run --release -- medir PASTA` cronometra na própria placa. Cada linha de [quadros.csv](dados/quadros.csv) tem 750 quadros.
 - `cargo run --release -- olhar PASTA` tira as fotos e conta o tremor, em [tremor.csv](dados/tremor.csv), e as viradas, em [viradas.csv](dados/viradas.csv).
-- A piscada em um quarto de segundo foi contada em uma cópia de teste, com 4 segundos gravados a 30 fotos por segundo em quatro lugares. Esse roteiro não está no código.
+- A piscada em um quarto de segundo foi contada em uma cópia de teste, na quinta versão, com 4 segundos gravados a 30 fotos por segundo em quatro lugares. Os caminhos do bosque, da ponte e da gruta e a janela aberta também vêm de cópias de teste. Esses roteiros não estão no código.
 - A câmera anda para a frente, em um caminho sem blocos. O corpo do jogador está em todas as medidas, com e sem os fachos.
 - Os dois comandos passam sem avisos com a validação do Vulkan ligada.
 
@@ -139,4 +162,4 @@ Os números do F3, com o mesmo roteiro que correu e pulou sozinho na [medição 
 - **A gruta não é escura.** A luz das cavernas vem com as [tochas](https://github.com/wetriednaming/voxel/issues/47), e a força do facho vai precisar de outro acerto.
 - **Fechar o buraco e ver o facho sumir** depende de quebrar e colocar blocos.
 
-**Não foi medido:** outra placa de vídeo, uma pessoa jogando com teclado e mouse, nem o FPS da quinta versão com a janela aberta.
+**Não foi medido:** outra placa de vídeo, nem uma pessoa jogando com teclado e mouse.

@@ -21,6 +21,6 @@ Testando os [fachos](https://github.com/wetriednaming/voxel/issues/48), o Arthur
 
 Esta parte é proposta da Claire, para a decisão valer no dia a dia:
 
-- O jogo diz à placa onde é fechado. Cada lugar olha para 48 lados do céu, e só conta como fechado quando mais de 86% deles estão tapados. Debaixo de uma árvore, o céu aparece dos lados, e o lugar continua aberto.
+- O jogo diz à placa onde é fechado. Cada lugar olha para 48 lados do céu, e só conta como fechado quando mais de 86% deles estão tapados. Folha não tapa o céu. Cada lugar também faz a média com os vizinhos, para um vão pequeno, como o de uma ponte, continuar aberto.
 - A conta é feita uma vez, quando o jogo abre. Quando der para quebrar e colocar blocos, ela precisa ser refeita em volta do bloco que mudou.
 - Com o mundo maior, a área guardada precisa acompanhar o jogador. Hoje ela cobre só o terreno de teste.
