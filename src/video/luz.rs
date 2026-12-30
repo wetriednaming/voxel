@@ -21,7 +21,7 @@ use super::{
     terreno::Terreno,
     texturas::Texturas,
 };
-use crate::{Resultado, dia::TROCAS, partes::Partes};
+use crate::{Resultado, partes::Partes};
 use ar::Ar;
 pub use ar::COLUNAS as COLUNAS_DO_AR;
 use mapas::Uso;
@@ -29,7 +29,7 @@ use pecas::{FORMATO_DOS_MAPAS, Passada, criar_formato, criar_mapas, criar_quadro
 pub use sol::Vista;
 use sol::{Sol, calcular_sol};
 pub use sombras::LADO_DO_MAPA;
-use sombras::{CAMADAS, Lugar, MAPAS};
+use sombras::{CAMADAS, Lugar};
 
 /// A cor do céu sem as cores do dia, em valores lineares.
 pub const CEU: [f32; 4] = [0.27, 0.50, 0.74, 1.0];
@@ -73,8 +73,7 @@ pub struct Luz {
     receitas: Vec<Recurso<vk::Pipeline>>,
     /// Sem os fachos e com eles.
     do_ceu: [Recurso<vk::Pipeline>; 2],
-    /// Com as folhas inteiras e com frestas entre elas.
-    da_sombra: [Recurso<vk::Pipeline>; 2],
+    da_sombra: Recurso<vk::Pipeline>,
     do_ar: Recurso<vk::Pipeline>,
     entrada: Recurso<vk::PipelineLayout>,
     _reserva: Recurso<vk::DescriptorPool>,
@@ -167,10 +166,7 @@ impl Luz {
                 montar(SHADERS[0], Passada::Ceu)?,
                 montar(SHADERS[Partes::TODAS.numero()], Passada::Ceu)?,
             ],
-            da_sombra: [
-                montar(SHADERS[0], Passada::Sombra)?,
-                montar(SHADERS[0], Passada::Folhagem)?,
-            ],
+            da_sombra: montar(SHADERS[0], Passada::Sombra)?,
             do_ar: receita::montar_conta(placa, entrada.alca, ar::SHADER, c"medir_ar")?,
             entrada,
             _reserva: reserva,
@@ -206,8 +202,7 @@ impl Luz {
         let mut sol = calcular_sol(vista);
         self.faltam.clear();
         for (minuto, pedido) in vista.iluminacao.sombras.iter().enumerate() {
-            let (sombra, lugares) =
-                sombras::calcular(vista.olhos, pedido, vista.partes.mostra_fachos());
+            let (sombra, lugares) = sombras::calcular(vista.olhos, pedido);
             sol.sombras[minuto] = sombra;
             // Uma sombra que ainda não aparece pode esperar a vez dela.
             if !vista.partes.sombra || pedido.peso == 0.0 {
@@ -269,16 +264,11 @@ impl Luz {
             .height(tamanho.height as f32)
             .max_depth(1.0);
         let bloco = vista.olhos.floor();
-        let sombra = &vista.iluminacao.sombras[camada / MAPAS];
-        let vento = f64::from(sombra.vento) / TROCAS;
         let dados = Dados {
             visao: vista.visao.to_cols_array(),
             ceu: CEU,
             bloco: bloco.as_ivec3().extend(camada as i32).to_array(),
-            sobra: (vista.olhos - bloco)
-                .as_vec3()
-                .extend(vento as f32)
-                .to_array(),
+            sobra: (vista.olhos - bloco).as_vec3().extend(0.0).to_array(),
         };
         // SAFETY: vale a garantia de `desenhar`. `Dados` só tem números de 32 bits.
         unsafe {

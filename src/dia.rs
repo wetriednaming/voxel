@@ -9,10 +9,6 @@ const DURACAO: f64 = 240.0;
 
 const MINUTOS_DO_DIA: u32 = 24 * 60;
 
-/// Quantas vezes por segundo uma sombra nova começa a aparecer no lugar da mais velha. É o ritmo
-/// dos minutos com o sol andando, e com ele parado as folhas continuam se mexendo.
-pub const TROCAS: f64 = MINUTOS_DO_DIA as f64 / DURACAO;
-
 /// O sol passa um pouco ao sul, e não bem em cima da cabeça, para o meio-dia ter sombra.
 const INCLINACAO: f64 = 31.0;
 
@@ -98,8 +94,6 @@ pub struct SombraDoMinuto {
     pub direcao: DVec3,
     /// Quanto dela aparece agora, de 0 a 1.
     pub peso: f32,
-    /// Em que ponto do vento as folhas dela estão. Conta em trocas.
-    pub vento: u32,
 }
 
 /// O que ilumina o mundo em um instante. À noite, o sol daqui é a lua.
@@ -127,7 +121,6 @@ pub struct Dia {
     hora: f64,
     anda: bool,
     vento: f64,
-    sombras: [SombraDoMinuto; 2],
 }
 
 impl Default for Dia {
@@ -139,13 +132,11 @@ impl Default for Dia {
 impl Dia {
     /// Parado em uma hora, de 0 a 24.
     pub fn em(hora: f64) -> Self {
-        // Como se o vento soprasse desde a meia-noite, com o sol andando.
-        let vento = hora * 60.0 / TROCAS;
         Self {
             hora,
             anda: false,
-            vento,
-            sombras: achar_sombras(hora),
+            // Como se o vento soprasse desde a meia-noite, com o sol andando.
+            vento: hora / 24.0 * DURACAO,
         }
     }
 
@@ -159,41 +150,6 @@ impl Dia {
         if self.anda {
             self.hora = (self.hora + segundos * 24.0 / DURACAO).rem_euclid(24.0);
         }
-        self.trocar_as_sombras(segundos * TROCAS);
-    }
-
-    /// Uma sombra só muda de desenho quando ninguém a vê. Por isso nada pula quando o sol
-    /// começa a andar ou para.
-    fn trocar_as_sombras(&mut self, trocas: f64) {
-        // Depois de uma pausa longa, bastam as duas últimas.
-        let mut falta = if trocas > 2.0 {
-            2.0 + trocas.fract()
-        } else {
-            trocas
-        } as f32;
-        while falta > 0.0 {
-            let chega = usize::from(self.sombras[1].vento > self.sombras[0].vento);
-            if self.sombras[chega].peso == 0.0 {
-                // Ela foi montada antes, e o sol pode ter parado ou voltado a andar.
-                let vento = self.sombras[chega].vento;
-                self.sombras[chega] = montar_sombra(self.achar_proximo_minuto(), 0.0, vento);
-            }
-            let anda = falta.min(1.0 - self.sombras[chega].peso);
-            self.sombras[chega].peso += anda;
-            falta -= anda;
-            if self.sombras[chega].peso >= 1.0 - 1e-6 {
-                let (veio, sai) = (self.sombras[chega].vento, 1 - chega);
-                self.sombras[chega].peso = 1.0;
-                self.sombras[sai] = montar_sombra(self.achar_proximo_minuto(), 0.0, veio + 1);
-            } else {
-                self.sombras[1 - chega].peso = 1.0 - self.sombras[chega].peso;
-            }
-        }
-    }
-
-    fn achar_proximo_minuto(&self) -> f64 {
-        let agora = (self.hora * 60.0).round();
-        if self.anda { agora + 1.0 } else { agora }
     }
 
     pub fn andar_ou_parar(&mut self) {
@@ -209,7 +165,6 @@ impl Dia {
             .min_by(|(a, _), (b, _)| depois(*a).total_cmp(&depois(*b)));
         if let Some((hora, _)) = perto {
             self.hora = *hora;
-            self.sombras = achar_sombras(*hora);
         }
     }
 
@@ -242,7 +197,7 @@ impl Dia {
             zenite: cores.zenite,
             ar: cores.ar,
             vento: self.vento,
-            sombras: self.sombras,
+            sombras: achar_sombras(self.hora),
         }
     }
 }
@@ -258,6 +213,12 @@ fn achar_sol(hora: f64) -> DVec3 {
     )
 }
 
+/// O sol e a lua giram em torno desta linha, que nunca se mexe.
+pub fn achar_eixo_da_volta() -> DVec3 {
+    let inclinacao = INCLINACAO.to_radians();
+    DVec3::new(0.0, -inclinacao.sin(), inclinacao.cos())
+}
+
 /// A lua fica sempre do lado oposto ao do sol.
 fn escolher_o_de_cima(sol: DVec3) -> DVec3 {
     if sol.y >= 0.0 { sol } else { -sol }
@@ -269,21 +230,16 @@ fn achar_sombras(hora: f64) -> [SombraDoMinuto; 2] {
     let minutos = (hora * 60.0 * 1e6).round() / 1e6;
     let antes = minutos.floor();
     let parte = (minutos - antes) as f32;
-    let montar = |minuto: f64, peso| montar_sombra(minuto, peso, minuto as u32);
+    let montar = |minuto: f64, peso| SombraDoMinuto {
+        minuto: minuto as u32 % MINUTOS_DO_DIA,
+        direcao: escolher_o_de_cima(achar_sol(minuto / 60.0)),
+        peso,
+    };
     let (agora, depois) = (montar(antes, 1.0 - parte), montar(antes + 1.0, parte));
     if agora.minuto.is_multiple_of(2) {
         [agora, depois]
     } else {
         [depois, agora]
-    }
-}
-
-fn montar_sombra(minuto: f64, peso: f32, vento: u32) -> SombraDoMinuto {
-    SombraDoMinuto {
-        minuto: minuto as u32 % MINUTOS_DO_DIA,
-        direcao: escolher_o_de_cima(achar_sol(minuto / 60.0)),
-        peso,
-        vento,
     }
 }
 

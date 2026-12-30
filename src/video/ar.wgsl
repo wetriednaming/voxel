@@ -25,8 +25,8 @@ const POEIRA_NO_ABERTO = 0.01;
 const NEVOA_NA_SOMBRA = 0.75;
 
 // Em quantas distâncias cada plano olha a sombra que há em volta, e a quantos blocos.
-const RONDAS = 48u;
-const EM_VOLTA = 2.5;
+const RONDAS = 32u;
+const EM_VOLTA = 3.1;
 // A névoa recebe luz de mais longe: de fora da sombra de uma copa inteira.
 const LONGE_EM_VOLTA = 7.0;
 
@@ -34,8 +34,9 @@ const LONGE_EM_VOLTA = 7.0;
 // lugares vizinhos, para a borda do facho sair lisa.
 var<workgroup> alturas: array<array<vec4<f32>, MINUTOS>, LEITURAS>;
 
-// O mesmo em volta de cada ronda, à mesma altura do chão: oito lugares perto e quatro longe.
-const VOLTAS = 3;
+// O mesmo em volta de cada ronda, à mesma altura do chão: dezesseis lugares perto e quatro
+// longe. Com menos, o facho treme quando a sombra anda.
+const VOLTAS = 5;
 var<workgroup> em_volta: array<array<vec4<f32>, VOLTAS * MINUTOS>, RONDAS>;
 
 // Os quatro lugares ficam desencontrados nos dois sentidos. Em fila, um facho fino pegaria ora
@@ -159,7 +160,7 @@ fn medir_sombra_em_volta(lugar: f32, altura: f32) -> vec2<f32> {
                 );
                 soma += peso
                     * dot(sombra, vec4(0.25))
-                    * select(vec2(0.5, 0.0), vec2(0.0, 1.0), volta == VOLTAS - 1);
+                    * select(vec2(0.25, 0.0), vec2(0.0, 1.0), volta == VOLTAS - 1);
             }
         }
     }
@@ -220,8 +221,10 @@ fn medir_ar(
             if linha < RONDAS {
                 let lado = achar_lado(f32(coluna) + 0.5);
                 var voltas = array(
-                    vec2(0.92, 0.38) * EM_VOLTA,
-                    vec2(0.2, 0.49) * EM_VOLTA,
+                    vec2(0.98, 0.19) * EM_VOLTA * 0.3,
+                    vec2(0.56, 0.83) * EM_VOLTA * 0.55,
+                    vec2(0.83, 0.56) * EM_VOLTA * 0.8,
+                    vec2(0.19, 0.98) * EM_VOLTA,
                     vec2(0.71, 0.71) * LONGE_EM_VOLTA,
                 );
                 for (var volta = 0; volta < VOLTAS; volta += 1) {
@@ -278,10 +281,10 @@ fn medir_ar(
             * sobra
             * exp(-altura / ALTURA_DA_NEVOA);
         // O olho só vê a poeira acesa contra um fundo escuro. Ela conta onde a luz passa no meio
-        // da sombra: entre as folhas, por uma porta ou na beira de uma parede.
+        // da sombra: entre as árvores, por uma porta ou na beira de uma parede.
         poeira += luz
             * ar_da_fatia
-            * mix(POEIRA_NO_ABERTO, 1.0, smoothstep(0.25, 1.0, escuro.x))
+            * mix(POEIRA_NO_ABERTO, 1.0, smoothstep(0.25, 1.0, mix(escuro.x, escuro.y, 0.25)))
             * exp(-longe.x / ALCANCE_DA_POEIRA);
         // A poeira chega logo ao limite. Assim o facho fino aparece, e a porta aberta não ofusca.
         let soma = brilho.x * nevoa + brilho.y * (1.0 - exp(-2.0 * poeira));

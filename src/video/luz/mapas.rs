@@ -51,7 +51,7 @@ impl Luz {
                 self.placa.api.cmd_begin_rendering(comandos, &desenho);
                 self.ligar(
                     comandos,
-                    self.da_sombra[usize::from(vista.partes.mostra_fachos())].alca,
+                    self.da_sombra.alca,
                     quadro,
                     tamanho,
                     vista,
