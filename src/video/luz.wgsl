@@ -208,9 +208,12 @@ fn medir_sol(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
 
 // O mesmo para um ponto do mundo, onde o corpo também faz sombra.
 fn medir_sol_no_mundo(dos_olhos: vec3<f32>, normal: vec3<f32>) -> f32 {
+    let dos_blocos = medir_sol(dos_olhos, normal);
+    if dos_blocos <= 0.0 {
+        return 0.0;
+    }
     let papel = vec2(dot(dos_olhos, sol.lado.xyz), dot(dos_olhos, sol.cima.xyz));
-    let tapado = tapar_com_o_corpo(papel, dot(dos_olhos, sol.direcao.xyz));
-    return medir_sol(dos_olhos, normal) * (1.0 - tapado);
+    return dos_blocos * (1.0 - tapar_com_o_corpo(papel, dot(dos_olhos, sol.direcao.xyz)));
 }
 
 // Sem a cor, a luz precisa enfraquecer aqui. A cor já enfraquece o sol de lado e perto do
@@ -407,8 +410,10 @@ fn pintar_corpo(ponto: PontoDoCorpo) -> @location(0) vec4<f32> {
     let normal = ponto.normal;
     var do_sol = 1.0;
     if TEM_SOMBRA {
-        do_sol = medir_sol(ponto.dos_olhos, normal)
-            * (1.0 - tapar_no_corpo(ponto.dos_olhos, ponto.caixa));
+        do_sol = medir_sol(ponto.dos_olhos, normal);
+        if do_sol > 0.0 {
+            do_sol *= 1.0 - tapar_no_corpo(ponto.dos_olhos, ponto.caixa);
+        }
     }
     var luz: vec3<f32>;
     if TEM_COR {

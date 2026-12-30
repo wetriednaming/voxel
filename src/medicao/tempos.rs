@@ -15,7 +15,8 @@ use crate::{
     mundo::{MAIOR, MENOR},
     partes::Partes,
     terreno,
-    video::medicao::{Bancada, LADO_DO_MAPA, Tempos},
+    video::medicao::{Bancada, LADO_DO_MAPA, Tempos, Vista},
+    vulto::Vulto,
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -129,6 +130,49 @@ pub fn medir(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
         }
     }
     fs::write(pasta.join("quadros.csv"), linhas)?;
+    medir_corpo(&mut bancada, &faces, &pasta.join("corpo.csv"))
+}
+
+/// O mesmo lugar visto dos olhos, da câmera de fora sem desenhar o corpo e com ele.
+fn medir_corpo(bancada: &mut Bancada, faces: &[Retangulo], arquivo: &Path) -> Resultado<()> {
+    let cena = Cena::montar(bancada, faces)?;
+    bancada.mudar_tamanho(1920, 1080)?;
+    let dos_olhos = cena.ver_de(LUGARES[0], 9.0, Partes::TODAS);
+    // O nascimento olha para o norte, e a câmera de fora fica ao sul.
+    let sem_corpo = Vista {
+        olhos: dos_olhos.olhos + DVec3::Z * 4.0,
+        ..dos_olhos
+    };
+    let com_corpo = Vista {
+        vulto: sem_corpo.vulto.map(|vulto| Vulto {
+            aparece: true,
+            ..vulto
+        }),
+        ..sem_corpo
+    };
+    let vistas = [
+        ("dos olhos", dos_olhos),
+        ("de fora, sem o corpo", sem_corpo),
+        ("de fora, com o corpo", com_corpo),
+    ];
+    let mut medidas = vec![Vec::new(); vistas.len()];
+    for _ in 0..VOLTAS {
+        for ((_, vista), medida) in vistas.iter().zip(&mut medidas) {
+            for quadro in 0..AQUECIMENTO + QUADROS {
+                let tempos = bancada.desenhar(&cena.faces, vista)?;
+                if quadro >= AQUECIMENTO {
+                    medida.push(tempos);
+                }
+            }
+        }
+    }
+    let mut linhas = String::from(
+        "vista;mapas mediana;ar mediana;desenho mediana;total mediana;total p99;total média\n",
+    );
+    for ((nome, _), medida) in vistas.iter().zip(&medidas) {
+        writeln!(linhas, "{nome};{}", resumir(medida))?;
+    }
+    fs::write(arquivo, linhas)?;
     Ok(())
 }
 
