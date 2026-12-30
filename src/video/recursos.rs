@@ -118,6 +118,25 @@ pub fn criar_receita(
     }))
 }
 
+pub fn criar_receita_de_conta(
+    placa: &Rc<Placa>,
+    descricao: &vk::ComputePipelineCreateInfo<'_>,
+) -> Resultado<Recurso<vk::Pipeline>> {
+    // SAFETY: a placa fica guardada junto com a receita.
+    let resposta = unsafe {
+        placa.api.create_compute_pipelines(
+            vk::PipelineCache::null(),
+            slice::from_ref(descricao),
+            None,
+        )
+    };
+    let receitas = resposta.map_err(|(_, erro)| erro)?;
+    Ok(Recurso::guardar(placa, receitas[0], |api, alca| {
+        // SAFETY: vale a garantia de `Recurso::drop`.
+        unsafe { api.destroy_pipeline(alca, None) }
+    }))
+}
+
 pub fn criar_imagem(
     placa: &Rc<Placa>,
     descricao: &vk::ImageCreateInfo<'_>,

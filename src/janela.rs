@@ -10,7 +10,7 @@ use winit::{
 };
 
 use crate::{
-    Resultado,
+    Resultado, abrigo,
     ajustes::Ajustes,
     contador::{Contador, Leitura},
     malha,
@@ -57,7 +57,11 @@ impl Jogo {
             .with_inner_size(LogicalSize::new(1280, 720));
         let janela = Arc::new(ciclo.create_window(atributos)?);
         let faces = malha::montar(&self.partida.mundo);
-        self.video = Some(Video::criar(Arc::clone(&janela), &faces)?);
+        self.video = Some(Video::criar(
+            Arc::clone(&janela),
+            &faces,
+            &abrigo::medir(&self.partida.mundo),
+        )?);
         self.janela = Some(janela);
         Ok(())
     }
@@ -70,7 +74,11 @@ impl Jogo {
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
-        let luz = (self.partida.dia.iluminar(), self.ajustes.partes());
+        let luz = (
+            self.partida.dia.iluminar(),
+            Some(olhar.vulto),
+            self.ajustes.partes(),
+        );
         let linhas: &[Linha] = if self.ajustes.mostra_fps() {
             &self.texto_do_contador
         } else {

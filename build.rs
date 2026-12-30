@@ -1,7 +1,7 @@
 //! Traduz os shaders e abre as texturas para a placa de vídeo. Um erro neles para a compilação, e não
 //! o jogo aberto, e ninguém precisa do Vulkan SDK para compilar.
 
-use std::{env, error::Error, fs, io::BufReader, path::Path};
+use std::{collections::HashSet, env, error::Error, fs, io::BufReader, path::Path};
 
 use naga::{
     back::spv,
@@ -13,15 +13,32 @@ include!("src/texturas/lista.rs");
 include!("src/partes/quantas.rs");
 
 const PAINEL: &str = "src/video/painel.wgsl";
+const LUZ: &str = "src/video/luz.wgsl";
+const AR: &str = "src/video/ar.wgsl";
+/// O que os dois de cima têm em comum.
+const SOL: &str = "src/video/sol.wgsl";
+
+// Os números que o SPIR-V dá a cada coisa, com os nomes de lá.
+const OP_TYPE_ARRAY: u32 = 28;
+const OP_TYPE_STRUCT: u32 = 30;
+const OP_TYPE_POINTER: u32 = 32;
+const OP_DECORATE: u32 = 71;
+const ARRAY_STRIDE: u32 = 6;
+const WORKGROUP: u32 = 4;
+const FUNCTION: u32 = 7;
 
 /// As partes de `luz.wgsl`. A ordem é a dos bits do número de cada variante.
-const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "TEM_COR"];
+const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "TEM_COR", "TEM_FACHOS"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");
-    println!("cargo::rerun-if-changed={PAINEL}");
+    for shader in [PAINEL, LUZ, AR, SOL] {
+        println!("cargo::rerun-if-changed={shader}");
+    }
     traduzir(&fs::read_to_string(PAINEL)?, PAINEL, "painel")?;
-    traduzir_variantes()?;
+    let sol = fs::read_to_string(SOL)?;
+    traduzir(&(fs::read_to_string(AR)? + &sol), AR, "ar")?;
+    traduzir_variantes(&(fs::read_to_string(LUZ)? + &sol))?;
     juntar_texturas()
 }
 
@@ -63,22 +80,19 @@ fn abrir_textura(origem: &str) -> Result<Vec<u8>, Box<dyn Error>> {
         .collect())
 }
 
-fn traduzir_variantes() -> Result<(), Box<dyn Error>> {
-    let origem = "src/video/luz.wgsl";
-    println!("cargo::rerun-if-changed={origem}");
+fn traduzir_variantes(texto: &str) -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=src/partes/quantas.rs");
-    let texto = fs::read_to_string(origem)?;
     for numero in 0..1 << PARTES {
-        let mut variante = texto.clone();
+        let mut variante = texto.to_owned();
         for (parte, chave) in CHAVES.iter().enumerate() {
             let liga = numero >> parte & 1 == 1;
             let desligada = format!("const {chave} = false;");
             if !variante.contains(&desligada) {
-                return Err(format!("{origem} não tem a linha `{desligada}`").into());
+                return Err(format!("{LUZ} não tem a linha `{desligada}`").into());
             }
             variante = variante.replace(&desligada, &format!("const {chave} = {liga};"));
         }
-        traduzir(&variante, origem, &format!("luz-{numero}"))?;
+        traduzir(&variante, LUZ, &format!("luz-{numero}"))?;
     }
     Ok(())
 }
@@ -93,11 +107,59 @@ fn traduzir(texto: &str, origem: &str, nome: &str) -> Result<(), Box<dyn Error>>
         lang_version: (1, 6),
         // A câmera já entrega o Y da tela no sentido do Vulkan.
         flags: spv::WriterFlags::empty(),
+        // Todo laço daqui tem fim, e nenhum lê a memória do grupo antes de escrever nela.
+        force_loop_bounding: false,
+        zero_initialize_workgroup_memory: spv::ZeroInitializeWorkgroupMemoryMode::None,
         ..spv::Options::default()
     };
-    let palavras = spv::write_vec(&modulo, &analise, &opcoes, None)?;
+    let palavras = tirar_passos(&spv::write_vec(&modulo, &analise, &opcoes, None)?)?;
     let bytes: Vec<u8> = palavras.iter().flat_map(|p| p.to_ne_bytes()).collect();
     let destino = Path::new(&env::var("OUT_DIR")?).join(format!("{nome}.spv"));
     fs::write(destino, bytes)?;
     Ok(())
+}
+
+/// O naga escreve em toda lista quantos bytes separam um item do outro. Na memória do grupo e na
+/// das funções, quem escolhe isso é a placa, e o Vulkan recusa o shader que traz o número.
+fn tirar_passos(palavras: &[u32]) -> Result<Vec<u32>, &'static str> {
+    let (cabecalho, mut resto) = palavras.split_at(5);
+    let mut instrucoes = Vec::new();
+    while let Some(primeira) = resto.first() {
+        let (instrucao, depois) = resto.split_at((primeira >> 16) as usize);
+        instrucoes.push(instrucao);
+        resto = depois;
+    }
+    let separar = |instrucao: &[u32]| (instrucao[0] & 0xffff, instrucao[1..].to_vec());
+    // Todo tipo vem antes de quem o usa. De trás para a frente, uma volta acha as listas de listas.
+    let mut da_placa = HashSet::new();
+    for instrucao in instrucoes.iter().rev() {
+        match separar(instrucao) {
+            (OP_TYPE_POINTER, campos) if [WORKGROUP, FUNCTION].contains(&campos[1]) => {
+                da_placa.insert(campos[2])
+            }
+            (OP_TYPE_ARRAY, campos) if da_placa.contains(&campos[0]) => da_placa.insert(campos[1]),
+            _ => false,
+        };
+    }
+    // Duas listas iguais viram um tipo só, e a dos dados que o jogo manda precisa do número.
+    let listas: HashSet<u32> = instrucoes
+        .iter()
+        .filter(|instrucao| separar(instrucao).0 == OP_TYPE_ARRAY)
+        .map(|instrucao| instrucao[1])
+        .filter(|lista| da_placa.contains(lista))
+        .collect();
+    let divide = |instrucao: &&[u32]| match separar(instrucao) {
+        (OP_TYPE_STRUCT, campos) => campos[1..].iter().any(|campo| listas.contains(campo)),
+        _ => false,
+    };
+    if instrucoes.iter().any(divide) {
+        return Err(
+            "uma lista do grupo ou de uma função é igual a uma de um struct: mude o tamanho dela",
+        );
+    }
+    instrucoes.retain(|instrucao| match separar(instrucao) {
+        (OP_DECORATE, campos) => campos[1] != ARRAY_STRIDE || !listas.contains(&campos[0]),
+        _ => true,
+    });
+    Ok([vec![cabecalho], instrucoes].concat().concat())
 }

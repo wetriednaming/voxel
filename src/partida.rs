@@ -6,8 +6,16 @@ use glam::{DVec3, Mat4};
 use winit::keyboard::KeyCode;
 
 use crate::{
-    ajustes::Ajustes, animacao::Animacao, camera::Camera, comandos::Comandos, corpo::Corpo,
-    dia::Dia, mundo::Mundo, relogio::Relogio, terreno,
+    ajustes::Ajustes,
+    animacao::Animacao,
+    camera::Camera,
+    comandos::Comandos,
+    corpo::Corpo,
+    dia::Dia,
+    mundo::Mundo,
+    relogio::Relogio,
+    terreno,
+    vulto::{self, Pose, Vulto},
 };
 
 pub struct Partida {
@@ -26,6 +34,8 @@ pub struct Partida {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Olhar {
     pub olhos: DVec3,
+    /// O corpo que faz sombra.
+    pub vulto: Vulto,
     camera: Camera,
     campo_de_visao: f32,
 }
@@ -69,8 +79,8 @@ impl Partida {
     pub fn avancar(&mut self, tempo: Duration) {
         self.dia.avancar(tempo);
         for trecho in self.relogio.avancar(tempo) {
-            self.animacao
-                .avancar(&self.corpo, trecho.tempo.as_secs_f64());
+            let segundos = trecho.tempo.as_secs_f64();
+            self.animacao.avancar(&self.corpo, segundos);
             if trecho.termina_em_passo {
                 self.dar_um_passo();
             }
@@ -98,8 +108,18 @@ impl Partida {
         let efeito = self.animacao.calcular(andado, ajustes.intensidade());
         let (seno, cosseno) = self.camera.direcao().sin_cos();
         let desvio = DVec3::new(cosseno * efeito.lado, efeito.altura, seno * efeito.lado);
+        let (antes, agora) = (&self.antes, &self.corpo);
+        let pose = Pose {
+            pes: antes.pes.lerp(agora.pes, fracao),
+            altura_dos_olhos: antes.altura_dos_olhos
+                + (agora.altura_dos_olhos - antes.altura_dos_olhos) * fracao,
+            direcao: self.camera.direcao(),
+            inclinacao: self.camera.inclinacao(),
+            balanco: efeito.perna,
+        };
         Olhar {
             olhos: self.achar_olhos() + desvio,
+            vulto: vulto::montar(&pose),
             camera: self.camera,
             campo_de_visao: ajustes.campo_em_radianos() * efeito.abertura as f32,
         }
@@ -239,6 +259,10 @@ mod testes {
                     abertura < 1e-6,
                     "aos {decimo} décimos, {abertura} de abertura"
                 );
+                for (rapido, pesado) in rapido.vulto.iter().zip(&pesado.vulto) {
+                    let desvio = (rapido.centro - pesado.centro).length();
+                    assert!(desvio < 1e-6, "aos {decimo} décimos, {desvio} no corpo");
+                }
             }
         }
     }

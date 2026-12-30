@@ -32,6 +32,27 @@ pub struct Pedido<'a> {
     pub mistura: vk::PipelineColorBlendAttachmentState,
 }
 
+/// Uma conta que a placa faz sem desenhar nada.
+pub fn montar_conta(
+    placa: &Rc<Placa>,
+    entrada: vk::PipelineLayout,
+    shader: &[u8],
+    nome: &CStr,
+) -> Resultado<Recurso<vk::Pipeline>> {
+    let codigo = read_spv(&mut Cursor::new(shader))?;
+    let shader = recursos::criar_shader(placa, &codigo)?;
+    let etapa = vk::PipelineShaderStageCreateInfo::default()
+        .stage(vk::ShaderStageFlags::COMPUTE)
+        .module(shader.alca)
+        .name(nome);
+    let descricao = vk::ComputePipelineCreateInfo::default()
+        // Deixa a conta começar em um grupo que não é o primeiro.
+        .flags(vk::PipelineCreateFlags::DISPATCH_BASE)
+        .stage(etapa)
+        .layout(entrada);
+    recursos::criar_receita_de_conta(placa, &descricao)
+}
+
 pub fn montar(placa: &Rc<Placa>, pedido: &Pedido<'_>) -> Resultado<Recurso<vk::Pipeline>> {
     let codigo = read_spv(&mut Cursor::new(pedido.shader))?;
     let shader = recursos::criar_shader(placa, &codigo)?;

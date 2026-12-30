@@ -4,17 +4,18 @@ Prazo: v0.2.0, a etapa Andar, sem data.
 
 ## Onde paramos
 
-O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tipo Minecraft, que acerta câmera, movimento, mão e animação antes de crescer. O [plano](docs/plano.md) diz em que ordem o jogo cresce. O Arthur deu o ok para o código em 29/12/2026, e a janela, a câmera, o corpo, o balanço dos passos, o terreno no estilo [Natural](docs/design.md#texturas) e o contador de FPS já entraram. Ele testou o corpo ao lado do Minecraft e achou praticamente idêntico. No balanço, achou a primeira versão forte demais e a segunda fraca, e escolheu o meio, que é o padrão agora. A Yuna revisou cada parte, e o que ela pediu foi corrigido antes de entrar. As sombras ficam com 48 MiB, com o ok do Arthur. Nada entra na `main` antes de o Arthur gostar. O alvo é o computador dele. A tecnologia é [Rust com Vulkan, em núcleo próprio](docs/decisoes/0003-a-tecnologia.md). O nome continua em aberto.
+O Arthur deu a [direção](docs/decisoes/0002-a-direcao-do-jogo.md): um jogo tipo Minecraft, que acerta câmera, movimento, mão e animação antes de crescer. O [plano](docs/plano.md) diz em que ordem o jogo cresce. O Arthur deu o ok para o código em 29/12/2026, e a janela, a câmera, o corpo, o balanço dos passos, o terreno no estilo [Natural](docs/design.md#texturas) e o contador de FPS já entraram. Ele achou o corpo praticamente idêntico ao do Minecraft e escolheu o balanço do meio, que é o padrão. A Yuna revisou cada parte, e o que ela pediu foi corrigido antes de entrar. As sombras ficam com 48 MiB, com o ok do Arthur. Nada entra na `main` antes de o Arthur gostar. O alvo é o computador dele. A tecnologia é [Rust com Vulkan, em núcleo próprio](docs/decisoes/0003-a-tecnologia.md). O nome continua em aberto.
 
 A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3) dos seis pareceres. As [três dúvidas de profundidade](docs/pesquisa/comparacao.md#dúvidas-para-a-yuna) ficaram para depois. A Giulia e a Yuki disseram o que os clones erram além da câmera, e isso entrou no plano.
 
 ## O que vem agora
 
-1. [A luz do sol](https://github.com/wetriednaming/voxel/issues/46), no [#50](https://github.com/wetriednaming/voxel/pull/50). A Yuna revisou e achou três coisas, já corrigidas. Falta ela reconferir. O Arthur testou e gostou das cores.
-2. [Os fachos de luz](https://github.com/wetriednaming/voxel/issues/48), em uma branch de teste, com uma tecla para ligar e desligar. O Arthur escolheu fazer isso [antes das tochas](docs/decisoes/0006-os-fachos-antes-das-tochas.md).
-3. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
-4. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
-5. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
+1. [Luz do sol, #46](https://github.com/wetriednaming/voxel/issues/46). A Yuna [liberou o #50](https://github.com/wetriednaming/voxel/pull/50#issuecomment-8228397167). O Arthur gostou das cores.
+2. [Fachos, #48](https://github.com/wetriednaming/voxel/issues/48), no [#52](https://github.com/wetriednaming/voxel/pull/52). Depende do #50. O Arthur gostou da quinta versão. A Yuna [achou a poeira piscando no bosque](https://github.com/wetriednaming/voxel/pull/52#issuecomment-8228395988), e a sexta conserta isso e o mesmo defeito na ponte. Falta ela reconferir. O [relatório](docs/pesquisa/medicoes/fachos-de-luz/README.md) tem os números. A tecla 7 liga e desliga.
+3. [FPS no topo, #53](https://github.com/wetriednaming/voxel/issues/53), no [#55](https://github.com/wetriednaming/voxel/pull/55), da Yuna, em cima do #52. O custo dos fachos segue na [#54](https://github.com/wetriednaming/voxel/issues/54).
+4. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), logo depois dos fachos, e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26).
+5. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
+6. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
 
@@ -26,15 +27,16 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-- O ok para juntar a luz, depois de a Yuna reconferir.
+- O ok para juntar a luz do sol, os fachos e o FPS no topo, nessa ordem, depois da revisão da Yuna.
+- O ok para juntar o estudo do BSL.
 
 ## Onde está cada coisa
 
 - As etapas até o jogo completo: [plano](docs/plano.md).
-- O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md), [decisão 0003](docs/decisoes/0003-a-tecnologia.md), [decisão 0004](docs/decisoes/0004-a-ambicao-do-jogo.md), [decisão 0005](docs/decisoes/0005-a-iluminacao.md) e [decisão 0006](docs/decisoes/0006-os-fachos-antes-das-tochas.md).
+- O que foi aprovado: as [decisões](docs/decisoes), da 0001 à 0007.
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O básico das animações e o que fica para depois: [animações](docs/animacoes.md).
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 02:15.
+Atualizado por Claire em 30/12/2026 às 15:11.

@@ -1,27 +1,36 @@
 //! O terreno com sombra nas quinas, sombra do sol e cor. Cada parte liga e desliga sozinha.
 
+mod ar;
+mod mapas;
 mod pecas;
+mod silhueta;
+mod sol;
 mod sombras;
 
 use std::{rc::Rc, slice};
 
 use ash::vk;
-use glam::{DVec3, Mat4, Vec3};
 
 use super::{
+    abrigo::Abrigo,
     cadeia::imagem_inteira,
     envio::enviar_e_esperar,
     memoria::Tampao,
     placa::Placa,
-    receita::QUEM_LE_OS_DADOS,
+    receita::{self, QUEM_LE_OS_DADOS},
     recursos::{self, Recurso},
     terreno::Terreno,
     texturas::Texturas,
 };
-use crate::{Resultado, dia::Iluminacao, partes::Partes};
+use crate::{Resultado, partes::Partes};
+use ar::Ar;
+pub use ar::COLUNAS as COLUNAS_DO_AR;
+use mapas::Uso;
 use pecas::{FORMATO_DOS_MAPAS, Passada, criar_formato, criar_mapas, criar_quadro, criar_reserva};
+pub use sol::Vista;
+use sol::{Sol, calcular_sol};
 pub use sombras::LADO_DO_MAPA;
-use sombras::{CAMADAS, Lugar, MINUTOS, Sombra};
+use sombras::{CAMADAS, Lugar};
 
 /// A cor do céu sem as cores do dia, em valores lineares.
 pub const CEU: [f32; 4] = [0.27, 0.50, 0.74, 1.0];
@@ -36,7 +45,8 @@ macro_rules! abrir_shaders {
 }
 
 /// Um para cada combinação de partes, no lugar que `Partes::numero` diz.
-const SHADERS: [&[u8]; Partes::COMBINACOES] = abrir_shaders!("0" "1" "2" "3" "4" "5" "6" "7");
+const SHADERS: [&[u8]; Partes::COMBINACOES] =
+    abrir_shaders!("0" "1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15");
 
 /// O que o shader recebe a cada desenho. A ordem é a mesma de `luz.wgsl`.
 #[repr(C)]
@@ -51,28 +61,6 @@ struct Dados {
 // O Vulkan só garante 128 bytes por desenho. Um campo a mais falharia em algumas placas.
 const _: () = assert!(size_of::<Dados>() <= 128);
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct Sol {
-    volta: [f32; 16],
-    direcao: [f32; 4],
-    cor: [f32; 4],
-    sombra_em_cima: [f32; 4],
-    sombra_embaixo: [f32; 4],
-    horizonte: [f32; 4],
-    zenite: [f32; 4],
-    sombras: [Sombra; MINUTOS],
-}
-
-/// De onde se olha e o que ilumina, em um quadro.
-#[derive(Clone, Copy)]
-pub struct Vista {
-    pub olhos: DVec3,
-    pub visao: Mat4,
-    pub iluminacao: Iluminacao,
-    pub partes: Partes,
-}
-
 /// O que cada quadro da fila tem só para ele, porque a placa ainda pode estar lendo o do
 /// outro.
 struct PorQuadro {
@@ -84,8 +72,10 @@ struct PorQuadro {
 pub struct Luz {
     pub formato: vk::Format,
     receitas: Vec<Recurso<vk::Pipeline>>,
-    do_ceu: Recurso<vk::Pipeline>,
+    /// Sem os fachos e com eles.
+    do_ceu: [Recurso<vk::Pipeline>; 2],
     da_sombra: Recurso<vk::Pipeline>,
+    do_ar: Recurso<vk::Pipeline>,
     entrada: Recurso<vk::PipelineLayout>,
     _reserva: Recurso<vk::DescriptorPool>,
     _formato_do_conjunto: Recurso<vk::DescriptorSetLayout>,
@@ -94,6 +84,7 @@ pub struct Luz {
     _vista_de_todos: Recurso<vk::ImageView>,
     mapas: Recurso<vk::Image>,
     _memoria: Recurso<vk::DeviceMemory>,
+    ar: Ar,
     quadros: Vec<PorQuadro>,
     /// O que cada camada mostra desde a última vez que foi desenhada.
     guardados: [Option<Lugar>; CAMADAS],
@@ -105,11 +96,11 @@ pub struct Luz {
 
 impl Luz {
     /// Só serve para desenhar em imagens do formato pedido, com até `quadros` na fila. As
-    /// texturas precisam durar mais que a luz.
+    /// texturas e o abrigo precisam durar mais que a luz.
     pub fn criar(
         placa: &Rc<Placa>,
         formato: vk::Format,
-        texturas: &Texturas,
+        (texturas, abrigo): (&Texturas, &Abrigo),
         quadros: usize,
     ) -> Resultado<Self> {
         let (mapas, memoria) = criar_mapas(placa)?;
@@ -141,6 +132,7 @@ impl Luz {
                 .compare_enable(true)
                 .compare_op(vk::CompareOp::LESS_OR_EQUAL),
         )?;
+        let ar = Ar::criar(placa)?;
         let formato_do_conjunto = criar_formato(placa)?;
         let reserva = criar_reserva(placa, quadros as u32)?;
         let quadros = (0..quadros)
@@ -149,6 +141,7 @@ impl Luz {
                     placa,
                     (&formato_do_conjunto, &reserva),
                     (vista_de_todos.alca, comparador.alca),
+                    (&ar, abrigo),
                 )
             })
             .collect::<Resultado<_>>()?;
@@ -170,8 +163,12 @@ impl Luz {
                 .iter()
                 .map(|shader| montar(shader, Passada::Blocos))
                 .collect::<Resultado<_>>()?,
-            do_ceu: montar(SHADERS[0], Passada::Ceu)?,
+            do_ceu: [
+                montar(SHADERS[0], Passada::Ceu)?,
+                montar(SHADERS[Partes::TODAS.numero()], Passada::Ceu)?,
+            ],
             da_sombra: montar(SHADERS[0], Passada::Sombra)?,
+            do_ar: receita::montar_conta(placa, entrada.alca, ar::SHADER, c"medir_ar")?,
             entrada,
             _reserva: reserva,
             _formato_do_conjunto: formato_do_conjunto,
@@ -180,18 +177,22 @@ impl Luz {
             _vista_de_todos: vista_de_todos,
             mapas,
             _memoria: memoria,
+            ar,
             quadros,
             guardados: [None; CAMADAS],
             faltam: Vec::with_capacity(CAMADAS),
             texturas: texturas.conjunto,
             placa: Rc::clone(placa),
         };
-        // Sem a sombra ligada, ninguém desenha os mapas, mas o shader ainda os cita.
+        // Com uma parte desligada, ninguém desenha os mapas nem mede o ar, mas o shader ainda os
+        // cita.
         enviar_e_esperar(placa, luz, |comandos, luz| {
-            // SAFETY: os comandos estão sendo gravados, e ninguém usa os mapas ainda.
+            // SAFETY: os comandos estão sendo gravados, e ninguém usa as imagens ainda.
             unsafe {
                 luz.mudar_mapas(comandos, 0..CAMADAS, Uso::Desenhar);
                 luz.mudar_mapas(comandos, 0..CAMADAS, Uso::Ler);
+                luz.mudar_ar(comandos, ar::Uso::Medir);
+                luz.mudar_ar(comandos, ar::Uso::Ler);
             }
         })
     }
@@ -226,60 +227,6 @@ impl Luz {
         self.guardados = [None; CAMADAS];
     }
 
-    /// Precisa ser chamada depois de `preparar`, com os comandos sendo gravados e antes do
-    /// começo do desenho.
-    pub unsafe fn desenhar_mapas(
-        &self,
-        comandos: vk::CommandBuffer,
-        quadro: usize,
-        vista: &Vista,
-        faces: &Terreno,
-    ) {
-        if self.faltam.is_empty() {
-            return;
-        }
-        let tamanho = vk::Extent2D {
-            width: LADO_DO_MAPA,
-            height: LADO_DO_MAPA,
-        };
-        let faltam = || self.faltam.iter().copied();
-        // SAFETY: vale a garantia de quem chama.
-        unsafe { self.mudar_mapas(comandos, faltam(), Uso::Desenhar) };
-        for camada in faltam() {
-            let longe = vk::RenderingAttachmentInfo::default()
-                .image_view(self.vistas[camada].alca)
-                .image_layout(vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL)
-                .load_op(vk::AttachmentLoadOp::CLEAR)
-                .store_op(vk::AttachmentStoreOp::STORE)
-                .clear_value(vk::ClearValue {
-                    depth_stencil: vk::ClearDepthStencilValue {
-                        depth: 1.0,
-                        stencil: 0,
-                    },
-                });
-            let desenho = vk::RenderingInfo::default()
-                .render_area(tamanho.into())
-                .layer_count(1)
-                .depth_attachment(&longe);
-            // SAFETY: vale a garantia de quem chama.
-            unsafe {
-                self.placa.api.cmd_begin_rendering(comandos, &desenho);
-                self.ligar(
-                    comandos,
-                    self.da_sombra.alca,
-                    quadro,
-                    tamanho,
-                    vista,
-                    camada,
-                );
-                self.desenhar_faces(comandos, faces);
-                self.placa.api.cmd_end_rendering(comandos);
-            }
-        }
-        // SAFETY: vale a garantia de quem chama.
-        unsafe { self.mudar_mapas(comandos, faltam(), Uso::Ler) };
-    }
-
     /// Precisa ser chamada depois de `preparar`, entre o começo e o fim do desenho.
     pub unsafe fn desenhar(
         &self,
@@ -296,7 +243,8 @@ impl Luz {
             self.desenhar_faces(comandos, faces);
             // O céu vem por último, para só pintar o que os blocos não taparam.
             if vista.partes.cor {
-                self.ligar(comandos, self.do_ceu.alca, quadro, tamanho, vista, 0);
+                let receita = self.do_ceu[usize::from(vista.partes.mostra_fachos())].alca;
+                self.ligar(comandos, receita, quadro, tamanho, vista, 0);
                 self.placa.api.cmd_draw(comandos, 3, 1, 0, 0);
             }
         }
@@ -349,62 +297,4 @@ impl Luz {
             api.cmd_draw(comandos, PONTOS_DA_FACE, faces.quantas, 0, 0);
         }
     }
-
-    unsafe fn mudar_mapas(
-        &self,
-        comandos: vk::CommandBuffer,
-        camadas: impl Iterator<Item = usize>,
-        uso: Uso,
-    ) {
-        let teste = vk::PipelineStageFlags2::EARLY_FRAGMENT_TESTS
-            | vk::PipelineStageFlags2::LATE_FRAGMENT_TESTS;
-        let grava = vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_WRITE;
-        let barreira = match uso {
-            // O que estava na camada não é aproveitado. A espera é pelo quadro anterior, que
-            // ainda pode estar lendo.
-            Uso::Desenhar => vk::ImageMemoryBarrier2::default()
-                .old_layout(vk::ImageLayout::UNDEFINED)
-                .new_layout(vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL)
-                .src_stage_mask(vk::PipelineStageFlags2::FRAGMENT_SHADER)
-                .dst_stage_mask(teste)
-                .dst_access_mask(grava | vk::AccessFlags2::DEPTH_STENCIL_ATTACHMENT_READ),
-            Uso::Ler => vk::ImageMemoryBarrier2::default()
-                .old_layout(vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL)
-                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .src_stage_mask(teste)
-                .src_access_mask(grava)
-                .dst_stage_mask(vk::PipelineStageFlags2::FRAGMENT_SHADER)
-                .dst_access_mask(vk::AccessFlags2::SHADER_SAMPLED_READ),
-        }
-        .image(self.mapas.alca);
-        let profundidade = imagem_inteira(vk::ImageAspectFlags::DEPTH);
-        let barreiras: Vec<_> = camadas
-            .map(|camada| barreira.subresource_range(profundidade.base_array_layer(camada as u32)))
-            .collect();
-        let pedido = vk::DependencyInfo::default().image_memory_barriers(&barreiras);
-        // SAFETY: vale a garantia de `desenhar_mapas`.
-        unsafe { self.placa.api.cmd_pipeline_barrier2(comandos, &pedido) };
-    }
-}
-
-/// Tudo menos as sombras, que `preparar` calcula.
-fn calcular_sol(vista: &Vista) -> Sol {
-    let luz = &vista.iluminacao;
-    let guardar = |valores: Vec3| valores.extend(0.0).to_array();
-    Sol {
-        volta: vista.visao.inverse().to_cols_array(),
-        direcao: luz.direcao.as_vec3().extend(luz.forca).to_array(),
-        cor: guardar(luz.sol),
-        sombra_em_cima: guardar(luz.sombra_em_cima),
-        sombra_embaixo: guardar(luz.sombra_embaixo),
-        horizonte: guardar(luz.horizonte),
-        zenite: guardar(luz.zenite),
-        sombras: [Sombra::default(); MINUTOS],
-    }
-}
-
-#[derive(Clone, Copy)]
-enum Uso {
-    Desenhar,
-    Ler,
 }

@@ -4,6 +4,7 @@ use ash::{ext, khr, vk};
 
 use super::{
     instancia::{Instancia, VERSAO_DO_VULKAN, tem_extensao},
+    luz::COLUNAS_DO_AR,
     superficie::Superficie,
 };
 use crate::Resultado;
@@ -64,8 +65,9 @@ impl Placa {
             extensoes.push(ext::swapchain_maintenance1::NAME.as_ptr());
         }
         let amostras_de_lado = medir_amostras_de_lado(instancia, fisica);
-        let comuns =
-            vk::PhysicalDeviceFeatures::default().sampler_anisotropy(amostras_de_lado.is_some());
+        let comuns = vk::PhysicalDeviceFeatures::default()
+            .sampler_anisotropy(amostras_de_lado.is_some())
+            .shader_storage_image_extended_formats(true);
         let mut pedido = vk::DeviceCreateInfo::default()
             .enabled_features(&comuns)
             .queue_create_infos(&filas)
@@ -140,7 +142,7 @@ fn pontuar(tipo: vk::PhysicalDeviceType) -> u32 {
     }
 }
 
-/// Procura uma família de filas que desenhe e também mostre na janela.
+/// Procura uma família de filas que desenhe, faça contas e também mostre na janela.
 fn achar_familia(
     instancia: &Instancia,
     superficie: &Superficie,
@@ -159,7 +161,8 @@ fn achar_familia(
                 .api
                 .get_physical_device_surface_support(fisica, indice, superficie.alca)?
         };
-        if mostra && familia.queue_flags.contains(vk::QueueFlags::GRAPHICS) {
+        let usos = vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE;
+        if mostra && familia.queue_flags.contains(usos) {
             return Ok(Some(indice));
         }
     }
@@ -187,7 +190,10 @@ fn tem_o_necessario(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Result
             .api
             .get_physical_device_features2(fisica, &mut recursos)
     };
+    let mede_o_ar = recursos.features.shader_storage_image_extended_formats == vk::TRUE
+        && dados.limits.max_image_dimension3_d >= COLUNAS_DO_AR;
     Ok(mostra_na_janela
+        && mede_o_ar
         && novos.dynamic_rendering == vk::TRUE
         && novos.synchronization2 == vk::TRUE)
 }

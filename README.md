@@ -38,7 +38,7 @@ Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre c
 | Esc | Solta o mouse. Um clique na janela prende de novo |
 | ← e → | Mudam a sensibilidade, na mesma escala do Minecraft |
 | ↓ e ↑ | Mudam o campo de visão |
-| 4, 5 e 6 | Ligam e desligam a sombra das quinas, a sombra do sol e as cores do dia |
+| 4, 5, 6 e 7 | Ligam e desligam a sombra das quinas, a sombra do sol, as cores do dia e os fachos de luz. Os fachos só aparecem com a sombra do sol e as cores ligadas |
 | 8 | Vai para o próximo momento do dia: manhã, meio-dia, entardecer, noite e amanhecer |
 | 9 | Faz o sol andar ou parar. Um dia inteiro passa em quatro minutos |
 | F3 | Mostra e esconde o FPS: o atual, a média, o 1% low e o 0,1% low dos últimos 10 segundos |

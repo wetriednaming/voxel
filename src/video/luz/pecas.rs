@@ -6,12 +6,14 @@ use ash::vk;
 
 use super::{
     PorQuadro, Sol,
+    ar::Ar,
     sombras::{CAMADAS, LADO_DO_MAPA},
 };
 use crate::{
     Resultado,
     malha::Retangulo,
     video::{
+        abrigo::Abrigo,
         memoria::{self, Tampao},
         placa::Placa,
         profundidade,
@@ -42,9 +44,15 @@ pub fn criar_mapas(
     memoria::criar_imagem(placa, &descricao)
 }
 
-/// O sol, os mapas e o jeito de comparar com eles, na ordem do shader.
-const TIPOS: [vk::DescriptorType; 3] = [
+/// O sol, os mapas e o jeito de comparar com eles, o ar já medido, o jeito de ler ele, o lugar
+/// onde a conta escreve, o abrigo e o jeito de ler ele. Na ordem dos shaders.
+const TIPOS: [vk::DescriptorType; 8] = [
     vk::DescriptorType::UNIFORM_BUFFER,
+    vk::DescriptorType::SAMPLED_IMAGE,
+    vk::DescriptorType::SAMPLER,
+    vk::DescriptorType::SAMPLED_IMAGE,
+    vk::DescriptorType::SAMPLER,
+    vk::DescriptorType::STORAGE_IMAGE,
     vk::DescriptorType::SAMPLED_IMAGE,
     vk::DescriptorType::SAMPLER,
 ];
@@ -56,7 +64,7 @@ pub fn criar_formato(placa: &Rc<Placa>) -> Resultado<Recurso<vk::DescriptorSetLa
             .binding(lugar)
             .descriptor_type(tipo)
             .descriptor_count(1)
-            .stage_flags(QUEM_LE_OS_DADOS);
+            .stage_flags(QUEM_LE_OS_DADOS | vk::ShaderStageFlags::COMPUTE);
         lugar += 1;
         descricao
     });
@@ -87,6 +95,7 @@ pub fn criar_quadro(
         &Recurso<vk::DescriptorPool>,
     ),
     (mapas, comparador): (vk::ImageView, vk::Sampler),
+    (ar, abrigo): (&Ar, &Abrigo),
 ) -> Resultado<PorQuadro> {
     let sol = Tampao::criar(
         placa,
@@ -103,10 +112,17 @@ pub fn criar_quadro(
     let numeros = [vk::DescriptorBufferInfo::default()
         .buffer(sol.alca.alca)
         .range(vk::WHOLE_SIZE)];
-    let imagens = [vk::DescriptorImageInfo::default()
-        .image_view(mapas)
-        .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)];
-    let leitores = [vk::DescriptorImageInfo::default().sampler(comparador)];
+    let imagem = |vista, uso| {
+        [vk::DescriptorImageInfo::default()
+            .image_view(vista)
+            .image_layout(uso)]
+    };
+    let mapas = imagem(mapas, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
+    let medido = imagem(ar.vista.alca, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
+    let a_medir = imagem(ar.vista.alca, vk::ImageLayout::GENERAL);
+    let fechados = imagem(abrigo.vista.alca, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
+    let [comparador, leitor, do_abrigo] = [comparador, ar.leitor.alca, abrigo.leitor.alca]
+        .map(|leitor| [vk::DescriptorImageInfo::default().sampler(leitor)]);
     let escrever = |lugar: usize| {
         vk::WriteDescriptorSet::default()
             .dst_set(conjunto)
@@ -115,8 +131,13 @@ pub fn criar_quadro(
     };
     let escritas = [
         escrever(0).buffer_info(&numeros),
-        escrever(1).image_info(&imagens),
-        escrever(2).image_info(&leitores),
+        escrever(1).image_info(&mapas),
+        escrever(2).image_info(&comparador),
+        escrever(3).image_info(&medido),
+        escrever(4).image_info(&leitor),
+        escrever(5).image_info(&a_medir),
+        escrever(6).image_info(&fechados),
+        escrever(7).image_info(&do_abrigo),
     ];
     // SAFETY: a placa ainda não usou este conjunto.
     unsafe { placa.api.update_descriptor_sets(&escritas, &[]) };

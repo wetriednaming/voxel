@@ -1,0 +1,98 @@
+# em cada milhão de pixels, por quadro
+movimento;lugar;hora;variante;mudam;tremem;vão e voltam
+câmera andando;nascimento;9;sem fachos;74809.6;572.4;737473.5
+câmera andando;nascimento;9;tudo;73631.4;563.5;738223.4
+câmera andando;nascimento;17.2;sem fachos;54475.2;444.9;722344.2
+câmera andando;nascimento;17.2;tudo;50685.5;419.6;716455.4
+câmera andando;bosque;9;sem fachos;81401.5;2951.6;855266.2
+câmera andando;bosque;9;tudo;79473.6;2911.5;852193.3
+câmera andando;bosque;17.2;sem fachos;73709.9;2143.3;853190.1
+câmera andando;bosque;17.2;tudo;69993.2;2072.3;849871.7
+câmera andando;ponte;9;sem fachos;131332.6;6508.1;771734.7
+câmera andando;ponte;9;tudo;130309.4;6493.3;770937.5
+câmera andando;ponte;17.2;sem fachos;80581.1;2991.1;754806.6
+câmera andando;ponte;17.2;tudo;77928.3;2836.7;753561.4
+câmera andando;alto;9;sem fachos;19394.2;380.2;537598.4
+câmera andando;alto;9;tudo;19033.8;379.0;535903.3
+câmera andando;alto;17.2;sem fachos;14884.2;258.7;510975.6
+câmera andando;alto;17.2;tudo;14002.7;245.8;506027.7
+câmera andando;gruta;9;sem fachos;55190.3;3541.2;847981.8
+câmera andando;gruta;9;tudo;55153.7;3540.6;847975.0
+câmera andando;gruta;17.2;sem fachos;56246.3;3336.0;838094.1
+câmera andando;gruta;17.2;tudo;53206.4;3145.2;853144.3
+câmera andando;contra-o-sol;9;sem fachos;5776.5;194.8;172557.9
+câmera andando;contra-o-sol;9;tudo;4973.9;174.7;169056.2
+câmera andando;contra-o-sol;17.2;sem fachos;9254.2;157.0;162169.2
+câmera andando;contra-o-sol;17.2;tudo;8875.5;145.8;160800.1
+sol andando;nascimento;9;sem fachos;0.0;0.0;37.6
+sol andando;nascimento;9;tudo;0.0;0.0;39.1
+sol andando;nascimento;17.2;sem fachos;23.4;0.0;1.9
+sol andando;nascimento;17.2;tudo;19.4;0.0;1.0
+sol andando;bosque;9;sem fachos;0.0;0.0;33.8
+sol andando;bosque;9;tudo;0.0;0.0;36.7
+sol andando;bosque;17.2;sem fachos;137.0;0.0;15.4
+sol andando;bosque;17.2;tudo;124.8;0.0;15.9
+sol andando;ponte;9;sem fachos;0.0;0.0;21.2
+sol andando;ponte;9;tudo;0.0;0.0;19.8
+sol andando;ponte;17.2;sem fachos;78.2;0.0;1.9
+sol andando;ponte;17.2;tudo;69.1;0.0;1.9
+sol andando;alto;9;sem fachos;0.0;0.0;145.2
+sol andando;alto;9;tudo;0.0;0.0;130.2
+sol andando;alto;17.2;sem fachos;1.3;0.0;127.8
+sol andando;alto;17.2;tudo;1.0;0.0;122.5
+sol andando;gruta;9;sem fachos;0.0;0.0;0.0
+sol andando;gruta;9;tudo;0.0;0.0;0.0
+sol andando;gruta;17.2;sem fachos;41.4;0.0;124.9
+sol andando;gruta;17.2;tudo;19.0;0.0;122.0
+sol andando;contra-o-sol;9;sem fachos;110.2;0.0;24.6
+sol andando;contra-o-sol;9;tudo;98.4;0.0;20.7
+sol andando;contra-o-sol;17.2;sem fachos;14.5;0.0;317.8
+sol andando;contra-o-sol;17.2;tudo;12.2;0.0;315.4
+câmera girando;nascimento;9;sem fachos;310791.6;52371.2;822420.4
+câmera girando;nascimento;9;tudo;306469.6;52055.3;822433.9
+câmera girando;nascimento;17.2;sem fachos;236159.6;37822.6;821753.5
+câmera girando;nascimento;17.2;tudo;221505.2;35401.5;821794.5
+câmera girando;bosque;9;sem fachos;314130.0;40151.2;924566.9
+câmera girando;bosque;9;tudo;307198.0;39731.6;923998.8
+câmera girando;bosque;17.2;sem fachos;302475.6;36561.2;925450.4
+câmera girando;bosque;17.2;tudo;282797.8;33704.8;925338.1
+câmera girando;ponte;9;sem fachos;274155.6;33073.9;874388.0
+câmera girando;ponte;9;tudo;269688.7;32737.4;873954.5
+câmera girando;ponte;17.2;sem fachos;210417.3;22915.4;873256.7
+câmera girando;ponte;17.2;tudo;205190.5;22535.4;872822.6
+câmera girando;alto;9;sem fachos;232109.7;35500.8;693819.9
+câmera girando;alto;9;tudo;228964.9;35189.0;693357.0
+câmera girando;alto;17.2;sem fachos;181878.7;25504.0;691686.9
+câmera girando;alto;17.2;tudo;174091.0;24595.2;690227.1
+câmera girando;gruta;9;sem fachos;122488.4;11500.9;999966.2
+câmera girando;gruta;9;tudo;122444.8;11494.6;999966.2
+câmera girando;gruta;17.2;sem fachos;123478.1;11303.7;999953.7
+câmera girando;gruta;17.2;tudo;114484.3;10380.2;999951.8
+câmera girando;contra-o-sol;9;sem fachos;59380.6;10715.6;305206.9
+câmera girando;contra-o-sol;9;tudo;54455.1;10343.6;305207.9
+câmera girando;contra-o-sol;17.2;sem fachos;61169.0;7121.0;299315.2
+câmera girando;contra-o-sol;17.2;tudo;60109.1;7049.4;298013.1
+vento soprando;nascimento;9;sem fachos;0.0;0.0;0.0
+vento soprando;nascimento;9;tudo;0.0;0.0;0.0
+vento soprando;nascimento;17.2;sem fachos;0.0;0.0;0.0
+vento soprando;nascimento;17.2;tudo;0.0;0.0;0.0
+vento soprando;bosque;9;sem fachos;0.0;0.0;0.0
+vento soprando;bosque;9;tudo;0.0;0.0;0.0
+vento soprando;bosque;17.2;sem fachos;0.0;0.0;0.0
+vento soprando;bosque;17.2;tudo;0.0;0.0;0.0
+vento soprando;ponte;9;sem fachos;0.0;0.0;0.0
+vento soprando;ponte;9;tudo;0.0;0.0;0.0
+vento soprando;ponte;17.2;sem fachos;0.0;0.0;0.0
+vento soprando;ponte;17.2;tudo;0.0;0.0;0.0
+vento soprando;alto;9;sem fachos;0.0;0.0;0.0
+vento soprando;alto;9;tudo;0.0;0.0;0.0
+vento soprando;alto;17.2;sem fachos;0.0;0.0;0.0
+vento soprando;alto;17.2;tudo;0.0;0.0;0.0
+vento soprando;gruta;9;sem fachos;0.0;0.0;0.0
+vento soprando;gruta;9;tudo;0.0;0.0;0.0
+vento soprando;gruta;17.2;sem fachos;0.0;0.0;0.0
+vento soprando;gruta;17.2;tudo;0.0;0.0;0.0
+vento soprando;contra-o-sol;9;sem fachos;0.0;0.0;0.0
+vento soprando;contra-o-sol;9;tudo;0.0;0.0;0.0
+vento soprando;contra-o-sol;17.2;sem fachos;0.0;0.0;0.0
+vento soprando;contra-o-sol;17.2;tudo;0.0;0.0;0.0
