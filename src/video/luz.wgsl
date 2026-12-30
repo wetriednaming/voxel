@@ -143,24 +143,52 @@ fn ler_borda(centro: vec2<f32>, camada: i32, fundo: f32) -> f32 {
     return (em_cima * peso_antes.y + embaixo * peso_depois.y) / 9.0;
 }
 
+// Que parte do alcance de um mapa fica para trás quando a sombra dele começa a se afastar da face
+// como a do seguinte, quando os dois começam a se misturar e quando só sobra o seguinte. Trocar de
+// uma vez deixaria um remendo no chão, porque um mapa é bem mais nítido que o outro.
+const COMECO_DO_AFASTAMENTO = 0.3;
+const COMECO_DA_TROCA = 0.75;
+const FIM_DA_TROCA = 0.91;
+
+fn ler_sombra(dos_olhos: vec3<f32>, minuto: i32, mapa: i32) -> f32 {
+    let lugar = achar_no_mapa(dos_olhos, minuto, mapa);
+    return ler_borda(lugar.xy * 0.5 + 0.5, minuto * MAPAS + mapa, lugar.z);
+}
+
 // Quanto do sol chega ao ponto na sombra de um minuto, de 0 a 1.
 fn medir_minuto(dos_olhos: vec3<f32>, normal: vec3<f32>, minuto: i32) -> f32 {
     let papel = abs(achar_no_papel(dos_olhos, minuto));
     let longe = max(papel.x, papel.y);
-    let pixel = 1.0 / vec2<f32>(textureDimensions(mapas));
-    for (var mapa = 0; mapa < MAPAS; mapa += 1) {
-        let um_sobre_o_raio = sol.sombras[minuto].mapas[mapa].z;
-        // A troca de mapa segue os olhos, e não o centro do mapa, que anda aos pulos.
-        if longe * um_sobre_o_raio <= ALCANCE_DO_MAPA {
-            // Sair um pouco da face impede que ela faça sombra nela mesma. Ir um pouco para o
-            // sol impede que ela faça sombra no canto com a face vizinha.
-            let largura = 2.0 * pixel.x / um_sobre_o_raio;
-            let sair = (normal * 2.5 + sol.sombras[minuto].direcao.xyz) * largura;
-            let lugar = achar_no_mapa(dos_olhos + sair, minuto, mapa);
-            return ler_borda(lugar.xy * 0.5 + 0.5, minuto * MAPAS + mapa, lugar.z);
-        }
+    // A troca de mapa segue os olhos, e não o centro do mapa, que anda aos pulos.
+    var mapa = 0;
+    while mapa < MAPAS - 1 && longe * sol.sombras[minuto].mapas[mapa].z >= FIM_DA_TROCA {
+        mapa += 1;
     }
-    return 1.0;
+    let um_sobre_o_raio = sol.sombras[minuto].mapas[mapa].z;
+    let parte = longe * um_sobre_o_raio;
+    if parte > ALCANCE_DO_MAPA {
+        return 1.0;
+    }
+    // O último mapa não tem para quem passar a vez.
+    let seguinte = min(mapa + 1, MAPAS - 1);
+    let dois_pixels = 2.0 / f32(textureDimensions(mapas).x);
+    let largura = mix(
+        dois_pixels / um_sobre_o_raio,
+        dois_pixels / sol.sombras[minuto].mapas[seguinte].z,
+        smoothstep(COMECO_DO_AFASTAMENTO, COMECO_DA_TROCA, parte),
+    );
+    // Sair um pouco da face impede que ela faça sombra nela mesma. Quanto mais inclinada a face
+    // fica para o sol, mais longe é preciso ir, e ir além disso tiraria a sombra do lugar. Ir um
+    // pouco para o sol impede que ela faça sombra no canto com a face vizinha.
+    let inclinada = abs(achar_no_papel(normal, minuto));
+    let sair = normal * (inclinada.x + inclinada.y + 0.25) + sol.sombras[minuto].direcao.xyz;
+    let lugar = dos_olhos + sair * largura;
+    let luz = ler_sombra(lugar, minuto, mapa);
+    if parte <= COMECO_DA_TROCA || seguinte == mapa {
+        return luz;
+    }
+    let troca = smoothstep(COMECO_DA_TROCA, FIM_DA_TROCA, parte);
+    return mix(luz, ler_sombra(lugar, minuto, seguinte), troca);
 }
 
 // Quanto do sol chega ao ponto, de 0 a 1.
