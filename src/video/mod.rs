@@ -4,6 +4,7 @@ mod blocos;
 mod cadeia;
 mod envio;
 mod instancia;
+pub mod medicao;
 mod memoria;
 mod painel;
 mod placa;

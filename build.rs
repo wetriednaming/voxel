@@ -10,14 +10,21 @@ use naga::{
 };
 
 include!("src/texturas/lista.rs");
+include!("src/medicao/variantes.rs");
 
 const SHADERS: [&str; 2] = ["blocos", "painel"];
+
+/// As partes de `luz.wgsl` que cada variante liga, na ordem da lista.
+const CHAVES: [&str; 4] = ["TEM_QUINAS", "TEM_SOMBRA", "SOMBRA_EM_PIXELS", "TEM_COR"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");
     for nome in SHADERS {
-        traduzir(nome)?;
+        let origem = format!("src/video/{nome}.wgsl");
+        println!("cargo::rerun-if-changed={origem}");
+        traduzir(&fs::read_to_string(&origem)?, &origem, nome)?;
     }
+    traduzir_variantes()?;
     juntar_texturas()
 }
 
@@ -59,15 +66,31 @@ fn abrir_textura(origem: &str) -> Result<Vec<u8>, Box<dyn Error>> {
         .collect())
 }
 
-fn traduzir(nome: &str) -> Result<(), Box<dyn Error>> {
-    let origem = format!("src/video/{nome}.wgsl");
+fn traduzir_variantes() -> Result<(), Box<dyn Error>> {
+    let origem = "src/video/luz.wgsl";
     println!("cargo::rerun-if-changed={origem}");
-    let texto = fs::read_to_string(&origem)?;
+    println!("cargo::rerun-if-changed=src/medicao/variantes.rs");
+    let texto = fs::read_to_string(origem)?;
+    for (numero, (_, partes)) in VARIANTES.iter().enumerate() {
+        let mut variante = texto.clone();
+        for (chave, liga) in CHAVES.iter().zip(partes) {
+            let desligada = format!("const {chave} = false;");
+            if !variante.contains(&desligada) {
+                return Err(format!("{origem} não tem a linha `{desligada}`").into());
+            }
+            variante = variante.replace(&desligada, &format!("const {chave} = {liga};"));
+        }
+        traduzir(&variante, origem, &format!("luz-{numero}"))?;
+    }
+    Ok(())
+}
+
+fn traduzir(texto: &str, origem: &str, nome: &str) -> Result<(), Box<dyn Error>> {
     let modulo =
-        wgsl::parse_str(&texto).map_err(|erro| erro.emit_to_string_with_path(&texto, &origem))?;
+        wgsl::parse_str(texto).map_err(|erro| erro.emit_to_string_with_path(texto, origem))?;
     let analise = Validator::new(ValidationFlags::all(), Capabilities::IMMEDIATES)
         .validate(&modulo)
-        .map_err(|erro| erro.emit_to_string_with_path(&texto, &origem))?;
+        .map_err(|erro| erro.emit_to_string_with_path(texto, origem))?;
     let opcoes = spv::Options {
         lang_version: (1, 6),
         // A câmera já entrega o Y da tela no sentido do Vulkan.
