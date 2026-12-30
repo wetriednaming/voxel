@@ -11,12 +11,12 @@ Tempo da placa de vídeo por quadro, em milissegundos, com as três partes ligad
 | O que se mede | Terreno de teste, 1080p | Terreno cheio, 1080p | Terreno de teste, 4K | Terreno cheio, 4K |
 | :-- | --: | --: | --: | --: |
 | Antes | 0,275 | 0,533 | 0,711 | 0,984 |
-| Agora, com o jogador e o sol andando | 0,177 | 0,240 | 0,662 | 0,739 |
-| Agora, com todos os mapas refeitos no mesmo quadro | 0,232 | 0,699 | 0,699 | 1,139 |
+| Agora, com o jogador e o sol andando | 0,181 | 0,249 | 0,665 | 0,740 |
+| Agora, com todos os mapas refeitos no mesmo quadro | 0,236 | 0,707 | 0,690 | 1,136 |
 
 - **Os mapas de sombra só são refeitos quando mudam:** a cada minuto do dia do jogo ou quando o jogador se afasta. Antes, eram refeitos em todo quadro.
 - **O pior quadro do terreno cheio ficou mais pesado que antes.** Ele refaz os seis mapas de uma vez, e isso quase só acontece quando a sombra liga ou o jogador pula para longe.
-- **A memória dos mapas continua em 48 MiB.** Cada um ocupa a metade, mas agora são seis, e não três.
+- **A memória dos mapas continua em 48 MiB.** Cada um ocupa a metade, mas agora são seis, e não três. O Arthur aceitou esse total em 30/12/2026.
 - **Cada face tem 24 bytes,** com as quinas junto. Antes, eram 28 sem as quinas e 32 com elas.
 
 ## Tremor
@@ -30,12 +30,24 @@ O sol anda por quatro minutos do dia do jogo, em 40 quadros. Em cada milhão de 
 
 A borda tremia porque é feita de pixels, e eles giravam com o sol a cada quadro. Agora a sombra de cada minuto fica parada, e uma vira a outra aos poucos.
 
+## Viradas
+
+Ao meio-dia e à meia-noite, a luz passa de uma parede para a oposta. Às seis e às dezoito, o sol e a lua trocam de lugar. A tabela compara a imagem de um segundo do dia antes com a de um segundo depois, no pior caso de quatro lugares e quatro viradas:
+
+| Sombra ligada | Pixels que mudam à vista, antes | Maior mudança, antes | Pixels, agora | Maior mudança, agora |
+| :-- | --: | --: | --: | --: |
+| Com a cor | 0% | 1 em 255 | 0% | 1 em 255 |
+| Com a cor desligada | 23% | 53 em 255 | 0% | 1 em 255 |
+
+A Yuna achou o salto. Sem a cor, nada enfraquecia o sol de lado nem perto do horizonte, e a parede inteira mudava de tom de uma vez. Agora a sombra some aos poucos nesses dois casos. Com a cor ligada, as imagens continuam idênticas.
+
 ## Como foi medido
 
-- Placa GeForce RTX 4060, processador Ryzen 5 5600, Windows 11, em 29/12/2026, com outros programas abertos.
+- Placa GeForce RTX 4060, processador Ryzen 5 5600, Windows 11, em 29 e 30/12/2026, com outros programas abertos.
 - `cargo run --release -- medir PASTA` cronometra na própria placa, sem o processador nem a janela. Cada linha de [quadros.csv](dados/quadros.csv) tem 750 quadros.
-- `cargo run --release -- olhar PASTA` tira as fotos e conta o tremor, em [tremor.csv](dados/tremor.csv).
+- `cargo run --release -- olhar PASTA` tira as fotos e conta o tremor, em [tremor.csv](dados/tremor.csv), e as viradas, em [viradas.csv](dados/viradas.csv).
 - O terreno cheio repete o de teste até onde a neblina fecha, com cerca de 119 mil faces.
+- O peso foi medido de novo depois da revisão da Yuna, porque o primeiro quadro do terreno cheio usava as sombras do terreno de teste. Os números da tabela mudaram menos de 0,01 ms. O desenho sem luz, em que nada foi mexido, mudou até 0,007 ms.
 - O "Antes" do tremor foi contado de novo, com a mesma regra. O do peso vem das duas primeiras rodadas daquela versão.
 
 ## Com a janela aberta
