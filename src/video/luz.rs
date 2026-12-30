@@ -12,6 +12,7 @@ use std::{rc::Rc, slice};
 use ash::vk;
 
 use super::{
+    abrigo::Abrigo,
     cadeia::imagem_inteira,
     envio::enviar_e_esperar,
     memoria::Tampao,
@@ -95,11 +96,11 @@ pub struct Luz {
 
 impl Luz {
     /// Só serve para desenhar em imagens do formato pedido, com até `quadros` na fila. As
-    /// texturas precisam durar mais que a luz.
+    /// texturas e o abrigo precisam durar mais que a luz.
     pub fn criar(
         placa: &Rc<Placa>,
         formato: vk::Format,
-        texturas: &Texturas,
+        (texturas, abrigo): (&Texturas, &Abrigo),
         quadros: usize,
     ) -> Resultado<Self> {
         let (mapas, memoria) = criar_mapas(placa)?;
@@ -140,7 +141,7 @@ impl Luz {
                     placa,
                     (&formato_do_conjunto, &reserva),
                     (vista_de_todos.alca, comparador.alca),
-                    &ar,
+                    (&ar, abrigo),
                 )
             })
             .collect::<Resultado<_>>()?;

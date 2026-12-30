@@ -6,6 +6,7 @@ use ash::vk;
 use winit::{raw_window_handle::HasDisplayHandle, window::Window};
 
 use super::{
+    abrigo::Abrigo,
     cadeia::imagem_inteira,
     envio::enviar_e_esperar,
     instancia::Instancia,
@@ -42,6 +43,7 @@ pub struct Bancada {
     alvo: Alvo,
     luz: Luz,
     _texturas: Texturas,
+    _abrigo: Abrigo,
     relogio: vk::QueryPool,
     nanossegundos_por_conta: f64,
     comandos: vk::CommandBuffer,
@@ -107,11 +109,12 @@ fn contar_bytes(tamanho: vk::Extent2D) -> usize {
 impl Bancada {
     /// A janela só serve para escolher a mesma placa que o jogo escolhe. Pode ficar
     /// escondida.
-    pub fn criar(janela: &Arc<Window>) -> Resultado<Self> {
+    pub fn criar(janela: &Arc<Window>, abrigo: &crate::abrigo::Abrigo) -> Resultado<Self> {
         let instancia = Rc::new(Instancia::criar(janela.display_handle()?.as_raw())?);
         let superficie = Superficie::criar(&instancia, Arc::clone(janela))?;
         let placa = Rc::new(Placa::escolher(&instancia, &superficie)?);
         let texturas = Texturas::criar(&placa)?;
+        let abrigo = Abrigo::criar(&placa, abrigo)?;
         let reserva = recursos::criar_reserva(&placa)?;
         let pedido = vk::CommandBufferAllocateInfo::default()
             .command_pool(reserva.alca)
@@ -132,7 +135,7 @@ impl Bancada {
             );
         }
         let alvo = Alvo::criar(&placa, 1920, 1080)?;
-        let luz = Luz::criar(&placa, FORMATO, &texturas, 1)?;
+        let luz = Luz::criar(&placa, FORMATO, (&texturas, &abrigo), 1)?;
         let terminou = recursos::criar_cerca(&placa)?;
         let do_relogio = vk::QueryPoolCreateInfo::default()
             .query_type(vk::QueryType::TIMESTAMP)
@@ -148,6 +151,7 @@ impl Bancada {
             alvo,
             luz,
             _texturas: texturas,
+            _abrigo: abrigo,
             relogio,
             nanossegundos_por_conta: f64::from(dados.limits.timestamp_period),
             comandos,

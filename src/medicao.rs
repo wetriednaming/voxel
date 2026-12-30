@@ -15,13 +15,14 @@ use winit::{
 };
 
 use crate::{
-    Resultado,
+    Resultado, abrigo,
     ajustes::Ajustes,
     camera::Camera,
     corpo::OLHOS_EM_PE,
     dia::{Dia, Iluminacao},
     malha::Retangulo,
     partes::Partes,
+    terreno,
     video::medicao::{Bancada, Terreno, Vista},
     vulto::{self, Pose},
 };
@@ -97,7 +98,8 @@ impl ApplicationHandler for Roteiro {
 
 fn criar_bancada(ciclo: &ActiveEventLoop) -> Resultado<Bancada> {
     let atributos = Window::default_attributes().with_visible(false);
-    Bancada::criar(&Arc::new(ciclo.create_window(atributos)?))
+    let abrigo = abrigo::medir(&terreno::montar());
+    Bancada::criar(&Arc::new(ciclo.create_window(atributos)?), &abrigo)
 }
 
 /// As faces do mundo, já guardadas na placa.
@@ -145,7 +147,6 @@ fn andar((nome, [x, y, z], giro): Lugar, blocos: f64) -> Lugar {
 #[cfg(test)]
 mod testes {
     use super::*;
-    use crate::terreno;
 
     /// Já aconteceu na gruta: a câmera atravessou a parede e mediu de dentro da rocha.
     #[test]

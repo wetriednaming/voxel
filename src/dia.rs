@@ -47,7 +47,7 @@ const CORES: [Cores; 5] = [
         sombra_embaixo: Vec3::new(0.026, 0.032, 0.055),
         horizonte: Vec3::new(0.022, 0.040, 0.090),
         zenite: Vec3::new(0.004, 0.009, 0.032),
-        ar: 0.0006,
+        ar: 0.0012,
     },
     Cores {
         altura: 0.0,
@@ -56,7 +56,7 @@ const CORES: [Cores; 5] = [
         sombra_embaixo: Vec3::new(0.12, 0.11, 0.13),
         horizonte: Vec3::new(0.74, 0.40, 0.27),
         zenite: Vec3::new(0.09, 0.15, 0.35),
-        ar: 0.005,
+        ar: 0.01,
     },
     Cores {
         altura: 0.25,
@@ -65,7 +65,7 @@ const CORES: [Cores; 5] = [
         sombra_embaixo: Vec3::new(0.19, 0.17, 0.16),
         horizonte: Vec3::new(0.66, 0.63, 0.62),
         zenite: Vec3::new(0.11, 0.25, 0.54),
-        ar: 0.0028,
+        ar: 0.0056,
     },
     Cores {
         altura: 0.606,
@@ -74,7 +74,7 @@ const CORES: [Cores; 5] = [
         sombra_embaixo: Vec3::new(0.21, 0.20, 0.18),
         horizonte: Vec3::new(0.56, 0.68, 0.78),
         zenite: Vec3::new(0.10, 0.27, 0.60),
-        ar: 0.0006,
+        ar: 0.0012,
     },
     Cores {
         altura: 0.857,
@@ -83,7 +83,7 @@ const CORES: [Cores; 5] = [
         sombra_embaixo: Vec3::new(0.23, 0.22, 0.20),
         horizonte: Vec3::new(0.55, 0.70, 0.83),
         zenite: Vec3::new(0.09, 0.28, 0.64),
-        ar: 0.0003,
+        ar: 0.0006,
     },
 ];
 
