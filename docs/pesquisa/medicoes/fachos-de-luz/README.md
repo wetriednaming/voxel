@@ -2,16 +2,29 @@
 
 Quanto os [fachos de luz](https://github.com/wetriednaming/voxel/issues/48) pesam e se eles tremem, na branch de teste. "Sem os fachos" é a [luz do sol](../luz-do-sol/README.md) como ela já era.
 
-![O amanhecer entre as árvores, o entardecer, o sol pelo buraco do teto da gruta e o sol pela porta. À esquerda, sem os fachos. À direita, com eles](../../../imagens/fachos-de-luz.webp)
+![O bosque às nove, o entardecer entre as árvores, o jogador na porta da gruta e o sol pelo buraco do teto. À esquerda, sem os fachos. À direita, com eles](../../../imagens/fachos-de-luz.webp)
+
+## O que mudou na segunda versão
+
+O Arthur testou a primeira em 30/12/2026 e gostou dos fachos dentro da gruta. No resto, achou tudo ensaiado: eles só apareciam ali, ficavam parados e não reagiam ao jogador. Ele também viu defeitos na imagem.
+
+| O que ele disse | O que mudou |
+| :-- | :-- |
+| Os fachos só existem em um lugar | A regra do lugar fechado saiu. O ar brilha onde a luz passa no meio da sombra, em qualquer ponto do mundo. As folhas ganharam frestas para o sol, então toda árvore faz fachos |
+| Eles ficam parados | O vento leva a poeira e abre e fecha as frestas das folhas, mesmo com o sol parado |
+| O corpo não interage com a luz | O jogador faz sombra no chão, nas paredes e no ar. Quem para na porta da gruta corta o facho |
+| Há defeitos na imagem | Ele não disse quais. Os que a Claire achou estão [mais abaixo](#defeitos-achados) |
 
 ## Como funciona
 
 - **O ar brilha onde o sol passa e some na sombra.** A conta usa os mapas da sombra do chão, então o facho sempre combina com ela.
 - **A conta é feita em volta do sol, e não da câmera.** Girar a cabeça não muda nada nela. Cada quadro é calculado do zero, sem misturar com os anteriores, e por isso nada deixa rastro.
 - **A névoa brilha para quem olha na direção do sol.** É mais forte no amanhecer e quase some às nove.
-- **A poeira só brilha em lugar fechado,** como uma gruta. O jogo olha para 64 lados e conta quantos param debaixo de um teto. Debaixo de uma ponte, de onde se vê o campo, a poeira não aparece.
+- **A poeira aparece contra a sombra.** Para cada ponto do ar, a placa olha oito lugares em volta. Quanto mais deles estão na sombra, mais a poeira acesa aparece. No campo aberto, ela quase some.
+- **As frestas só existem na sombra.** A copa continua desenhada como um bloco inteiro.
+- **O corpo é feito de seis caixas:** cabeça, tronco, braços e pernas, que balançam com o passo. Só a sombra delas aparece. Olhar para baixo ainda não mostra os pés.
 - **A lua também faz facho,** bem mais fraco.
-- **A tecla 7 liga e desliga.** Os fachos só aparecem com a sombra do sol e as cores do dia ligadas.
+- **A tecla 7 liga e desliga** os fachos e as frestas. Eles só aparecem com a sombra do sol e as cores do dia ligadas.
 
 ## Peso
 
@@ -19,33 +32,32 @@ Tempo da placa de vídeo por quadro, em milissegundos, com o jogador e o sol and
 
 | O sol | O que se mede | Terreno de teste, 1080p | Terreno cheio, 1080p | Terreno de teste, 4K | Terreno cheio, 4K |
 | :-- | :-- | --: | --: | --: | --: |
-| Fora da vista | Sem os fachos | 0,170 | 0,239 | 0,632 | 0,696 |
-| Fora da vista | Com os fachos | 0,242 | 0,316 | 0,781 | 0,857 |
-| À frente | Sem os fachos | 0,092 | 0,156 | 0,300 | 0,327 |
-| À frente | Com os fachos | 0,283 | 0,353 | 0,545 | 0,579 |
+| Fora da vista | Sem os fachos | 0,179 | 0,241 | 0,667 | 0,729 |
+| Fora da vista | Com os fachos | 0,303 | 0,372 | 0,868 | 0,943 |
+| À frente | Sem os fachos | 0,092 | 0,156 | 0,287 | 0,327 |
+| À frente | Com os fachos | 0,407 | 0,481 | 0,665 | 0,713 |
 
-- **Os fachos custam 0,07 ms em 1080p, e 0,19 ms com o sol à frente.** Nesse caso, todas as direções em volta dele aparecem, e a placa mede todas. Em 4K, são cerca de 0,15 e 0,25 ms.
-- **O que está fora da tela é pulado.** Em 54 vistas, a imagem sai idêntica à da conta completa, com um terço do tempo.
-- **No quadro que refaz os seis mapas de sombra,** o total vai de 0,42 ms, no terreno de teste em 1080p, a 1,23 ms, no cheio em 4K.
-- **A memória cresce 8 MiB.**
+- **Os fachos custam 0,12 ms em 1080p, e 0,32 ms com o sol à frente.** A primeira versão custava 0,07 e 0,19 ms. O aumento vem de olhar em volta de cada ponto do ar e do vento.
+- **No quadro que refaz os seis mapas de sombra,** o total vai de 0,61 ms, no terreno de teste em 1080p, a 1,58 ms, no cheio em 4K. Com o vento, metade deles é refeita seis vezes por segundo, mesmo com o sol parado.
+- **A memória cresce 8 MiB,** como antes.
 
 ## Tremor
 
-A câmera anda, a câmera gira ou o sol anda, por 40 quadros, em seis lugares e duas horas do dia. Em cada milhão de pixels, no pior caso:
+O vento sopra, o sol anda, a câmera anda ou a câmera gira, por 40 quadros, em seis lugares e duas horas do dia. Em cada milhão de pixels, no pior caso, quantos mudam em um quadro e voltam no seguinte:
 
-| O que se move | O que se conta | Sem os fachos | Com os fachos |
-| :-- | :-- | --: | --: |
-| O sol | Mudam em um quadro e voltam no seguinte | 0,1 | 0 |
-| O sol | Clareiam e escurecem de novo, mesmo devagar | 920 | 873 |
-| A câmera anda | Mudam em um quadro e voltam no seguinte | 6.522 | 6.507 |
-| A câmera gira | Mudam em um quadro e voltam no seguinte | 52.380 | 51.966 |
+| O que se move | Sem os fachos | Com os fachos |
+| :------------ | ------------: | ------------: |
+| O vento       |             0 |             0 |
+| O sol         |           0,1 |           0,9 |
+| A câmera anda |         6.522 |         6.289 |
+| A câmera gira |        52.380 |        40.235 |
 
-- **Com a câmera parada, os fachos não tremem.** Nenhum pixel passa a piscar por causa deles, e a parte deles na imagem oscila no máximo 2 níveis em 255.
-- **Com a câmera em movimento, a textura dos blocos já pisca sem eles.** O ar muda o contraste dela. Nas 24 comparações, 21 têm menos pixels piscando com os fachos, e duas têm mais. O maior aumento é de 2%, na ponte, no entardecer.
-- **Sem a textura, quase nada pisca por causa deles.** Com blocos de uma cor só, são no máximo 13 pixels em cada milhão, com a câmera andando, e 227, girando. Na vista que conferi, eles estão na borda dos blocos e das sombras e em faixas finas, como o lado dos troncos. No céu e nas paredes largas, não há nenhum.
-- **O vaivém devagar subiu em 4 das 36 comparações,** no máximo 1,2%.
+- **Com a câmera parada, os fachos não tremem.** Eles se movem devagar: clareiam e escurecem de novo em até 0,9% da tela, no bosque, em dois terços de segundo. É o vento nas folhas.
+- **Com o sol andando depressa,** esse vaivém chega a 2% da tela.
+- **Com a câmera em movimento, a textura dos blocos já pisca sem eles.** Com os fachos, 22 das 24 comparações têm menos pixels piscando ou o mesmo tanto, e duas têm mais: 3% no bosque e 17% no lugar onde o jogo começa, às nove.
 - **Os números menores não provam que a imagem melhorou.** A névoa diminui o contraste, e a contagem só vê mudanças de 8 níveis ou mais.
-- **Nada salta nas viradas.** Às seis, ao meio-dia, às dezoito e à meia-noite, a maior mudança é de 2 níveis em 255.
+- **Nada salta nas viradas.** Às seis, ao meio-dia, às dezoito e à meia-noite, a maior mudança é de 8 níveis em 255, em 6 de cada milhão de pixels.
+- **O que está fora da tela é pulado,** com metade do tempo na média. Em 54 vistas, a imagem sai idêntica à da conta completa.
 
 ## Com a janela aberta
 
@@ -53,22 +65,27 @@ Os números do F3, com o mesmo roteiro que correu e pulou sozinho na [medição 
 
 | O que se mede | Média | 1% low | 0,1% low |
 | :------------ | ----: | -----: | -------: |
-| Sem os fachos | 4.887 |  1.945 |    1.546 |
-| Com os fachos | 3.447 |  1.495 |    1.333 |
-| Sem os fachos | 4.875 |  1.855 |    1.556 |
-| Com os fachos | 3.509 |  1.493 |    1.338 |
+| Sem os fachos | 4.853 |  1.870 |    1.593 |
+| Com os fachos | 2.788 |  1.277 |    1.191 |
+| Sem os fachos | 4.798 |  1.757 |    1.096 |
+| Com os fachos | 2.796 |  1.258 |    1.074 |
 
-**A média cai 29%, porque o quadro ainda é muito leve.** Cada um demora 0,08 ms a mais. Em um jogo a 240 FPS, isso seria 2% do tempo do quadro.
+**A média cai 42%, porque o quadro ainda é muito leve.** Cada um demora 0,15 ms a mais. Em um jogo a 240 FPS, isso seria 4% do tempo do quadro.
+
+## Defeitos achados
+
+- **Um buraco preto no ar em frente ao sol.** A sombra da árvore ficava sem névoa nenhuma, com bordas retas, e a árvore em volta perdia a textura. A névoa na sombra agora recebe luz da névoa ao lado, e a poeira brilha menos de frente para o sol.
+- **O brilho mudava ao entrar na gruta,** porque a força da poeira dependia de onde a câmera estava. Agora ela depende de cada ponto do ar.
+- **Riscos claros entre a cabeça, o tronco e as pernas** na sombra do corpo. Apareceram e sumiram nesta versão.
+- **Ainda existe:** ao meio-dia exato, uma linha clara de uns 3 centímetros na quina de algumas paredes. Ela vem da borda macia da sombra do sol, e não dos fachos.
 
 ## Como foi medido
 
 - Placa GeForce RTX 4060, processador Ryzen 5 5600, Windows 11, em 30/12/2026, com outros programas abertos.
 - `cargo run --release -- medir PASTA` cronometra na própria placa. Cada linha de [quadros.csv](dados/quadros.csv) tem 750 quadros.
 - `cargo run --release -- olhar PASTA` tira as fotos e conta o tremor, em [tremor.csv](dados/tremor.csv), e as viradas, em [viradas.csv](dados/viradas.csv).
-- Quem piscou só com os fachos foi contado por um roteiro temporário, que não está no código. O resultado está em [so-com-os-fachos.csv](dados/so-com-os-fachos.csv).
-- A câmera anda para a frente, em um caminho sem blocos. Na primeira rodada, ela atravessava a parede da gruta. Tudo foi medido de novo, e um teste agora impede isso.
-- Com os fachos desligados, três fotos com o sol e a lua são idênticas às da luz do sol, pixel a pixel.
-- Os dois comandos passam sem avisos com a validação do Vulkan ligada. O jogo aberto também, ligando e desligando cada parte da luz, mudando o tamanho da janela e encolhendo e voltando.
+- A câmera anda para a frente, em um caminho sem blocos. O corpo do jogador está em todas as medidas, com e sem os fachos.
+- Os dois comandos passam sem avisos com a validação do Vulkan ligada.
 
 ## O que ainda não dá para ver
 

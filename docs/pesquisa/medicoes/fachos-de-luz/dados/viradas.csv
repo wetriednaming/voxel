@@ -1,26 +1,26 @@
 # mudam em cada milhão de pixels, e a maior mudança, de 0 a 255
 lugar;hora;variante;mudam;maior
-nascimento;0;tudo;0.0;1
+nascimento;0;tudo;0.0;4
 nascimento;0;sem cor;0.0;1
 nascimento;6;tudo;0.0;1
 nascimento;6;sem cor;0.0;0
-nascimento;12;tudo;0.0;1
+nascimento;12;tudo;0.0;7
 nascimento;12;sem cor;0.0;1
 nascimento;18;tudo;0.0;1
 nascimento;18;sem cor;0.0;1
-bosque;0;tudo;0.0;1
+bosque;0;tudo;0.0;4
 bosque;0;sem cor;0.0;1
 bosque;6;tudo;0.0;1
 bosque;6;sem cor;0.0;0
-bosque;12;tudo;0.0;1
+bosque;12;tudo;6.3;8
 bosque;12;sem cor;0.0;1
 bosque;18;tudo;0.0;1
 bosque;18;sem cor;0.0;1
-ponte;0;tudo;0.0;1
+ponte;0;tudo;0.0;3
 ponte;0;sem cor;0.0;1
 ponte;6;tudo;0.0;1
 ponte;6;sem cor;0.0;0
-ponte;12;tudo;0.0;1
+ponte;12;tudo;0.0;5
 ponte;12;sem cor;0.0;1
 ponte;18;tudo;0.0;1
 ponte;18;sem cor;0.0;1
@@ -40,11 +40,11 @@ gruta;12;tudo;0.0;2
 gruta;12;sem cor;0.0;0
 gruta;18;tudo;0.0;1
 gruta;18;sem cor;0.0;1
-contra-o-sol;0;tudo;0.0;1
+contra-o-sol;0;tudo;0.0;3
 contra-o-sol;0;sem cor;0.0;1
 contra-o-sol;6;tudo;0.0;1
 contra-o-sol;6;sem cor;0.0;0
-contra-o-sol;12;tudo;0.0;1
+contra-o-sol;12;tudo;0.0;6
 contra-o-sol;12;sem cor;0.0;1
 contra-o-sol;18;tudo;0.0;1
 contra-o-sol;18;sem cor;0.0;1
