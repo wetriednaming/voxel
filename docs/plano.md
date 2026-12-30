@@ -25,7 +25,7 @@ Cada etapa é uma versão. A próxima só começa quando a anterior estiver boa,
 - **A etapa Andar não é protótipo.** É o começo do jogo, e o código dela fica.
 - **As animações começam pelo básico.** O que entra em cada etapa e o que fica para depois está em [as animações](animacoes.md).
 - **As texturas são nossas desde o começo,** com 16 × 16 pixels. Nada do Minecraft entra no repositório, nem de forma provisória.
-- **A luz entra em três etapas:** a do sol agora, a das tochas com a etapa Mexer e a que aparece no ar por último, como diz a [decisão 0005](decisoes/0005-a-iluminacao.md).
+- **A luz entra em três etapas:** a do sol, a que aparece no ar e, com a etapa Mexer, a das tochas. O caminho está na [decisão 0005](decisoes/0005-a-iluminacao.md), e a ordem, na [decisão 0006](decisoes/0006-os-fachos-antes-das-tochas.md).
 - **O multiplayer aparece por último, mas o código nasce preparado para ele.** Quem decide o que acontece no mundo é o servidor, até quando se joga sozinho.
 
 ## O que a equipe pediu em cada etapa
