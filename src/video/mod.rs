@@ -98,7 +98,7 @@ impl Video {
     pub fn desenhar(
         &mut self,
         olhos: DVec3,
-        (iluminacao, partes): (Iluminacao, Partes),
+        (iluminacao, abrigo, partes): (Iluminacao, f32, Partes),
         linhas: &[Linha],
         calcular_visao: impl FnOnce(f32) -> Mat4,
     ) -> Resultado<bool> {
@@ -125,16 +125,20 @@ impl Video {
             olhos,
             visao,
             iluminacao,
+            abrigo,
             partes,
         };
         let atual = self.atual;
         // O quadro já esperou, então a placa não lê mais o que este guardou da última vez.
         luz.preparar(atual, &vista)?;
-        let desenhar_mapas = |comandos| {
+        let preparar_a_luz = |comandos| {
             // SAFETY: `enviar` chama isto com os comandos sendo gravados, antes do desenho.
-            unsafe { luz.desenhar_mapas(comandos, atual, &vista, terreno) };
+            unsafe {
+                luz.desenhar_mapas(comandos, atual, &vista, terreno);
+                luz.medir_ar(comandos, atual, &vista);
+            }
         };
-        quadro.enviar(cadeia, imagem, desenhar_mapas, |comandos| {
+        quadro.enviar(cadeia, imagem, preparar_a_luz, |comandos| {
             // SAFETY: `enviar` chama isto no meio do desenho.
             unsafe {
                 luz.desenhar(comandos, atual, tamanho, &vista, terreno);

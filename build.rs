@@ -13,15 +13,23 @@ include!("src/texturas/lista.rs");
 include!("src/partes/quantas.rs");
 
 const PAINEL: &str = "src/video/painel.wgsl";
+const LUZ: &str = "src/video/luz.wgsl";
+const AR: &str = "src/video/ar.wgsl";
+/// O que os dois de cima têm em comum.
+const SOL: &str = "src/video/sol.wgsl";
 
 /// As partes de `luz.wgsl`. A ordem é a dos bits do número de cada variante.
-const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "TEM_COR"];
+const CHAVES: [&str; PARTES] = ["TEM_QUINAS", "TEM_SOMBRA", "TEM_COR", "TEM_FACHOS"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");
-    println!("cargo::rerun-if-changed={PAINEL}");
+    for shader in [PAINEL, LUZ, AR, SOL] {
+        println!("cargo::rerun-if-changed={shader}");
+    }
     traduzir(&fs::read_to_string(PAINEL)?, PAINEL, "painel")?;
-    traduzir_variantes()?;
+    let sol = fs::read_to_string(SOL)?;
+    traduzir(&(fs::read_to_string(AR)? + &sol), AR, "ar")?;
+    traduzir_variantes(&(fs::read_to_string(LUZ)? + &sol))?;
     juntar_texturas()
 }
 
@@ -63,22 +71,19 @@ fn abrir_textura(origem: &str) -> Result<Vec<u8>, Box<dyn Error>> {
         .collect())
 }
 
-fn traduzir_variantes() -> Result<(), Box<dyn Error>> {
-    let origem = "src/video/luz.wgsl";
-    println!("cargo::rerun-if-changed={origem}");
+fn traduzir_variantes(texto: &str) -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=src/partes/quantas.rs");
-    let texto = fs::read_to_string(origem)?;
     for numero in 0..1 << PARTES {
-        let mut variante = texto.clone();
+        let mut variante = texto.to_owned();
         for (parte, chave) in CHAVES.iter().enumerate() {
             let liga = numero >> parte & 1 == 1;
             let desligada = format!("const {chave} = false;");
             if !variante.contains(&desligada) {
-                return Err(format!("{origem} não tem a linha `{desligada}`").into());
+                return Err(format!("{LUZ} não tem a linha `{desligada}`").into());
             }
             variante = variante.replace(&desligada, &format!("const {chave} = {liga};"));
         }
-        traduzir(&variante, origem, &format!("luz-{numero}"))?;
+        traduzir(&variante, LUZ, &format!("luz-{numero}"))?;
     }
     Ok(())
 }
@@ -93,6 +98,9 @@ fn traduzir(texto: &str, origem: &str, nome: &str) -> Result<(), Box<dyn Error>>
         lang_version: (1, 6),
         // A câmera já entrega o Y da tela no sentido do Vulkan.
         flags: spv::WriterFlags::empty(),
+        // Todo laço daqui tem fim, e nenhum lê a memória do grupo antes de escrever nela.
+        force_loop_bounding: false,
+        zero_initialize_workgroup_memory: spv::ZeroInitializeWorkgroupMemoryMode::None,
         ..spv::Options::default()
     };
     let palavras = spv::write_vec(&modulo, &analise, &opcoes, None)?;

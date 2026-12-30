@@ -70,7 +70,11 @@ impl Jogo {
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
-        let luz = (self.partida.dia.iluminar(), self.ajustes.partes());
+        let luz = (
+            self.partida.dia.iluminar(),
+            olhar.abrigo,
+            self.ajustes.partes(),
+        );
         let linhas: &[Linha] = if self.ajustes.mostra_fps() {
             &self.texto_do_contador
         } else {

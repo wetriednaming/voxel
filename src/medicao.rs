@@ -14,12 +14,12 @@ use winit::{
 };
 
 use crate::{
-    Resultado,
+    Resultado, abrigo,
     ajustes::Ajustes,
     camera::Camera,
     dia::Dia,
     malha::{self, Retangulo},
-    mundo::{MAIOR, MENOR},
+    mundo::{MAIOR, MENOR, Mundo},
     partes::Partes,
     terreno,
     video::medicao::{Bancada, LADO_DO_MAPA, Tempos, Terreno, Vista},
@@ -35,7 +35,13 @@ enum Ritmo {
     Refazendo,
 }
 
-const VARIANTES: [(&str, Partes, Ritmo); 7] = [
+/// O que o jogo mostrava antes dos fachos.
+const SEM_FACHOS: Partes = Partes {
+    fachos: false,
+    ..Partes::TODAS
+};
+
+const VARIANTES: [(&str, Partes, Ritmo); 8] = [
     ("sem luz", Partes::NENHUMA, Ritmo::Parado),
     (
         "quinas",
@@ -62,6 +68,7 @@ const VARIANTES: [(&str, Partes, Ritmo); 7] = [
         Ritmo::Parado,
     ),
     ("tudo, parado", Partes::TODAS, Ritmo::Parado),
+    ("sem fachos, andando", SEM_FACHOS, Ritmo::Andando),
     ("tudo, andando", Partes::TODAS, Ritmo::Andando),
     ("tudo, pior quadro", Partes::TODAS, Ritmo::Refazendo),
 ];
@@ -69,11 +76,14 @@ const VARIANTES: [(&str, Partes, Ritmo); 7] = [
 /// Nome, olhos, e para onde olham, em graus: à direita do norte e para baixo.
 type Lugar = (&'static str, [f64; 3], [f64; 2]);
 
-const LUGARES: [Lugar; 4] = [
+const LUGARES: [Lugar; 6] = [
     ("nascimento", [0.5, 1.62, 0.5], [0.0, 0.0]),
     ("bosque", [3.5, 1.62, -4.5], [48.0, 4.0]),
     ("ponte", [-6.5, 4.62, -5.5], [28.0, 12.0]),
     ("alto", [-24.0, 17.0, 14.0], [42.0, 22.0]),
+    ("gruta", [-12.6, 1.62, -17.6], [150.0, -14.0]),
+    // Às nove, com o sol na tela, a conta do ar é a mais cara.
+    ("contra-o-sol", [-2.5, 1.62, 4.5], [117.0, -25.0]),
 ];
 
 /// Uma tela comum, com 1920 × 1080, e uma com o quádruplo de pixels.
@@ -141,15 +151,31 @@ fn criar_bancada(ciclo: &ActiveEventLoop) -> Resultado<Bancada> {
     Bancada::criar(&Arc::new(ciclo.create_window(atributos)?))
 }
 
-/// O que se vê de um lugar depois de tantos quadros andando para a frente do mundo.
-fn ver_de((_, olhos, giro): Lugar, hora: f64, partes: Partes) -> Vista {
-    let mut camera = Camera::default();
-    camera.girar((giro[0], giro[1]), 1.0);
-    Vista {
-        olhos: DVec3::from_array(olhos),
-        visao: camera.calcular_visao(Ajustes::default().campo_em_radianos(), 16.0 / 9.0),
-        iluminacao: Dia::em(hora).iluminar(),
-        partes,
+/// O mundo e as faces dele que a placa desenha.
+struct Cena {
+    mundo: Mundo,
+    faces: Terreno,
+}
+
+impl Cena {
+    fn montar(bancada: &mut Bancada, faces: &[Retangulo]) -> Resultado<Self> {
+        Ok(Self {
+            mundo: terreno::montar(),
+            faces: bancada.guardar(faces)?,
+        })
+    }
+
+    fn ver_de(&self, (_, olhos, giro): Lugar, hora: f64, partes: Partes) -> Vista {
+        let mut camera = Camera::default();
+        camera.girar((giro[0], giro[1]), 1.0);
+        let olhos = DVec3::from_array(olhos);
+        Vista {
+            olhos,
+            visao: camera.calcular_visao(Ajustes::default().campo_em_radianos(), 16.0 / 9.0),
+            iluminacao: Dia::em(hora).iluminar(),
+            abrigo: abrigo::medir(&self.mundo, olhos),
+            partes,
+        }
     }
 }
 
@@ -158,7 +184,7 @@ fn medir_tempos(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
     let faces = malha::montar(&terreno::montar());
     let mut linhas = format!(
         "# {}; mapas de sombra de {LADO_DO_MAPA}; até {ALCANCE} blocos; {} quadros por linha\n\
-         terreno;faces;largura;altura;lugar;variante;mapas mediana;desenho mediana;\
+         terreno;faces;largura;altura;lugar;variante;mapas mediana;ar mediana;desenho mediana;\
          total mediana;total p99;total média\n",
         bancada.descrever_placa(),
         VOLTAS * QUADROS,
@@ -166,10 +192,10 @@ fn medir_tempos(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
     for lugar in LUGARES {
         let olhos = DVec3::from_array(lugar.1);
         for (terreno, faces) in [("teste", faces.clone()), ("cheio", repetir(&faces, olhos))] {
-            let guardadas = bancada.guardar(&faces)?;
+            let cena = Cena::montar(&mut bancada, &faces)?;
             for (largura, altura) in TAMANHOS {
                 bancada.mudar_tamanho(largura, altura)?;
-                let medidas = medir_variantes(&mut bancada, &guardadas, lugar)?;
+                let medidas = medir_variantes(&mut bancada, &cena, lugar)?;
                 for ((rotulo, ..), medida) in VARIANTES.iter().zip(&medidas) {
                     writeln!(
                         linhas,
@@ -188,7 +214,7 @@ fn medir_tempos(ciclo: &ActiveEventLoop, pasta: &Path) -> Resultado<()> {
 
 fn medir_variantes(
     bancada: &mut Bancada,
-    faces: &Terreno,
+    cena: &Cena,
     lugar: Lugar,
 ) -> Resultado<Vec<Vec<Tempos>>> {
     let mut medidas = vec![Vec::new(); VARIANTES.len()];
@@ -202,12 +228,12 @@ fn medir_variantes(
                 };
                 // No meio de um minuto, as duas sombras aparecem, e a conta é a mais cara.
                 let hora = 9.0 + 0.5 / 60.0 + PASSO_DO_SOL * andou;
-                let mut vista = ver_de(lugar, hora, *partes);
+                let mut vista = cena.ver_de(lugar, hora, *partes);
                 vista.olhos.z -= PASSO * andou;
                 if *ritmo == Ritmo::Refazendo {
                     bancada.esquecer_os_mapas();
                 }
-                let tempos = bancada.desenhar(faces, &vista)?;
+                let tempos = bancada.desenhar(&cena.faces, &vista)?;
                 if quadro >= AQUECIMENTO {
                     medida.push(tempos);
                 }
@@ -252,12 +278,14 @@ fn resumir(tempos: &[Tempos]) -> String {
         valores
     };
     let mapas = ordenar(|tempo| tempo.mapas);
+    let ar = ordenar(|tempo| tempo.ar);
     let desenho = ordenar(|tempo| tempo.desenho);
-    let total = ordenar(|tempo| tempo.mapas + tempo.desenho);
+    let total = ordenar(|tempo| tempo.mapas + tempo.ar + tempo.desenho);
     let meio = total.len() / 2;
     format!(
-        "{:.4};{:.4};{:.4};{:.4};{:.4}",
+        "{:.4};{:.4};{:.4};{:.4};{:.4};{:.4}",
         mapas[meio],
+        ar[meio],
         desenho[meio],
         total[meio],
         total[(total.len() - 1) * 99 / 100],

@@ -25,13 +25,15 @@ use crate::{Resultado, malha::Retangulo};
 
 const FORMATO: vk::Format = vk::Format::B8G8R8A8_SRGB;
 
-/// Um tempo no começo, um depois dos mapas de sombra e um depois do desenho.
-const TEMPOS: usize = 3;
+/// Um tempo no começo, um depois dos mapas de sombra, um depois da conta do ar e um depois do
+/// desenho.
+const TEMPOS: usize = 4;
 
 /// Em milissegundos, medidos pela placa.
 #[derive(Clone, Copy, Debug)]
 pub struct Tempos {
     pub mapas: f64,
+    pub ar: f64,
     pub desenho: f64,
 }
 
@@ -220,7 +222,8 @@ impl Bancada {
         };
         Ok(Tempos {
             mapas: medir(1),
-            desenho: medir(2),
+            ar: medir(2),
+            desenho: medir(3),
         })
     }
 
@@ -265,10 +268,12 @@ impl Bancada {
             self.marcar(0);
             self.luz.desenhar_mapas(comandos, 0, vista, faces);
             self.marcar(1);
+            self.luz.medir_ar(comandos, 0, vista);
+            self.marcar(2);
             self.comecar_desenho();
             self.luz.desenhar(comandos, 0, tamanho, vista, faces);
             self.placa.api.cmd_end_rendering(comandos);
-            self.marcar(2);
+            self.marcar(3);
             self.liberar_para_copia();
         }
     }
