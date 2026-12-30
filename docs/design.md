@@ -2,7 +2,7 @@
 
 O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gosto.md) e as [regras de interface](https://github.com/wetriednaming/manual/blob/main/design/regras.md) valem aqui. Os dois links só abrem para a equipe. Este arquivo guarda só o que é deste projeto.
 
-**O visual do jogo ainda não começou.** A [direção do jogo](decisoes/0002-a-direcao-do-jogo.md) já existe, mas a aparência continua em aberto.
+**O visual começou pelas texturas, e o estilo delas já foi escolhido.** A [direção do jogo](decisoes/0002-a-direcao-do-jogo.md) já existe, mas o resto da aparência continua em aberto.
 
 ## O que já se sabe
 
@@ -10,6 +10,20 @@ O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gos
 - As texturas são nossas, com 16 × 16 pixels.
 - O desempenho faz parte do projeto, então a aparência precisa caber no tempo de cada quadro.
 - As imagens das [medições](pesquisa/medicoes/README.md) são de teste. As cores e as formas delas não são proposta de visual.
+
+## Texturas
+
+O Arthur escolheu o estilo **Natural** em 29/12/2026, como base para as próximas: grão fino, pouco contraste e cor de coisa de verdade.
+
+![Terreno com as texturas do jogo: grama, pedra, pedregulho, terra, tronco e folha](imagens/terreno-de-teste.webp)
+
+- **O chão fica quieto.** De longe, a grama não tremula nem chama atenção.
+- **A cor é contida,** para deixar espaço para a [iluminação realista](https://github.com/wetriednaming/voxel/issues/41).
+- **O risco é o grão,** que se aproxima do jeito do Minecraft. As texturas novas mantêm o desenho próprio, e nenhum pixel vem de outro jogo ou pacote.
+
+Também foram testadas a Lisa, de cor viva e chapada, a Pintada, de manchas, e a Riscada, de traços. Elas aparecem lado a lado no [pull request 39](https://github.com/wetriednaming/voxel/pull/39).
+
+As texturas ficam em [`texturas`](../texturas), em PNG de 16 × 16 sem transparência. Trocar um arquivo muda o jogo na próxima compilação.
 
 ## Referência de animação
 

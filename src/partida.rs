@@ -7,7 +7,7 @@ use winit::keyboard::KeyCode;
 
 use crate::{
     ajustes::Ajustes, animacao::Animacao, camera::Camera, comandos::Comandos, corpo::Corpo,
-    mundo::Mundo, pista, relogio::Relogio,
+    mundo::Mundo, relogio::Relogio, terreno,
 };
 
 pub struct Partida {
@@ -40,7 +40,7 @@ impl Partida {
     pub fn comecar() -> Self {
         let corpo = Corpo::nascer(DVec3::ZERO);
         Self {
-            mundo: pista::montar(),
+            mundo: terreno::montar(),
             camera: Camera::default(),
             comandos: Comandos::default(),
             relogio: Relogio::default(),

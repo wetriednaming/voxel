@@ -16,3 +16,4 @@ undocumented_unsafe_blocks = "warn"
 
 [build-dependencies]
 naga = { version = "31.0.1", features = ["wgsl-in", "spv-out"] }
+png = "0.18.1"

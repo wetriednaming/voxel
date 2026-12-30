@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-O Voxel é um jogo tipo Minecraft que a gente quer fazer, começando pelo que você sente primeiro: a câmera e o movimento. Mundos enormes, sobrevivência, multiplayer e mods vêm depois. Por enquanto, ele tem 42 experimentos propostos, nenhum bloco e um nome provisório.
+O Voxel é um jogo tipo Minecraft que a gente quer fazer, começando pelo que você sente primeiro: a câmera e o movimento. Mundos enormes, sobrevivência, multiplayer e mods vêm depois. Por enquanto, ele tem 42 experimentos propostos, oito blocos e um nome provisório.
 
 ![Colina verde de blocos, com árvores e céu azul, desenhada por um programa de teste](docs/imagens/medicao-chao-com-sombra.webp)
 
@@ -23,9 +23,9 @@ _Isto não é o jogo. É o mundo de teste das [medições](docs/pesquisa/medicoe
 
 ## Situação
 
-O código começou em 29/12/2026, pela etapa de andar. Por enquanto, dá para olhar em volta, andar, correr, pular e agachar em uma pista provisória. Não há jogo para baixar nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
+O código começou em 29/12/2026, pela etapa de andar. Por enquanto, dá para olhar em volta, andar, correr, pular e agachar em um terreno de teste. Não há jogo para baixar nem data de lançamento. O ponto onde paramos está no [`ESTADO.md`](ESTADO.md).
 
-![Pista de blocos cor de tijolo em um chão xadrez cinza, com escada, corredor e colunas](docs/imagens/pista-provisoria.webp)
+![Terreno de blocos com grama, uma rocha cinza, uma escada de pedra, um bosque e um morro ao fundo](docs/imagens/terreno-de-teste.webp)
 
 Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre com o mouse preso.
 

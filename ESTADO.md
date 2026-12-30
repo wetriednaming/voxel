@@ -10,9 +10,9 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. A Claire monta [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), e o Arthur escolhe o estilo entre opções lado a lado.
+1. [O terreno com texturas](https://github.com/wetriednaming/voxel/issues/24) está pronto para a Yuna revisar. O Arthur escolheu o estilo [Natural](docs/design.md#texturas) como base.
 2. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
-3. A Claire põe [a luz do sol](https://github.com/wetriednaming/voxel/issues/46) no jogo, depois do terreno. O Arthur já testou uma versão e gostou.
+3. A Claire põe [a luz do sol](https://github.com/wetriednaming/voxel/issues/46) no jogo, por cima do terreno. O Arthur já testou uma versão e gostou. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
 4. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
@@ -25,7 +25,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-Nada por enquanto além do ok para cada novidade entrar.
+O ok para juntar o terreno, depois da revisão da Yuna. Cada novidade espera o ok dele para entrar.
 
 ## Onde está cada coisa
 
@@ -36,4 +36,4 @@ Nada por enquanto além do ok para cada novidade entrar.
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 22:56.
+Atualizado por Claire em 29/12/2026 às 23:00.

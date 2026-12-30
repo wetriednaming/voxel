@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{mem, rc::Rc};
 
 use ash::{ext, khr, vk};
 
@@ -17,6 +17,8 @@ pub struct Placa {
     /// Sem isto, a cadeia antiga é destruída logo depois que a placa para. Quase
     /// sempre basta, mas o Vulkan não garante.
     pub avisa_quando_apresentou: bool,
+    /// Quantas amostras a placa tira de uma textura vista de lado, se ela souber.
+    pub amostras_de_lado: Option<f32>,
     pub instancia: Rc<Instancia>,
 }
 
@@ -61,7 +63,11 @@ impl Placa {
         if avisa_quando_apresentou {
             extensoes.push(ext::swapchain_maintenance1::NAME.as_ptr());
         }
+        let amostras_de_lado = medir_amostras_de_lado(instancia, fisica);
+        let comuns =
+            vk::PhysicalDeviceFeatures::default().sampler_anisotropy(amostras_de_lado.is_some());
         let mut pedido = vk::DeviceCreateInfo::default()
+            .enabled_features(&comuns)
             .queue_create_infos(&filas)
             .enabled_extension_names(&extensoes)
             .push_next(&mut recursos);
@@ -78,6 +84,7 @@ impl Placa {
             fila,
             api,
             avisa_quando_apresentou,
+            amostras_de_lado,
             instancia: Rc::clone(instancia),
         })
     }
@@ -99,6 +106,16 @@ impl Drop for Placa {
 /// mas qualquer outro erro quer dizer que ela ainda pode estar usando.
 pub fn pode_destruir(espera: Result<(), vk::Result>) -> bool {
     matches!(espera, Ok(()) | Err(vk::Result::ERROR_DEVICE_LOST))
+}
+
+/// Devolve o que a placa usava, se ela parou. Perder a memória é melhor do que destruir algo
+/// que ela ainda lê.
+pub fn devolver_se_parou<T>(espera: Result<(), vk::Result>, em_uso: T) -> Result<T, vk::Result> {
+    if !pode_destruir(espera) {
+        mem::forget(em_uso);
+        return Err(espera.err().unwrap_or(vk::Result::ERROR_UNKNOWN));
+    }
+    espera.map(|()| em_uso)
 }
 
 fn pontuar(tipo: vk::PhysicalDeviceType) -> u32 {
@@ -162,6 +179,19 @@ fn tem_o_necessario(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Result
         && novos.synchronization2 == vk::TRUE)
 }
 
+/// Acima de 16 amostras, a diferença não aparece.
+fn medir_amostras_de_lado(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Option<f32> {
+    // SAFETY: a placa veio da lista desta mesma instância.
+    let (recursos, dados) = unsafe {
+        (
+            instancia.api.get_physical_device_features(fisica),
+            instancia.api.get_physical_device_properties(fisica),
+        )
+    };
+    let limite = dados.limits.max_sampler_anisotropy;
+    (recursos.sampler_anisotropy == vk::TRUE).then_some(limite.min(16.0))
+}
+
 fn pode_avisar(instancia: &Instancia, fisica: vk::PhysicalDevice) -> Resultado<bool> {
     // SAFETY: a placa veio da lista desta mesma instância.
     let extensoes = unsafe {
@@ -195,6 +225,22 @@ mod testes {
         assert!(pode_destruir(Err(vk::Result::ERROR_DEVICE_LOST)));
         assert!(!pode_destruir(Err(vk::Result::TIMEOUT)));
         assert!(!pode_destruir(Err(vk::Result::ERROR_OUT_OF_HOST_MEMORY)));
+    }
+
+    #[test]
+    fn a_espera_que_falha_larga_sem_destruir() {
+        let casos = [
+            (Ok(()), 1),
+            (Err(vk::Result::ERROR_DEVICE_LOST), 1),
+            (Err(vk::Result::ERROR_OUT_OF_HOST_MEMORY), 2),
+        ];
+        for (espera, vivos) in casos {
+            let recurso = Rc::new(());
+            let devolvido = devolver_se_parou(espera, Rc::clone(&recurso));
+            assert_eq!(devolvido.is_ok(), espera.is_ok());
+            drop(devolvido);
+            assert_eq!(Rc::strong_count(&recurso), vivos, "{espera:?}");
+        }
     }
 
     #[test]

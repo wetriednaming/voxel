@@ -3,7 +3,7 @@ use glam::{DVec3, IVec3};
 use super::*;
 use crate::{
     comandos::Pedido,
-    mundo::{Caixa, Mundo},
+    mundo::{Bloco, Mundo},
 };
 
 const CHEIO: Intensidade = Intensidade {
@@ -12,10 +12,6 @@ const CHEIO: Intensidade = Intensidade {
     corrida: 1.0,
 };
 const PASSO: f64 = 0.05;
-
-fn montar(caixas: Vec<Caixa>) -> Mundo {
-    Mundo { caixas }
-}
 
 fn andar(corpo: &mut Corpo, animacao: &mut Animacao, mundo: &Mundo, pedido: Pedido) -> Efeito {
     corpo.andar(pedido, 0.0, mundo);
@@ -38,11 +34,9 @@ fn tamanho_do_balanco(efeito: Efeito) -> f64 {
 
 #[test]
 fn encostado_na_parede_ou_parado_o_balanco_some() {
-    let parede = Caixa {
-        menor: IVec3::new(-3, 0, -9),
-        maior: IVec3::new(3, 3, -8),
-    };
-    let mundo = montar(vec![parede]);
+    let mut mundo = Mundo::plano();
+    let (menor, maior) = (IVec3::new(-3, 0, -9), IVec3::new(3, 3, -8));
+    mundo.encher(menor, maior, Some(Bloco::Pedra));
     for solta in [false, true] {
         let (mut corpo, mut animacao) = (Corpo::nascer(DVec3::ZERO), Animacao::default());
         let mut maior: f64 = 0.0;
@@ -62,7 +56,7 @@ fn encostado_na_parede_ou_parado_o_balanco_some() {
 
 /// Solta o corpo de uma altura e devolve o quanto a câmera cedeu e como terminou.
 fn cair(altura: f64) -> (f64, f64) {
-    let mundo = montar(Vec::new());
+    let mundo = Mundo::plano();
     let mut corpo = Corpo::nascer(DVec3::new(0.0, altura, 0.0));
     let mut animacao = Animacao::default();
     let mut fundo: f64 = 0.0;
@@ -90,7 +84,7 @@ fn a_camera_cede_mais_em_queda_alta_e_volta() {
 
 #[test]
 fn a_visao_abre_na_corrida_e_volta_sem_tranco() {
-    let mundo = montar(Vec::new());
+    let mundo = Mundo::plano();
     let (mut corpo, mut animacao) = (Corpo::nascer(DVec3::ZERO), Animacao::default());
     let mut aberturas = vec![1.0];
     for passo in 0..80 {
@@ -118,7 +112,7 @@ fn a_visao_abre_na_corrida_e_volta_sem_tranco() {
 
 #[test]
 fn os_efeitos_sao_os_mesmos_com_o_jogo_rapido_e_com_o_jogo_pesado() {
-    let mundo = montar(Vec::new());
+    let mundo = Mundo::plano();
     let mut corpo = Corpo::nascer(DVec3::ZERO);
     for _ in 0..20 {
         corpo.andar(correr(), 0.0, &mundo);
@@ -189,7 +183,7 @@ fn nem_na_corrida_a_cabeca_se_mexe_rapido() {
 
 #[test]
 fn no_ar_o_balanco_some_e_a_distancia_nao_conta() {
-    let mundo = montar(Vec::new());
+    let mundo = Mundo::plano();
     let (mut corpo, mut animacao) = (Corpo::nascer(DVec3::ZERO), Animacao::default());
     for _ in 0..25 {
         andar(&mut corpo, &mut animacao, &mundo, correr());

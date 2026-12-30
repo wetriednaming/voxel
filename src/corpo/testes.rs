@@ -1,11 +1,11 @@
 //! Compara o corpo com a tabela de `docs/pesquisa/camera-e-movimento.md`.
 
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 use glam::IVec3;
 
 use super::*;
-use crate::{colisao::esta_dentro_de_um_bloco, mundo::Caixa, pista};
+use crate::{colisao::esta_dentro_de_um_bloco, mundo::Bloco, terreno};
 
 const NORTE: f64 = 0.0;
 const PASSOS_POR_SEGUNDO: f64 = 20.0;
@@ -36,14 +36,12 @@ const NADA: Pedido = Pedido {
 };
 
 fn montar(caixas: &[([i32; 3], [i32; 3])]) -> Mundo {
-    let caixas = caixas
-        .iter()
-        .map(|(menor, maior)| Caixa {
-            menor: IVec3::from_array(*menor),
-            maior: IVec3::from_array(*maior),
-        })
-        .collect();
-    Mundo { caixas }
+    let mut mundo = Mundo::plano();
+    for (menor, maior) in caixas {
+        let (menor, maior) = (IVec3::from_array(*menor), IVec3::from_array(*maior));
+        mundo.encher(menor, maior, Some(Bloco::Pedra));
+    }
+    mundo
 }
 
 /// Um corpo que já pousou.
@@ -218,12 +216,12 @@ fn agachado_ele_nao_cai_da_borda() {
     }
 }
 
-/// Onde o corpo ainda se apoia na borda norte da primeira plataforma da pista.
+/// Onde o corpo ainda se apoia na borda norte da primeira plataforma do terreno.
 const ULTIMO_APOIO: f64 = -14.3;
 
 #[test]
 fn agachar_na_borda_nao_guarda_velocidade_para_a_queda() {
-    let mundo = pista::montar();
+    let mundo = terreno::montar();
     // No passo 22, a borda encurta o caminho pela primeira vez. Antes dele, quem levanta
     // ainda escorrega com o próprio embalo.
     for passos in 22..60 {
@@ -237,7 +235,7 @@ fn agachar_na_borda_nao_guarda_velocidade_para_a_queda() {
 
 #[test]
 fn a_borda_so_segura_o_lado_que_cairia() {
-    let mundo = pista::montar();
+    let mundo = terreno::montar();
     let mut corpo = nascer(&mundo, -1.0, 3.0, -14.2);
     // Para o nordeste, a borda do norte segura, e a plataforma continua para o leste.
     repetir(&mut corpo, AGACHAR, FRAC_PI_4, &mundo, 20);
@@ -250,7 +248,7 @@ fn a_borda_so_segura_o_lado_que_cairia() {
 
 #[test]
 fn pousar_agachado_na_borda_nao_deixa_cair() {
-    let mundo = pista::montar();
+    let mundo = terreno::montar();
     for centesimo in 0..60 {
         let inicio = -13.0 - f64::from(centesimo) / 100.0;
         let mut corpo = nascer(&mundo, 0.0, 3.0, inicio);
@@ -274,7 +272,7 @@ fn pousar_agachado_na_borda_nao_deixa_cair() {
 
 #[test]
 fn agachar_no_ar_nao_encurta_o_pulo() {
-    let mundo = pista::montar();
+    let mundo = terreno::montar();
     let mut corpo = nascer(&mundo, 0.0, 3.0, -14.2);
     let pular = Pedido {
         pular: true,
@@ -282,7 +280,7 @@ fn agachar_no_ar_nao_encurta_o_pulo() {
     };
     corpo.andar(pular, NORTE, &mundo);
     repetir(&mut corpo, AGACHAR, NORTE, &mundo, 30);
-    assert!(corpo.pes.y == 0.0 && corpo.pes.z < ULTIMO_APOIO);
+    assert!(corpo.pes.y < 3.0 && corpo.pes.z < ULTIMO_APOIO);
 }
 
 #[test]
@@ -301,10 +299,10 @@ fn uma_queda_alta_nao_atravessa_o_chao() {
     assert_eq!(corpo.pes.y, 1.0);
 }
 
-/// Anda ao acaso pela pista. A semente fixa repete sempre o mesmo caminho.
+/// Anda ao acaso pelo terreno. A semente fixa repete sempre o mesmo caminho.
 #[test]
 fn o_corpo_nunca_entra_em_um_bloco() {
-    let mundo = pista::montar();
+    let mundo = terreno::montar();
     let mut sorte: u64 = 20261229;
     let mut sortear = |ate: u64| {
         sorte = sorte
@@ -313,7 +311,7 @@ fn o_corpo_nunca_entra_em_um_bloco() {
         (sorte >> 33) % ate
     };
     for volta in 0..60 {
-        let inicio = DVec3::new(sortear(24) as f64 - 10.0, 4.0, -(sortear(30) as f64));
+        let inicio = DVec3::new(sortear(34) as f64 - 14.0, 20.0, -(sortear(36) as f64));
         let mut corpo = Corpo::nascer(inicio);
         for _ in 0..60 {
             let pedido = Pedido {
@@ -333,6 +331,21 @@ fn o_corpo_nunca_entra_em_um_bloco() {
                     corpo.pes
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn da_para_correr_raspando_no_barranco_do_terreno_nos_dois_sentidos() {
+    let mundo = terreno::montar();
+    for (de, direcao) in [(-30.5, PI), (-5.5, NORTE)] {
+        let mut corpo = nascer(&mundo, 13.7, 0.0, de);
+        let mut passos = 0;
+        while (corpo.pes.z - de).abs() < 25.0 {
+            corpo.andar(CORRER, direcao, &mundo);
+            passos += 1;
+            assert!(passos < 120, "parou em {}", corpo.pes);
+            assert_eq!(corpo.pes.y, 0.0);
         }
     }
 }
