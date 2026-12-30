@@ -42,8 +42,6 @@ const QUADROS_NA_FILA: usize = 2;
 /// O que aparece em um quadro.
 struct Cena<'a> {
     olhos: DVec3,
-    /// O lugar do estilo em `ESTILOS`.
-    estilo: usize,
     terreno: &'a Terreno,
     texturas: &'a Texturas,
 }
@@ -105,7 +103,6 @@ impl Video {
     pub fn desenhar(
         &mut self,
         olhos: DVec3,
-        estilo: usize,
         linhas: &[Linha],
         calcular_visao: impl FnOnce(f32) -> Mat4,
     ) -> Resultado<()> {
@@ -124,7 +121,6 @@ impl Video {
         };
         let cena = Cena {
             olhos,
-            estilo,
             terreno,
             texturas,
         };

@@ -82,7 +82,7 @@ impl Jogo {
         } else {
             &[]
         };
-        video.desenhar(olhar.olhos, self.ajustes.estilo(), linhas, |proporcao| {
+        video.desenhar(olhar.olhos, linhas, |proporcao| {
             olhar.calcular_visao(proporcao)
         })
     }

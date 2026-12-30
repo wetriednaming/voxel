@@ -11,8 +11,7 @@ pub const NIVEIS: usize = 5;
 
 const PIXEL: usize = 4;
 
-/// Todas as texturas em sequência, um estilo depois do outro, em vermelho, verde, azul
-/// e opacidade.
+/// Todas as texturas em sequência, em vermelho, verde, azul e opacidade.
 const PIXELS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/texturas.bin"));
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,7 +121,7 @@ mod testes {
         assert_eq!(niveis.len(), NIVEIS);
         for (nivel, pixels) in niveis.iter().enumerate() {
             let lado = LADO >> nivel;
-            let esperado = lado * lado * PIXEL * ESTILOS.len() * TEXTURAS.len();
+            let esperado = lado * lado * PIXEL * TEXTURAS.len();
             assert_eq!(pixels.len(), esperado);
         }
     }

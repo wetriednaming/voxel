@@ -4,7 +4,7 @@ use std::ops::RangeInclusive;
 
 use winit::keyboard::KeyCode;
 
-use crate::{animacao::Intensidade, texturas::ESTILOS};
+use crate::animacao::Intensidade;
 
 const SENSIBILIDADES: RangeInclusive<i32> = 0..=200;
 const CAMPOS_DE_VISAO: RangeInclusive<i32> = 30..=110;
@@ -22,8 +22,6 @@ pub struct Ajustes {
     balanco: i32,
     pouso: i32,
     corrida: i32,
-    /// O lugar do estilo das texturas em `ESTILOS`.
-    estilo: usize,
     mostra_fps: bool,
 }
 
@@ -35,7 +33,6 @@ impl Default for Ajustes {
             balanco: 100,
             pouso: 100,
             corrida: 100,
-            estilo: 0,
             mostra_fps: false,
         }
     }
@@ -52,7 +49,6 @@ impl Ajustes {
             KeyCode::Digit1 => avancar_efeito(&mut self.balanco),
             KeyCode::Digit2 => avancar_efeito(&mut self.pouso),
             KeyCode::Digit3 => avancar_efeito(&mut self.corrida),
-            KeyCode::KeyT => self.estilo = (self.estilo + 1) % ESTILOS.len(),
             KeyCode::F3 => self.mostra_fps = !self.mostra_fps,
             _ => return false,
         }
@@ -78,23 +74,14 @@ impl Ajustes {
         }
     }
 
-    pub fn estilo(&self) -> usize {
-        self.estilo
-    }
-
     pub fn mostra_fps(&self) -> bool {
         self.mostra_fps
     }
 
     pub fn descrever(&self) -> String {
         format!(
-            "textura {} (T), sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3), FPS (F3)",
-            ESTILOS[self.estilo],
-            self.sensibilidade,
-            self.campo_de_visao,
-            self.balanco,
-            self.pouso,
-            self.corrida
+            "sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3), FPS (F3)",
+            self.sensibilidade, self.campo_de_visao, self.balanco, self.pouso, self.corrida
         )
     }
 }
@@ -153,15 +140,6 @@ mod testes {
         repetir(&mut ajustes, KeyCode::ArrowLeft, 300);
         repetir(&mut ajustes, KeyCode::ArrowDown, 300);
         assert_eq!((ajustes.sensibilidade, ajustes.campo_de_visao), (0, 30));
-    }
-
-    #[test]
-    fn a_mesma_tecla_passa_por_todos_os_estilos_e_volta() {
-        let mut ajustes = Ajustes::default();
-        for esperado in [1, 2, 3, 0] {
-            repetir(&mut ajustes, KeyCode::KeyT, 1);
-            assert_eq!(ajustes.estilo(), esperado);
-        }
     }
 
     #[test]

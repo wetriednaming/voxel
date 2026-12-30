@@ -10,7 +10,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. [O terreno com texturas](https://github.com/wetriednaming/voxel/issues/24) está pronto para a Yuna revisar, com [quatro estilos](docs/design.md#texturas-o-estilo-em-escolha). Depois da escolha, a Claire tira os outros três e a tecla T.
+1. [O terreno com texturas](https://github.com/wetriednaming/voxel/issues/24) está pronto para a Yuna revisar. O Arthur escolheu o estilo [Natural](docs/design.md#texturas) como base.
 2. [O contador de FPS](https://github.com/wetriednaming/voxel/issues/42), na tecla F3, também espera a revisão da Yuna. Ele foi feito em cima do terreno e entra depois dele.
 3. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 4. A [pesquisa da iluminação](https://github.com/wetriednaming/voxel/issues/41) começa quando o Arthur chamar. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
@@ -26,7 +26,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-Escolher o estilo das texturas. A tecla T troca de um para o outro no jogo, e a Claire recomenda a Natural. Cada novidade também espera o ok dele para entrar.
+O ok para juntar o terreno e o contador, depois da revisão da Yuna. Cada novidade espera o ok dele para entrar.
 
 ## Onde está cada coisa
 
@@ -37,4 +37,4 @@ Escolher o estilo das texturas. A tecla T troca de um para o outro no jogo, e a 
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 21:31.
+Atualizado por Claire em 29/12/2026 às 21:40.

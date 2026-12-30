@@ -21,17 +21,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     juntar_texturas()
 }
 
-/// Guarda os pixels de todas as texturas em um arquivo só, na ordem das listas. Assim o
+/// Guarda os pixels de todas as texturas em um arquivo só, na ordem da lista. Assim o
 /// jogo não precisa saber abrir PNG.
 fn juntar_texturas() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=src/texturas/lista.rs");
     let mut pixels = Vec::new();
-    for estilo in ESTILOS {
-        for textura in TEXTURAS {
-            let origem = format!("texturas/{estilo}/{textura}.png");
-            println!("cargo::rerun-if-changed={origem}");
-            pixels.extend(abrir_textura(&origem).map_err(|erro| format!("{origem}: {erro}"))?);
-        }
+    for textura in TEXTURAS {
+        let origem = format!("texturas/{textura}.png");
+        println!("cargo::rerun-if-changed={origem}");
+        pixels.extend(abrir_textura(&origem).map_err(|erro| format!("{origem}: {erro}"))?);
     }
     fs::write(
         Path::new(&env::var("OUT_DIR")?).join("texturas.bin"),

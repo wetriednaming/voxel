@@ -2,7 +2,7 @@
 
 O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gosto.md) e as [regras de interface](https://github.com/wetriednaming/manual/blob/main/design/regras.md) valem aqui. Os dois links só abrem para a equipe. Este arquivo guarda só o que é deste projeto.
 
-**O visual começou pelas texturas, e o estilo ainda não foi escolhido.** A [direção do jogo](decisoes/0002-a-direcao-do-jogo.md) já existe, mas o resto da aparência continua em aberto.
+**O visual começou pelas texturas, e o estilo delas já foi escolhido.** A [direção do jogo](decisoes/0002-a-direcao-do-jogo.md) já existe, mas o resto da aparência continua em aberto.
 
 ## O que já se sabe
 
@@ -11,24 +11,19 @@ O [gosto do Arthur](https://github.com/wetriednaming/manual/blob/main/design/gos
 - O desempenho faz parte do projeto, então a aparência precisa caber no tempo de cada quadro.
 - As imagens das [medições](pesquisa/medicoes/README.md) são de teste. As cores e as formas delas não são proposta de visual.
 
-## Texturas: o estilo em escolha
+## Texturas
 
-São quatro propostas da Claire, com os mesmos oito blocos. No jogo, a tecla T troca uma pela outra. Quando o Arthur escolher, as outras três saem do repositório.
+O Arthur escolheu o estilo **Natural** em 29/12/2026, como base para as próximas: grão fino, pouco contraste e cor de coisa de verdade.
 
-![O mesmo terreno em quatro estilos: grão fino e cor natural, verde vivo e formas grandes, manchas de vários tons, e traços escuros](imagens/texturas-lado-a-lado.webp)
+![Terreno com as texturas do jogo: grama, pedra, pedregulho, terra, tronco e folha](imagens/terreno-de-teste.webp)
 
-| Estilo | Lugar na imagem | Ideia |
-| :-- | :-- | :-- |
-| Natural | Em cima, à esquerda | Grão fino, pouco contraste e cor de coisa de verdade |
-| Lisa | Em cima, à direita | Cor viva e chapada, com poucas formas grandes |
-| Pintada | Embaixo, à esquerda | Manchas de vários tons, com sombra fria e luz quente |
-| Riscada | Embaixo, à direita | Traços de gravura, na direção de cada material |
+- **O chão fica quieto.** De longe, a grama não tremula nem chama atenção.
+- **A cor é contida,** para deixar espaço para a [iluminação realista](https://github.com/wetriednaming/voxel/issues/41).
+- **O risco é o grão,** que se aproxima do jeito do Minecraft. As texturas novas mantêm o desenho próprio, e nenhum pixel vem de outro jogo ou pacote.
 
-**A Claire recomenda a Natural.** O chão fica quieto, os materiais se reconhecem de longe e a cor contida deixa espaço para a [iluminação realista](https://github.com/wetriednaming/voxel/issues/41). O risco é ser a que mais se aproxima do jeito do Minecraft, por causa do grão. A Lisa é a mais distante dele.
+Também foram testadas a Lisa, de cor viva e chapada, a Pintada, de manchas, e a Riscada, de traços. Elas aparecem lado a lado no [pull request 39](https://github.com/wetriednaming/voxel/pull/39).
 
-O grão fino veio de olhar pacotes de textura feitos para o Minecraft. O desenho é nosso, e nenhum pixel foi copiado.
-
-As texturas ficam em [`texturas`](../texturas), uma pasta por estilo, em PNG de 16 × 16 sem transparência. Trocar um arquivo muda o jogo na próxima compilação.
+As texturas ficam em [`texturas`](../texturas), em PNG de 16 × 16 sem transparência. Trocar um arquivo muda o jogo na próxima compilação.
 
 ## Referência de animação
 
