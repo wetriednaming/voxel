@@ -1,8 +1,10 @@
 # O que o BSL ensina sobre luz
 
-Estudo da Claire em 30/12/2026, na [tarefa 56](https://github.com/wetriednaming/voxel/issues/56). O Arthur escolheu o pacote e quer que o nosso jogo já nasça bonito assim, e leve. As propostas são da Claire, e nenhuma foi aprovada ainda.
+Estudo da Claire em 30/12/2026, na [tarefa 56](https://github.com/wetriednaming/voxel/issues/56). O Arthur escolheu o pacote e quer que o nosso jogo já nasça bonito assim, e leve. As propostas são da Claire. Depois do estudo, o Arthur [aprovou as duas primeiras](https://github.com/wetriednaming/voxel/pull/52), e as outras quatro continuam em aberto.
 
-**O BSL não resolve os nossos defeitos com uma conta melhor. Ele nem tem a parte que causa dois deles.** Os fachos dele só aparecem na direção do sol, e quem diz se o lugar é aberto ou fechado é o próprio jogo.
+**O "hoje" deste texto e das imagens é a quarta versão dos fachos,** de antes do conserto.
+
+**O BSL não resolve os nossos defeitos com uma conta melhor. Ele nem tem a parte que causa dois deles.** Os fachos dele só aparecem na direção do sol, e o próprio jogo informa a ele se o lugar é aberto ou fechado.
 
 ## O pacote
 
@@ -17,7 +19,7 @@ O Arthur achou os três testando os [fachos](https://github.com/wetriednaming/vo
 | Defeito | De onde vem no nosso jogo | Como o BSL escapa |
 | :-- | :-- | :-- |
 | Os fachos piscam quando se anda | A poeira, que acende onde há sombra em volta. Perto dos olhos, ela varre a tela | Não tem poeira |
-| Anéis na planície, como uma espiral | A mesma poeira. Rente ao chão, ela confunde o próprio chão com sombra | Não tem poeira |
+| Anéis na planície, como uma espiral | A mesma poeira. Rente ao chão, ela confunde o próprio chão com sombra, como a [Yuna confirmou](https://github.com/wetriednaming/voxel/pull/57#issuecomment-8229466050) | Não tem poeira |
 | Um remendo na sombra da grama | A troca seca entre dois mapas de sombra, um nítido e um borrado | Usa um mapa só, que perde nitidez aos poucos |
 
 ![A camada dos fachos na planície, 16 vezes mais forte. À esquerda, com anéis em volta do jogador. À direita, sem a medida de sombra em volta, eles somem](../imagens/aneis-na-planicie.webp)
@@ -30,7 +32,7 @@ O Arthur achou os três testando os [fachos](https://github.com/wetriednaming/vo
 
 A suavização com quadros anteriores é o que segura o chuvisco. O preço é a imagem mais mole e o risco de rastro, que a [tarefa dos fachos](https://github.com/wetriednaming/voxel/issues/48) proíbe.
 
-**O nosso método já é mais econômico.** O BSL lê a sombra até 14,5 milhões de vezes por quadro em 1080p. O nosso lê no máximo 1,5 milhão, porque faz a conta em volta do sol, e não em cada pixel. Vale manter o método e trocar a regra da poeira.
+**O nosso método faz menos leituras de sombra.** O BSL lê até 14,5 milhões de vezes por quadro em 1080p. O nosso lia no máximo 1,4 milhão, e depois do conserto lê até 0,8 milhão, porque faz a conta em volta do sol, e não em cada pixel. Contar leituras não mede o tempo na placa. Vale manter o método e trocar a regra da poeira.
 
 ## O teste sem a poeira
 
@@ -54,14 +56,16 @@ Nesta ordem. "Leve" e "médio" são estimativas, e cada item só entra depois de
 
 | # | O que muda | O que se ganha | Peso | Situação |
 | :-- | :-- | :-- | :-- | :-- |
-| 1 | Poeira só em lugar fechado, e névoa do lado de fora. O jogo sabe onde há teto e avisa a luz | Some a causa da espiral e da maior parte do pisca-pisca, e o facho da gruta fica | Pode até cair | A parte de fora foi testada. A do teto, não |
-| 2 | Misturar os dois mapas de sombra na faixa em que um dá lugar ao outro | Some o remendo na grama | Leve | Não testado |
+| 1 | Poeira só em lugar fechado, e névoa do lado de fora. O jogo diz à placa quanto do céu está tapado em cada ponto | Some a causa da espiral e da maior parte do pisca-pisca, e o facho da gruta fica | Caiu | Aprovado e testado no [#52](https://github.com/wetriednaming/voxel/pull/52) |
+| 2 | Misturar os dois mapas de sombra na faixa em que um dá lugar ao outro | Some o remendo na grama | Leve | Aprovado e testado no [#52](https://github.com/wetriednaming/voxel/pull/52) |
 | 3 | Folha e grama acesas quando o sol está atrás delas | Árvores vivas contra o sol, o efeito mais bonito pelo que custa | Leve | Não testado |
 | 4 | Um grão mais fino que um nível de cor | Somem as faixas do céu e da névoa | Leve | Não testado |
 | 5 | Cores mais apagadas na sombra e na noite | A noite parece noite, e não um dia escuro | Leve | Não testado |
 | 6 | Um brilho suave em volta do que é muito claro | Sol e tochas parecem quentes | Médio | Não testado. Forte demais, cansa |
 
-**O item 1 muda uma coisa que o Arthur pediu.** De costas para o sol, em campo aberto, os fachos deixam de aparecer. Na direção do sol, continuam em qualquer lugar.
+**O item 1 muda uma coisa que o Arthur tinha pedido, e ele aceitou.** De costas para o sol, em campo aberto, os fachos podem sumir. Na direção do sol, continuam em qualquer lugar.
+
+**Saber se há um teto em cima não basta.** Debaixo da ponte há teto, e o lugar é aberto. Embaixo do buraco da gruta não há, e o lugar é fechado. Por isso o jogo mede quanto do céu está tapado, para vários lados.
 
 ### Para quando a etapa chegar
 
@@ -78,6 +82,6 @@ Nesta ordem. "Leve" e "médio" são estimativas, e cada item só entra depois de
 
 ## Por que um shader pesa tanto
 
-Ele é encaixado por fora, em um jogo que não foi feito para ele. No ajuste padrão, o BSL passa nove vezes pela tela inteira depois de desenhar o mundo e refaz o mapa de sombra em todo quadro. Boa parte serve para adivinhar o que o jogo já sabia: onde há quina, onde há teto e o que mudou de lugar.
+Ele é encaixado por fora, em um jogo que não foi feito para ele. No ajuste padrão, o BSL passa nove vezes pela tela inteira depois de desenhar o mundo e refaz o mapa de sombra em todo quadro. Boa parte serve para adivinhar o que o jogo já sabia: onde há quina e o que mudou de lugar.
 
 O nosso jogo já guarda a sombra das quinas em cada face e só refaz os mapas quando a sombra muda. **A regra que fica: o que o jogo sabe, a placa de vídeo não precisa adivinhar.**
