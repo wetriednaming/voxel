@@ -12,7 +12,8 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 1. A Claire monta [o terreno com texturas](https://github.com/wetriednaming/voxel/issues/24), e o Arthur escolhe o estilo entre opções lado a lado.
 2. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
-3. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
+3. A Claire põe [a luz do sol](https://github.com/wetriednaming/voxel/issues/46) no jogo, depois do terreno. O Arthur já testou uma versão e gostou.
+4. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
 
@@ -29,10 +30,10 @@ Nada por enquanto além do ok para cada novidade entrar.
 ## Onde está cada coisa
 
 - As etapas até o jogo completo: [plano](docs/plano.md).
-- O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md), [decisão 0003](docs/decisoes/0003-a-tecnologia.md) e [decisão 0004](docs/decisoes/0004-a-ambicao-do-jogo.md).
+- O que foi aprovado: [decisão 0001](docs/decisoes/0001-o-que-e-este-projeto.md), [decisão 0002](docs/decisoes/0002-a-direcao-do-jogo.md), [decisão 0003](docs/decisoes/0003-a-tecnologia.md), [decisão 0004](docs/decisoes/0004-a-ambicao-do-jogo.md) e [decisão 0005](docs/decisoes/0005-a-iluminacao.md).
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O básico das animações e o que fica para depois: [animações](docs/animacoes.md).
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 29/12/2026 às 20:44.
+Atualizado por Claire em 29/12/2026 às 22:56.
