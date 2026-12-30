@@ -38,4 +38,14 @@ A borda tremia porque é feita de pixels, e eles giravam com o sol a cada quadro
 - O terreno cheio repete o de teste até onde a neblina fecha, com cerca de 119 mil faces.
 - O "Antes" do tremor foi contado de novo, com a mesma regra. O do peso vem das duas primeiras rodadas daquela versão.
 
-**Não foi medido:** os quadros por segundo com a janela aberta e o jogador andando, nem outra placa de vídeo.
+## Com a janela aberta
+
+Os números do F3 em uma captura do Arthur, com a luz toda ligada, o sol andando e a janela maximizada em uma tela de 1080p:
+
+| Agora | Média | 1% low | 0,1% low |
+| ----: | ----: | -----: | -------: |
+| 5.134 | 4.945 |  1.356 |      572 |
+
+O mouse estava solto no momento da captura, então ela não prova o ritmo com o jogador andando. O terreno de teste é pequeno, e esses números vão cair quando o mundo crescer.
+
+**Não foi medido:** outra placa de vídeo, nem uma volta inteira pelo terreno com o jogador andando.
