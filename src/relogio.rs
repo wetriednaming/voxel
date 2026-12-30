@@ -10,6 +10,8 @@ const ATRASO_MAXIMO: Duration = Duration::from_millis(250);
 /// Um pedaço do tempo de um quadro, que nunca atravessa um passo.
 pub struct Trecho {
     pub tempo: Duration,
+    /// Quanto do passo já passou no fim deste trecho, de 0 a 1.
+    pub fracao: f64,
     /// O corpo dá um passo no fim deste trecho.
     pub termina_em_passo: bool,
 }
@@ -31,11 +33,13 @@ impl Relogio {
             falta -= tempo;
             self.sobra += tempo;
             let termina_em_passo = self.sobra == PASSO;
+            let fracao = self.medir_fracao();
             if termina_em_passo {
                 self.sobra = Duration::ZERO;
             }
             trechos.push(Trecho {
                 tempo,
+                fracao,
                 termina_em_passo,
             });
         }

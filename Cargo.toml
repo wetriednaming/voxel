@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 ash = "0.38.0"
 ash-window = "0.13.0"
+cpal = "0.18.2"
 glam = "0.34.4"
 png = "0.18.1"
 winit = "0.30.13"
@@ -16,5 +17,6 @@ winit = "0.30.13"
 undocumented_unsafe_blocks = "warn"
 
 [build-dependencies]
+hound = "3.5.1"
 naga = { version = "31.0.1", features = ["wgsl-in", "spv-out"] }
 png = "0.18.1"

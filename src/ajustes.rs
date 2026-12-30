@@ -13,6 +13,9 @@ const CAMPOS_DE_VISAO: RangeInclusive<i32> = 30..=110;
 const PASSO_DO_EFEITO: i32 = 50;
 const EFEITO_MAXIMO: i32 = 200;
 
+/// O som vai de 0% a 100%, de 25 em 25.
+const PASSO_DO_VOLUME: i32 = 25;
+
 /// Tudo em porcentagem, menos o campo de visão.
 pub struct Ajustes {
     /// Na mesma escala do Minecraft.
@@ -22,6 +25,7 @@ pub struct Ajustes {
     balanco: i32,
     pouso: i32,
     corrida: i32,
+    volume: i32,
     mostra_fps: bool,
     partes: Partes,
 }
@@ -34,6 +38,7 @@ impl Default for Ajustes {
             balanco: 100,
             pouso: 100,
             corrida: 100,
+            volume: 100,
             mostra_fps: false,
             partes: Partes::TODAS,
         }
@@ -55,6 +60,9 @@ impl Ajustes {
             KeyCode::Digit5 => self.partes.sombra = !self.partes.sombra,
             KeyCode::Digit6 => self.partes.cor = !self.partes.cor,
             KeyCode::Digit7 => self.partes.fachos = !self.partes.fachos,
+            KeyCode::Digit0 => {
+                self.volume = (self.volume + PASSO_DO_VOLUME) % (100 + PASSO_DO_VOLUME);
+            }
             KeyCode::F3 => self.mostra_fps = !self.mostra_fps,
             _ => return false,
         }
@@ -89,6 +97,12 @@ impl Ajustes {
         }
     }
 
+    /// De 0 a 1. O ouvido quase não nota metade da força. A conta ao quadrado deixa cada
+    /// toque na tecla com uma diferença parecida.
+    pub fn volume(&self) -> f32 {
+        (self.volume as f32 / 100.0).powi(2)
+    }
+
     pub fn partes(&self) -> Partes {
         self.partes
     }
@@ -100,7 +114,7 @@ impl Ajustes {
     pub fn descrever(&self) -> String {
         let ligado = |liga| if liga { "sim" } else { "não" };
         format!(
-            "quinas {} (4), sombra {} (5), cor {} (6), fachos {} (7), sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3), FPS (F3)",
+            "quinas {} (4), sombra {} (5), cor {} (6), fachos {} (7), sensibilidade {}% (← →), visão {}° (↓ ↑), balanço {}% (1), pouso {}% (2), corrida {}% (3), som {}% (0), FPS (F3)",
             ligado(self.partes.quinas),
             ligado(self.partes.sombra),
             ligado(self.partes.cor),
@@ -109,7 +123,8 @@ impl Ajustes {
             self.campo_de_visao,
             self.balanco,
             self.pouso,
-            self.corrida
+            self.corrida,
+            self.volume
         )
     }
 }
@@ -210,6 +225,16 @@ mod testes {
         };
         assert_eq!(ajustes.intensidade(), esperado);
         assert!(!ajustes.apertar(KeyCode::KeyW));
+    }
+
+    #[test]
+    fn o_som_comeca_inteiro_e_a_tecla_passa_por_mudo() {
+        let mut ajustes = Ajustes::default();
+        assert_eq!(ajustes.volume(), 1.0);
+        repetir(&mut ajustes, KeyCode::Digit0, 1);
+        assert_eq!(ajustes.volume(), 0.0);
+        repetir(&mut ajustes, KeyCode::Digit0, 2);
+        assert_eq!(ajustes.volume(), 0.25);
     }
 
     #[test]

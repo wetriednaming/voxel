@@ -25,6 +25,15 @@ Também foram testadas a Lisa, de cor viva e chapada, a Pintada, de manchas, e a
 
 As texturas ficam em [`texturas`](../texturas), em PNG de 16 × 16 sem transparência. Trocar um arquivo muda o jogo na próxima compilação.
 
+## Sons
+
+Os passos vêm de gravações de verdade, e não de sons feitos no computador. Um passo nunca repete o anterior.
+
+- **O chão se reconhece de ouvido.** Bloco novo entra com o som do material dele.
+- **O jeito de andar muda a gravação, e não só o volume.** Correr e pousar têm sons próprios, e agachar tira o estalo da sola. A folha é a exceção: a mesma gravação serve para andar, correr e pousar, e só a força muda.
+
+Os arquivos, os autores e as licenças estão em [`sons`](../sons/README.md).
+
 ## Referência de animação
 
 **[Fresh Moves](https://modrinth.com/resourcepack/tras-fresh-player)**, escolhido pelo Arthur em 29/12/2026. É um pacote para o Minecraft que refaz a animação do jogador parado, andando e nadando. O Arthur acha o andar padrão do Minecraft sem graça.

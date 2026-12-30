@@ -27,7 +27,7 @@ O código começou em 29/12/2026, pela etapa de andar. Por enquanto, dá para ol
 
 ![Terreno de blocos com grama, uma rocha cinza, uma escada de pedra, um bosque e um morro ao fundo](docs/imagens/terreno-de-teste.webp)
 
-Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre com o mouse preso.
+Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre com o mouse preso. No Linux, instale antes o `libasound2-dev`, que o som usa.
 
 | Tecla | O que faz |
 | :-- | :-- |
@@ -42,8 +42,9 @@ Para rodar, instale o [Rust](https://rustup.rs) e use `cargo run`. O jogo abre c
 | 8 | Vai para o próximo momento do dia: manhã, meio-dia, entardecer, noite e amanhecer |
 | 9 | Faz o sol andar ou parar. Um dia inteiro passa em quatro minutos |
 | F3 | Mostra e esconde o FPS: o atual, a média, o 1% low e o 0,1% low dos últimos 10 segundos |
+| 0 | Muda o volume do som, de 0% a 100% |
 | 1, 2 e 3 | Mudam o balanço, o pouso e a visão na corrida, de 0% a 200% |
 
 ## Licença
 
-Este repositório não tem licença de uso. Dá para ler, mas não para reutilizar.
+Este repositório não tem licença de uso. Dá para ler, mas não para reutilizar. A exceção são os [sons dos passos](sons/README.md), que vêm de gravações CC0 de outras pessoas.

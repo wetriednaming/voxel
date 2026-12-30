@@ -47,6 +47,9 @@ jobs:
       - name: Testes em Python
         if: ${{ !cancelled() && hashFiles('**/test_*.py') != '' }}
         run: python3 -m pytest
+      - name: Instalar a biblioteca de som do Linux
+        if: ${{ !cancelled() }}
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
       # A versão do Rust vem do rust-toolchain.toml.
       - name: Formato do Rust
         if: ${{ !cancelled() }}
