@@ -3,10 +3,11 @@ use glam::IVec3;
 use super::*;
 use crate::{
     animacao::medir_apoio,
+    caixa::Caixa,
     comandos::Pedido,
     corpo::OLHOS_EM_PE,
     mundo::{Bloco, Mundo},
-    vulto::{Caixa, Vulto, montar},
+    vulto::{Vulto, montar},
 };
 
 const PASSO: f64 = 0.05;

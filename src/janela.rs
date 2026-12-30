@@ -70,12 +70,15 @@ impl Jogo {
     }
 
     fn desenhar(&mut self) -> Resultado<()> {
-        let Some(video) = &mut self.video else {
+        let (Some(video), Some(janela)) = (&mut self.video, &self.janela) else {
             return Ok(());
         };
         let agora = Instant::now();
-        self.partida.avancar(agora - self.ultimo_quadro);
+        let tempo = agora - self.ultimo_quadro;
         self.ultimo_quadro = agora;
+        self.partida.avancar(tempo);
+        self.partida
+            .enquadrar(&self.ajustes, medir_proporcao(janela.inner_size()), tempo);
         let olhar = self.partida.olhar(&self.ajustes);
         for pisada in self.partida.pisadas() {
             let lado = olhar.medir_lado(pisada.lugar);
@@ -237,6 +240,11 @@ impl ApplicationHandler for Jogo {
 /// No Windows, a janela minimizada tem tamanho zero.
 fn esta_visivel(tamanho: PhysicalSize<u32>) -> bool {
     tamanho.width > 0 && tamanho.height > 0
+}
+
+/// A largura dividida pela altura. Minimizada, a janela não tem tamanho, e qualquer número serve.
+fn medir_proporcao(tamanho: PhysicalSize<u32>) -> f32 {
+    tamanho.width.max(1) as f32 / tamanho.height.max(1) as f32
 }
 
 fn escolher_ritmo(tamanho: PhysicalSize<u32>) -> ControlFlow {

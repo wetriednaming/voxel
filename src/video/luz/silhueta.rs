@@ -4,7 +4,10 @@
 use glam::{DVec2, DVec3};
 
 use super::sombras::achar_eixos;
-use crate::vulto::{CAIXAS, Caixa, Vulto};
+use crate::{
+    caixa::Caixa,
+    vulto::{CAIXAS, Vulto},
+};
 
 /// Até onde o corpo inteiro e a borda macia da sombra dele cabem em volta do meio, em blocos.
 const ALCANCE_DO_CORPO: f32 = 1.7;

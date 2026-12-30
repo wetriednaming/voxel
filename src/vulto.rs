@@ -4,12 +4,7 @@
 
 use glam::{DMat3, DVec2, DVec3};
 
-/// Uma caixa em qualquer posição. Os três meios lados vão do centro até o meio de uma face.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Caixa {
-    pub centro: DVec3,
-    pub meios: [DVec3; 3],
-}
+use crate::caixa::Caixa;
 
 pub const CAIXAS: usize = 12;
 

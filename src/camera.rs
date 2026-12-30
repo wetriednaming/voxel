@@ -2,6 +2,8 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{DVec3, Mat4, Vec4};
 
+use crate::caixa::Caixa;
+
 /// Nada mais perto que isto aparece, em blocos.
 const PERTO: f32 = 0.05;
 
@@ -50,6 +52,25 @@ impl Camera {
         Self {
             direcao: (self.direcao + PI).rem_euclid(TAU),
             inclinacao: -self.inclinacao,
+        }
+    }
+
+    /// O espaço logo à frente da câmera, que não aparece na imagem. O que entra nele é visto por
+    /// dentro. Quanto maior o campo de visão e mais larga a janela, maior ele fica.
+    pub fn medir_espaco_cego(&self, campo_de_visao: f32, proporcao: f32) -> Caixa {
+        let frente = self.medir_frente();
+        let (seno, cosseno) = self.direcao.sin_cos();
+        let direita = DVec3::new(cosseno, 0.0, seno);
+        let fundo = f64::from(PERTO);
+        let altura = fundo * f64::from(campo_de_visao / 2.0).tan();
+        let largura = altura * f64::from(proporcao);
+        Caixa {
+            centro: frente * fundo / 2.0,
+            meios: [
+                direita * largura,
+                direita.cross(frente) * altura,
+                frente * fundo / 2.0,
+            ],
         }
     }
 

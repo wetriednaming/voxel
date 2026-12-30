@@ -1,6 +1,7 @@
 mod abrigo;
 mod ajustes;
 mod animacao;
+mod caixa;
 mod camera;
 mod colisao;
 mod comandos;
