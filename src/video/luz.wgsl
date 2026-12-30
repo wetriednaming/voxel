@@ -193,8 +193,10 @@ fn medir_minuto(dos_olhos: vec3<f32>, normal: vec3<f32>, minuto: i32) -> f32 {
         let um_sobre_o_raio = sol.sombras[minuto].mapas[mapa].z;
         // A troca de mapa segue os olhos, e não o centro do mapa, que anda aos pulos.
         if longe * um_sobre_o_raio <= ALCANCE_DO_MAPA {
-            // Sair um pouco da face impede que ela faça sombra nela mesma.
-            let sair = normal * 5.0 * pixel.x / um_sobre_o_raio;
+            // Sair um pouco da face impede que ela faça sombra nela mesma. Ir um pouco para o
+            // sol impede que ela faça sombra no canto com a face vizinha.
+            let largura = 2.0 * pixel.x / um_sobre_o_raio;
+            let sair = (normal * 2.5 + sol.sombras[minuto].direcao.xyz) * largura;
             let lugar = achar_no_mapa(dos_olhos + sair, minuto, mapa);
             return ler_borda(lugar.xy * 0.5 + 0.5, minuto * MAPAS + mapa, lugar.z);
         }

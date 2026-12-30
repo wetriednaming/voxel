@@ -74,7 +74,11 @@ pub fn calcular(olhos: DVec3, minuto: &SombraDoMinuto) -> (Sombra, [Lugar; MAPAS
 
 #[cfg(test)]
 mod testes {
+    use ash::vk;
+    use glam::{DVec2, Vec4, Vec4Swizzles};
+
     use super::*;
+    use crate::video::luz::pecas::{Passada, escolher_corte};
 
     fn em(olhos: DVec3) -> (Sombra, [Lugar; MAPAS]) {
         let minuto = SombraDoMinuto {
@@ -122,6 +126,45 @@ mod testes {
                 assert!(mapa[0].abs() * mapa[2] <= limite && mapa[1].abs() * mapa[2] <= limite);
                 assert!(mapa[3].abs() <= 32.0);
             }
+        }
+    }
+
+    /// Os cantos do primeiro triângulo de uma face, na ordem de `achar_bits`, em `luz.wgsl`.
+    fn achar_triangulo(face: usize) -> [DVec3; 3] {
+        [0, 1, 2].map(|indice| {
+            let mut bits = [(50 >> indice) & 1, (44 >> indice) & 1];
+            if face.is_multiple_of(2) {
+                bits.reverse();
+            }
+            let mut canto = DVec3::ZERO;
+            canto[face / 2] = (face % 2) as f64;
+            canto[(face / 2 + 1) % 3] = f64::from(bits[0]);
+            canto[(face / 2 + 2) % 3] = f64::from(bits[1]);
+            canto
+        })
+    }
+
+    #[test]
+    fn o_mapa_guarda_as_faces_que_olham_para_o_sol() {
+        let (sombra, _) = em(DVec3::ZERO);
+        let [lado, cima, direcao] = [sombra.lado, sombra.cima, sombra.direcao]
+            .map(|eixo| Vec4::from_array(eixo).xyz().as_dvec3());
+        for face in 0..6 {
+            let [a, b, c] =
+                achar_triangulo(face).map(|canto| DVec2::new(canto.dot(lado), canto.dot(cima)));
+            // Na conta do Vulkan, a altura da imagem cresce para baixo.
+            let a_placa_ve_de_frente = (b - a).perp_dot(c - a) < 0.0;
+            let pulada = if a_placa_ve_de_frente {
+                vk::CullModeFlags::FRONT
+            } else {
+                vk::CullModeFlags::BACK
+            };
+            let olha_para_o_sol = (direcao[face / 2] > 0.0) == (face % 2 == 1);
+            assert_eq!(
+                escolher_corte(Passada::Sombra) != pulada,
+                olha_para_o_sol,
+                "face {face}"
+            );
         }
     }
 }

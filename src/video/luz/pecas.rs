@@ -130,6 +130,17 @@ pub enum Passada {
     Sombra,
 }
 
+/// Qual lado das faces a placa pula. No papel do sol, a altura cresce para o lado contrário do da
+/// tela, e a mesma face gira ao contrário. Guardar no mapa a face de trás faria a luz vazar nos
+/// cantos.
+pub fn escolher_corte(passada: Passada) -> vk::CullModeFlags {
+    match passada {
+        Passada::Blocos => vk::CullModeFlags::BACK,
+        Passada::Ceu => vk::CullModeFlags::NONE,
+        Passada::Sombra => vk::CullModeFlags::FRONT,
+    }
+}
+
 pub fn montar_receita(
     placa: &Rc<Placa>,
     entrada: vk::PipelineLayout,
@@ -137,18 +148,11 @@ pub fn montar_receita(
     shader: &[u8],
     passada: Passada,
 ) -> Resultado<Recurso<vk::Pipeline>> {
-    let sem_corte = vk::CullModeFlags::NONE;
-    let costas = vk::CullModeFlags::BACK;
-    let (vertice, fragmento, corte, comparar) = match passada {
+    let (vertice, fragmento, comparar) = match passada {
         // Mais perto é maior, como a câmera calcula.
-        Passada::Blocos => (c"posicionar", c"pintar", costas, vk::CompareOp::GREATER),
-        Passada::Ceu => (
-            c"posicionar_ceu",
-            c"pintar_ceu",
-            sem_corte,
-            vk::CompareOp::EQUAL,
-        ),
-        Passada::Sombra => (c"posicionar_sombra", c"", costas, vk::CompareOp::LESS),
+        Passada::Blocos => (c"posicionar", c"pintar", vk::CompareOp::GREATER),
+        Passada::Ceu => (c"posicionar_ceu", c"pintar_ceu", vk::CompareOp::EQUAL),
+        Passada::Sombra => (c"posicionar_sombra", c"", vk::CompareOp::LESS),
     };
     // A placa lê um retângulo por face, e o shader calcula os cantos dele.
     let leitura = [vk::VertexInputBindingDescription::default()
@@ -187,7 +191,7 @@ pub fn montar_receita(
             fragmento,
             leitura: if le_faces { &leitura } else { &[] },
             campos: if le_faces { &campos } else { &[] },
-            corte,
+            corte: escolher_corte(passada),
             distancia: vk::PipelineDepthStencilStateCreateInfo::default()
                 .depth_test_enable(true)
                 .depth_write_enable(le_faces)
