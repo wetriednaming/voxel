@@ -1,5 +1,7 @@
 //! Mede quanto o giro da câmera demora para aparecer, no jogo de verdade e com a janela à
-//! vista, dentro de uma janela e em tela cheia. Roda com `cargo run --release -- responder PASTA`. A medição mexe o mouse sozinha.
+//! vista, dentro de uma janela e em tela cheia. A medição mexe o mouse sozinha. Roda com
+//! `cargo run --release -- responder PASTA`, e com `responder-tela` para saber também quando
+//! cada quadro saiu para o monitor.
 
 mod contas;
 mod pedacos;
@@ -78,7 +80,9 @@ struct Ensaio {
     jogo: Jogo,
 }
 
-pub fn medir_resposta(pasta: &str) -> Resultado<()> {
+/// `mede_a_chegada` guarda também a hora em que cada quadro saiu para o monitor. Só que isso
+/// muda o jogo: na placa em que foi testado, ele passa a esperar a tela a cada quadro.
+pub fn medir_resposta(pasta: &str, mede_a_chegada: bool) -> Resultado<()> {
     fs::create_dir_all(pasta)?;
     let mut ensaio = Ensaio {
         carga: None,
@@ -95,7 +99,7 @@ pub fn medir_resposta(pasta: &str) -> Resultado<()> {
         abertura: Instant::now(),
         ultima_leitura: Instant::now(),
         alheios: 0,
-        jogo: Jogo::montar(true)?,
+        jogo: Jogo::montar(mede_a_chegada)?,
     };
     println!("A medição vai mexer o mouse sozinha. Clique na janela se ela não começar.");
     EventLoop::new()?.run_app(&mut ensaio)?;
@@ -228,7 +232,9 @@ impl Ensaio {
         if quadro == anterior {
             return Ok(());
         }
-        self.envios.guardar(quadro, enviou);
+        if self.jogo.mede_a_chegada {
+            self.envios.guardar(quadro, enviou);
+        }
         if let Some(rodada) = self.achar_coleta(comecou) {
             self.rodadas[rodada].quadros.push(comecou);
         }
