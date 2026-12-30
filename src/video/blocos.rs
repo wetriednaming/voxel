@@ -1,12 +1,12 @@
-use std::{io::Cursor, mem::offset_of, rc::Rc, slice};
+use std::{mem::offset_of, rc::Rc, slice};
 
-use ash::{util::read_spv, vk};
+use ash::vk;
 use glam::Mat4;
 
 use super::{
     Cena,
     placa::Placa,
-    profundidade,
+    receita::{self, Pedido, QUEM_LE_OS_DADOS},
     recursos::{self, Recurso},
     texturas::Texturas,
 };
@@ -45,15 +45,13 @@ impl Blocos {
     pub fn criar(placa: &Rc<Placa>, formato: vk::Format, texturas: &Texturas) -> Resultado<Self> {
         let conjuntos = [texturas.formato_do_conjunto.alca];
         let faixas = [vk::PushConstantRange::default()
-            .stage_flags(quem_le_os_dados())
+            .stage_flags(QUEM_LE_OS_DADOS)
             .size(size_of::<Dados>() as u32)];
         let descricao = vk::PipelineLayoutCreateInfo::default()
             .set_layouts(&conjuntos)
             .push_constant_ranges(&faixas);
         let entrada = recursos::criar_entrada(placa, &descricao)?;
-        let codigo = read_spv(&mut Cursor::new(SHADER))?;
-        let shader = recursos::criar_shader(placa, &codigo)?;
-        let receita = criar_receita(placa, formato, entrada.alca, shader.alca)?;
+        let receita = montar_receita(placa, formato, entrada.alca)?;
         Ok(Self {
             formato,
             receita,
@@ -98,33 +96,18 @@ impl Blocos {
                 &[],
             );
             let bytes = slice::from_raw_parts((&raw const dados).cast(), size_of::<Dados>());
-            api.cmd_push_constants(comandos, self.entrada.alca, quem_le_os_dados(), 0, bytes);
+            api.cmd_push_constants(comandos, self.entrada.alca, QUEM_LE_OS_DADOS, 0, bytes);
             api.cmd_bind_vertex_buffers(comandos, 0, &[cena.terreno.faces.alca.alca], &[0]);
             api.cmd_draw(comandos, PONTOS_DA_FACE, cena.terreno.quantas, 0, 0);
         }
     }
 }
 
-fn quem_le_os_dados() -> vk::ShaderStageFlags {
-    vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT
-}
-
-fn criar_receita(
+fn montar_receita(
     placa: &Rc<Placa>,
     formato: vk::Format,
     entrada: vk::PipelineLayout,
-    shader: vk::ShaderModule,
 ) -> Resultado<Recurso<vk::Pipeline>> {
-    let etapas = [
-        vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::VERTEX)
-            .module(shader)
-            .name(c"posicionar"),
-        vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::FRAGMENT)
-            .module(shader)
-            .name(c"pintar"),
-    ];
     // A placa lê um retângulo por face, e o shader calcula os cantos dele.
     let leitura = [vk::VertexInputBindingDescription::default()
         .stride(size_of::<Retangulo>() as u32)
@@ -143,42 +126,21 @@ fn criar_receita(
         lugar += 1;
         campo
     });
-    let cantos = vk::PipelineVertexInputStateCreateInfo::default()
-        .vertex_binding_descriptions(&leitura)
-        .vertex_attribute_descriptions(&campos);
-    let montagem = vk::PipelineInputAssemblyStateCreateInfo::default()
-        .topology(vk::PrimitiveTopology::TRIANGLE_LIST);
-    let area = vk::PipelineViewportStateCreateInfo::default()
-        .viewport_count(1)
-        .scissor_count(1);
-    let preenchimento = vk::PipelineRasterizationStateCreateInfo::default().line_width(1.0);
-    let amostras = vk::PipelineMultisampleStateCreateInfo::default()
-        .rasterization_samples(vk::SampleCountFlags::TYPE_1);
-    // Mais perto é maior, como a câmera calcula.
-    let distancia = vk::PipelineDepthStencilStateCreateInfo::default()
-        .depth_test_enable(true)
-        .depth_write_enable(true)
-        .depth_compare_op(vk::CompareOp::GREATER);
-    let canais = [vk::PipelineColorBlendAttachmentState::default()
-        .color_write_mask(vk::ColorComponentFlags::RGBA)];
-    let mistura = vk::PipelineColorBlendStateCreateInfo::default().attachments(&canais);
-    let muda_na_hora = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
-    let dinamico = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&muda_na_hora);
-    let formatos = [formato];
-    let mut destino = vk::PipelineRenderingCreateInfo::default()
-        .color_attachment_formats(&formatos)
-        .depth_attachment_format(profundidade::FORMATO);
-    let descricao = vk::GraphicsPipelineCreateInfo::default()
-        .stages(&etapas)
-        .vertex_input_state(&cantos)
-        .input_assembly_state(&montagem)
-        .viewport_state(&area)
-        .rasterization_state(&preenchimento)
-        .multisample_state(&amostras)
-        .depth_stencil_state(&distancia)
-        .color_blend_state(&mistura)
-        .dynamic_state(&dinamico)
-        .layout(entrada)
-        .push_next(&mut destino);
-    recursos::criar_receita(placa, &descricao)
+    receita::montar(
+        placa,
+        &Pedido {
+            formato,
+            entrada,
+            shader: SHADER,
+            leitura: &leitura,
+            campos: &campos,
+            // Mais perto é maior, como a câmera calcula.
+            distancia: vk::PipelineDepthStencilStateCreateInfo::default()
+                .depth_test_enable(true)
+                .depth_write_enable(true)
+                .depth_compare_op(vk::CompareOp::GREATER),
+            mistura: vk::PipelineColorBlendAttachmentState::default()
+                .color_write_mask(vk::ColorComponentFlags::RGBA),
+        },
+    )
 }

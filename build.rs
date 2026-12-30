@@ -11,7 +11,7 @@ use naga::{
 
 include!("src/texturas/lista.rs");
 
-const SHADERS: [&str; 1] = ["blocos"];
+const SHADERS: [&str; 2] = ["blocos", "painel"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");

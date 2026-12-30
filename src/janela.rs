@@ -9,7 +9,16 @@ use winit::{
     window::{Window, WindowId},
 };
 
-use crate::{Resultado, ajustes::Ajustes, malha, mouse::Mouse, partida::Partida, video::Video};
+use crate::{
+    Resultado,
+    ajustes::Ajustes,
+    contador::{Contador, Leitura},
+    malha,
+    mouse::Mouse,
+    painel::{self, Linha},
+    partida::Partida,
+    video::Video,
+};
 
 /// Abre a janela e só devolve quando ela fecha.
 pub fn abrir() -> Resultado<()> {
@@ -21,6 +30,8 @@ pub fn abrir() -> Resultado<()> {
         ajustes: Ajustes::default(),
         partida: Partida::comecar(),
         ultimo_quadro: Instant::now(),
+        contador: Contador::default(),
+        texto_do_contador: painel::escrever(Leitura::default()),
         falha: None,
     };
     ciclo.run_app(&mut jogo)?;
@@ -34,6 +45,8 @@ struct Jogo {
     ajustes: Ajustes,
     partida: Partida,
     ultimo_quadro: Instant,
+    contador: Contador,
+    texto_do_contador: [Linha; 4],
     falha: Option<Box<dyn std::error::Error>>,
 }
 
@@ -59,7 +72,19 @@ impl Jogo {
         self.partida.avancar(agora - self.ultimo_quadro);
         self.ultimo_quadro = agora;
         let olhar = self.partida.olhar(&self.ajustes);
-        video.desenhar(olhar.olhos, |proporcao| olhar.calcular_visao(proporcao))
+        let linhas: &[Linha] = if self.ajustes.mostra_fps() {
+            &self.texto_do_contador
+        } else {
+            &[]
+        };
+        let desenhou = video.desenhar(olhar.olhos, linhas, |proporcao| {
+            olhar.calcular_visao(proporcao)
+        })?;
+        // Conta mesmo escondido, para os números já estarem prontos quando aparecerem.
+        if desenhou && self.contador.marcar(agora) {
+            self.texto_do_contador = painel::escrever(self.contador.ler());
+        }
+        Ok(())
     }
 
     fn apertar(&mut self, tecla: KeyCode, janela: &Window) {
@@ -113,6 +138,7 @@ impl ApplicationHandler for Jogo {
             WindowEvent::CloseRequested => ciclo.exit(),
             WindowEvent::Resized(tamanho) => {
                 video.mudar_tamanho();
+                self.contador.pausar();
                 ciclo.set_control_flow(escolher_ritmo(tamanho));
                 self.acompanhar_a_janela(janela);
             }
@@ -141,12 +167,13 @@ impl ApplicationHandler for Jogo {
                     KeyEvent {
                         physical_key: PhysicalKey::Code(tecla),
                         state,
+                        repeat,
                         ..
                     },
                 ..
             } => {
                 self.partida.mudar_tecla(tecla, state.is_pressed());
-                if state.is_pressed() {
+                if state.is_pressed() && (!repeat || Ajustes::aceita_repetir(tecla)) {
                     self.apertar(tecla, janela);
                 }
             }

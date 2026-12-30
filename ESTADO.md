@@ -11,9 +11,10 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 ## O que vem agora
 
 1. [O terreno com texturas](https://github.com/wetriednaming/voxel/issues/24) está pronto para a Yuna revisar. O Arthur escolheu o estilo [Natural](docs/design.md#texturas) como base.
-2. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
-3. A Claire põe [a luz do sol](https://github.com/wetriednaming/voxel/issues/46) no jogo, por cima do terreno. O Arthur já testou uma versão e gostou. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
-4. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
+2. [O contador de FPS](https://github.com/wetriednaming/voxel/issues/42), na tecla F3, também espera a revisão da Yuna. Ele foi feito em cima do terreno e entra depois dele.
+3. Depois vêm [o som dos passos](https://github.com/wetriednaming/voxel/issues/25) e [a medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
+4. A Claire põe [a luz do sol](https://github.com/wetriednaming/voxel/issues/46) no jogo, por cima dos dois. O Arthur já testou uma versão e gostou. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
+5. Sem pressa, [manter as cores iguais em toda placa](https://github.com/wetriednaming/voxel/issues/35).
 
 ## Cuidado com
 
@@ -25,7 +26,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## Depende do Arthur
 
-O ok para juntar o terreno, depois da revisão da Yuna. Cada novidade espera o ok dele para entrar.
+O ok para juntar o terreno e o contador, depois da revisão da Yuna. Cada novidade espera o ok dele para entrar.
 
 ## Onde está cada coisa
 
