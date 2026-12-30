@@ -10,7 +10,7 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 
 ## O que vem agora
 
-1. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), que o Arthur pôs [logo depois dos fachos](docs/decisoes/0006-os-fachos-antes-das-tochas.md).
+1. [O som dos passos](https://github.com/wetriednaming/voxel/issues/25), que o Arthur já ouviu e aprovou. Falta a revisão da Yuna para entrar.
 2. [A medida da câmera](https://github.com/wetriednaming/voxel/issues/26). A Yuna revisa cada parte.
 3. [O custo dos fachos](https://github.com/wetriednaming/voxel/issues/54) olhando de frente e de costas para o sol.
 4. As [texturas de outros autores](https://github.com/wetriednaming/voxel/issues/40) ficam para depois.
@@ -39,4 +39,4 @@ A Yuna [revisou a comparação](https://github.com/wetriednaming/voxel/issues/3)
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 15:39.
+Atualizado por Claire em 30/12/2026 às 16:23.
