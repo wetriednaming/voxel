@@ -65,6 +65,9 @@ impl Cadeia {
         }
         let formato = escolher_formato(&formatos)
             .ok_or("a placa de vídeo não informou nenhum formato de imagem. Atualize o driver")?;
+        if placa.mede_a_chegada {
+            chegada::conferir_a_janela(placa, superficie)?;
+        }
         let descricao = vk::SwapchainCreateInfoKHR::default()
             .surface(onde)
             .min_image_count(contar_imagens(&limites))
@@ -101,7 +104,7 @@ impl Cadeia {
         };
         cadeia.preparar_imagens()?;
         if placa.mede_a_chegada {
-            cadeia.relogio = Some(RelogioDaTela::criar(placa, superficie, alca)?);
+            cadeia.relogio = Some(RelogioDaTela::criar(placa, alca)?);
         }
         Ok(Some(cadeia))
     }

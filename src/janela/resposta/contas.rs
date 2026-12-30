@@ -70,26 +70,50 @@ pub fn a_hora_da_tela_vale(chegadas: usize, impossiveis: usize) -> bool {
     chegadas > 0 && impossiveis * 10 <= chegadas
 }
 
+/// Um quadro que foi para a tela.
+pub struct Envio {
+    pub quadro: u64,
+    pub enviou: Instant,
+    /// Vazio fora da coleta.
+    pub rodada: Option<usize>,
+}
+
 /// Quando cada quadro foi enviado, para conferir a hora em que ele apareceu.
 #[derive(Default)]
-pub struct Envios(VecDeque<(u64, Instant)>);
+pub struct Envios(VecDeque<Envio>);
 
 impl Envios {
-    pub fn guardar(&mut self, quadro: u64, enviou: Instant) {
-        self.0.push_back((quadro, enviou));
+    pub fn guardar(&mut self, envio: Envio) {
+        self.0.push_back(envio);
     }
 
+    /// Devolve a rodada do quadro e a hora dele, vazia quando ela não pode estar certa. A
+    /// rodada vem do envio, porque uma hora errada também apontaria para a rodada errada.
+    ///
     /// Às vezes a placa repete, em um quadro novo, a hora do último que apareceu. Nenhum
     /// quadro aparece antes de ser enviado, e é assim que a repetição é descoberta. Os
     /// quadros precisam vir em ordem.
-    pub fn pode_ter_chegado(&mut self, quadro: u64, quando: Instant) -> bool {
-        while let Some((numero, enviou)) = self.0.pop_front() {
-            if numero == quadro {
-                return quando >= enviou;
+    pub fn conferir(
+        &mut self,
+        quadro: u64,
+        quando: Option<Instant>,
+    ) -> (Option<usize>, Option<Instant>) {
+        while let Some(envio) = self.0.pop_front_if(|envio| envio.quadro <= quadro) {
+            if envio.quadro == quadro {
+                return (envio.rodada, quando.filter(|hora| *hora >= envio.enviou));
             }
         }
-        false
+        // Um quadro que ninguém enviou conta como erro da rodada em que a leitura está.
+        (self.0.front().and_then(|envio| envio.rodada), None)
     }
+}
+
+/// Quantos quadros demoraram mais do que uma imagem fica na tela.
+pub fn contar_acima(quadros: &[f64], atualizacao: f64) -> usize {
+    quadros
+        .iter()
+        .filter(|quadro| **quadro > atualizacao)
+        .count()
 }
 
 /// Quantas atualizações da tela repetiram a imagem anterior.
@@ -176,11 +200,59 @@ mod testes {
         let horas = horas(&[0.0, 1.0, 5.0, 6.0]);
         let mut envios = Envios::default();
         for (quadro, enviou) in [(1, 0), (2, 1), (3, 3)] {
-            envios.guardar(quadro, horas[enviou]);
+            envios.guardar(Envio {
+                quadro,
+                enviou: horas[enviou],
+                rodada: Some(0),
+            });
         }
         // O quadro 1 foi trocado antes de aparecer, e o 3 repetiu a hora do 2.
-        assert!(envios.pode_ter_chegado(2, horas[2]));
-        assert!(!envios.pode_ter_chegado(3, horas[2]));
+        let certa = Some(horas[2]);
+        assert_eq!(envios.conferir(2, certa), (Some(0), certa));
+        assert_eq!(envios.conferir(3, certa), (Some(0), None));
+    }
+
+    /// Já aconteceu: as horas erradas caíam no aquecimento, ninguém as contava, e uma rodada
+    /// com 20 erros em 21 passava por boa.
+    #[test]
+    fn a_hora_errada_conta_na_rodada_em_que_o_quadro_foi_enviado() {
+        let horas = horas(&[0.0, 1000.0, 1100.0]);
+        let mut envios = Envios::default();
+        for quadro in 1..=21 {
+            envios.guardar(Envio {
+                quadro,
+                enviou: horas[1],
+                rodada: Some(3),
+            });
+        }
+        let respostas: Vec<_> = (1..=21)
+            .map(|quadro| envios.conferir(quadro, Some(horas[if quadro < 21 { 0 } else { 2 }])))
+            .collect();
+        assert!(respostas.iter().all(|(rodada, _)| *rodada == Some(3)));
+        let certas = respostas.iter().filter(|(_, hora)| hora.is_some()).count();
+        assert_eq!(certas, 1);
+        assert!(!a_hora_da_tela_vale(certas, respostas.len() - certas));
+    }
+
+    #[test]
+    fn uma_resposta_sem_hora_ou_de_um_quadro_desconhecido_e_erro() {
+        let agora = Instant::now();
+        let mut envios = Envios::default();
+        for quadro in [2, 4] {
+            envios.guardar(Envio {
+                quadro,
+                enviou: agora,
+                rodada: Some(1),
+            });
+        }
+        assert_eq!(envios.conferir(2, None), (Some(1), None));
+        assert_eq!(envios.conferir(3, Some(agora)), (Some(1), None));
+        assert_eq!(envios.conferir(4, Some(agora)), (Some(1), Some(agora)));
+    }
+
+    #[test]
+    fn so_conta_o_quadro_que_passou_do_tempo_da_tela() {
+        assert_eq!(contar_acima(&[0.2, 4.1, 4.2, 9.6], 4.167), 2);
     }
 
     /// Já aconteceu: a placa avisava quando terminava o quadro, e não quando ele aparecia.

@@ -97,6 +97,27 @@ impl Default for HorasDaJanela {
 // SAFETY: a especificação deixa pôr esta estrutura neste pedido.
 unsafe impl vk::ExtendsSurfaceCapabilities2KHR for HorasDaJanela {}
 
+/// Diz se os quadros desta janela podem levar número. A placa saber numerar não basta.
+#[repr(C)]
+pub struct NumerosDaJanela {
+    s_type: vk::StructureType,
+    p_next: *mut c_void,
+    pub numera: vk::Bool32,
+}
+
+impl Default for NumerosDaJanela {
+    fn default() -> Self {
+        Self {
+            s_type: tipo(1_000_479_000),
+            p_next: ptr::null_mut(),
+            numera: vk::FALSE,
+        }
+    }
+}
+
+// SAFETY: a especificação deixa pôr esta estrutura neste pedido.
+unsafe impl vk::ExtendsSurfaceCapabilities2KHR for NumerosDaJanela {}
+
 /// O número do quadro. Vale enquanto `numeros` existir.
 #[repr(C)]
 pub struct Numero {
@@ -224,6 +245,18 @@ struct HorasDosQuadros {
     quadros: *mut HoraDoQuadro,
 }
 
+/// O tipo e o número de um relógio da tela.
+pub type Relogio = (vk::TimeDomainKHR, u64);
+
+/// O que a placa respondeu sobre um quadro.
+pub struct Resposta {
+    pub quadro: u64,
+    /// Zero quando o quadro foi trocado por outro antes de aparecer.
+    pub hora: u64,
+    /// O relógio em que a hora foi contada.
+    pub relogio: Relogio,
+}
+
 type MudarFila = unsafe extern "system" fn(vk::Device, vk::SwapchainKHR, u32) -> vk::Result;
 type LerRelogios =
     unsafe extern "system" fn(vk::Device, vk::SwapchainKHR, *mut Relogios, *mut u64) -> vk::Result;
@@ -272,11 +305,8 @@ impl Funcoes {
         unsafe { (self.mudar_fila)(self.placa, cadeia, quantos) }.result()
     }
 
-    /// O tipo e o número de cada relógio que a cadeia entende.
-    pub fn ler_relogios(
-        &self,
-        cadeia: vk::SwapchainKHR,
-    ) -> VkResult<Vec<(vk::TimeDomainKHR, u64)>> {
+    /// Os relógios que a cadeia entende.
+    pub fn ler_relogios(&self, cadeia: vk::SwapchainKHR) -> VkResult<Vec<Relogio>> {
         let mut tipos = [vk::TimeDomainKHR::DEVICE; 16];
         let mut numeros = [0; 16];
         let mut relogios = Relogios {
@@ -293,9 +323,7 @@ impl Funcoes {
         Ok(tipos.into_iter().zip(numeros).take(quantos).collect())
     }
 
-    /// O número de cada quadro e a hora em que ele apareceu, no relógio da tela. A hora é zero
-    /// quando o quadro foi trocado por outro antes de aparecer.
-    pub fn ler_horas(&self, cadeia: vk::SwapchainKHR) -> VkResult<Vec<(u64, u64)>> {
+    pub fn ler_horas(&self, cadeia: vk::SwapchainKHR) -> VkResult<Vec<Resposta>> {
         let mut momentos = [HoraDoMomento::default(); RESPOSTAS];
         let mut quadros: Vec<_> = momentos
             .iter_mut()
@@ -342,17 +370,21 @@ impl Funcoes {
                     // SAFETY: a placa escreveu neste momento, que ainda existe.
                     unsafe { *quadro.momentos }
                 };
-                (quadro.numero, momento.hora)
+                Resposta {
+                    quadro: quadro.numero,
+                    hora: momento.hora,
+                    relogio: (quadro.tipo_do_relogio, quadro.relogio),
+                }
             })
             .collect())
     }
 }
 
-/// Que horas são agora em um relógio da tela.
+/// Que horas são agora em um relógio da tela. A placa responde zero quando não sabe.
 pub fn acertar(
     api: &ash::khr::calibrated_timestamps::Device,
     cadeia: vk::SwapchainKHR,
-    (tipo_do_relogio, relogio): (vk::TimeDomainKHR, u64),
+    (tipo_do_relogio, relogio): Relogio,
 ) -> VkResult<u64> {
     let da_cadeia = AcertoDoRelogio {
         s_type: tipo(1_000_208_009),

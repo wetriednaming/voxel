@@ -20,12 +20,12 @@ use std::{
 use winit::{
     application::ApplicationHandler,
     event::{DeviceEvent, DeviceId, WindowEvent},
-    event_loop::{ActiveEventLoop, EventLoop},
+    event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy},
     keyboard::{KeyCode, PhysicalKey},
     window::{Fullscreen, WindowId},
 };
 
-use super::Jogo;
+use super::{Jogo, esta_visivel};
 use crate::{
     Resultado,
     malha::Retangulo,
@@ -33,10 +33,10 @@ use crate::{
     terreno,
     video::{Carga, Chegada},
 };
-use contas::{Envios, Toque};
+use contas::{Envio, Envios, Toque};
 use pedacos::Pedacos;
 use rodadas::{Rodada, planejar};
-use toques::{DISTANCIA, Toques};
+use toques::Toques;
 
 /// Com a validação ligada, a medição só procura erros, e pouco tempo basta.
 const SO_CONFERE: bool = cfg!(debug_assertions);
@@ -77,13 +77,16 @@ struct Ensaio {
     ultima_leitura: Instant,
     /// Quantas vezes outro mouse mexeu na câmera durante a medição.
     alheios: usize,
+    /// Acorda a janela minimizada, que senão só fecharia no próximo aviso do sistema.
+    despertador: EventLoopProxy<()>,
     jogo: Jogo,
 }
 
 /// `mede_a_chegada` guarda também a hora em que cada quadro saiu para o monitor. Só que isso
-/// muda o jogo: na placa em que foi testado, ele passa a esperar a tela a cada quadro.
+/// muda o jogo: na placa em que foi testado, criar as imagens com essa opção já segura o ritmo.
 pub fn medir_resposta(pasta: &str, mede_a_chegada: bool) -> Resultado<()> {
     fs::create_dir_all(pasta)?;
+    let ciclo = EventLoop::new()?;
     let mut ensaio = Ensaio {
         carga: None,
         pedacos: None,
@@ -99,10 +102,11 @@ pub fn medir_resposta(pasta: &str, mede_a_chegada: bool) -> Resultado<()> {
         abertura: Instant::now(),
         ultima_leitura: Instant::now(),
         alheios: 0,
+        despertador: ciclo.create_proxy(),
         jogo: Jogo::montar(mede_a_chegada)?,
     };
     println!("A medição vai mexer o mouse sozinha. Clique na janela se ela não começar.");
-    EventLoop::new()?.run_app(&mut ensaio)?;
+    ciclo.run_app(&mut ensaio)?;
     if let Some(falha) = ensaio.jogo.falha.take() {
         return Err(falha);
     }
@@ -112,7 +116,7 @@ pub fn medir_resposta(pasta: &str, mede_a_chegada: bool) -> Resultado<()> {
     ensaio.guardar_os_sem_hora();
     let atualizacao = ensaio.medir_atualizacao()?;
     relatorio::gravar(Path::new(pasta), &ensaio.rodadas, atualizacao)?;
-    let perdidos = ensaio.caminhos.len() + ensaio.toques.pedidos.try_iter().count();
+    let perdidos = ensaio.caminhos.len() + ensaio.toques.contar_sem_resposta();
     println!(
         "{perdidos} toques sem resposta e {} de outro mouse.",
         ensaio.alheios
@@ -168,21 +172,37 @@ impl Ensaio {
         Ok(())
     }
 
+    /// O mouse só pode andar sozinho com a janela à vista e o mouse preso nela.
+    fn pode_mexer(&self) -> bool {
+        let janela = self.jogo.janela.as_ref();
+        self.jogo.falha.is_none()
+            && self.atual < self.rodadas.len()
+            && self.jogo.mouse.esta_preso()
+            && janela.is_some_and(|janela| esta_visivel(janela.inner_size()))
+    }
+
+    /// Precisa rodar a cada evento da janela. Minimizada, ela não desenha mais, e esperar o
+    /// próximo quadro deixaria o mouse andando na área de trabalho.
+    fn vigiar_o_mouse(&mut self) -> Resultado<()> {
+        let pode = self.pode_mexer();
+        self.toques.permitir(pode);
+        if !pode && self.comeco.is_some() && self.atual < self.rodadas.len() {
+            return Err("outra janela tomou o mouse no meio da medição. Rode de novo".into());
+        }
+        self.toques.conferir()
+    }
+
     /// Devolve `true` quando a última rodada acabou.
     fn acompanhar(&mut self) -> Resultado<bool> {
-        let esta_preso = self.jogo.mouse.esta_preso();
-        self.toques.permitir(esta_preso);
+        self.vigiar_o_mouse()?;
         let Some(comeco) = self.comeco else {
-            if esta_preso && self.jogo.video.is_some() {
+            if self.pode_mexer() {
                 self.comecar_rodada()?;
             } else if self.abertura.elapsed() > PACIENCIA {
                 return Err("ninguém clicou na janela para a medição começar".into());
             }
             return Ok(false);
         };
-        if !esta_preso {
-            return Err("outra janela tomou o mouse no meio da medição. Rode de novo".into());
-        }
         if comeco.elapsed() < AQUECIMENTO + COLETA + DESCANSO {
             return Ok(false);
         }
@@ -232,10 +252,15 @@ impl Ensaio {
         if quadro == anterior {
             return Ok(());
         }
+        let rodada = self.achar_coleta(comecou);
         if self.jogo.mede_a_chegada {
-            self.envios.guardar(quadro, enviou);
+            self.envios.guardar(Envio {
+                quadro,
+                enviou,
+                rodada,
+            });
         }
-        if let Some(rodada) = self.achar_coleta(comecou) {
+        if let Some(rodada) = rodada {
             self.rodadas[rodada].quadros.push(comecou);
         }
         for (pediu, recebeu) in mem::take(&mut self.recebidos) {
@@ -266,14 +291,14 @@ impl Ensaio {
         }
         self.ultima_leitura = Instant::now();
         for Chegada { quadro, quando } in video.ler_chegadas()? {
-            let coleta = self.achar_coleta(quando);
-            if !self.envios.pode_ter_chegado(quadro, quando) {
-                if let Some(rodada) = coleta {
+            let (rodada, quando) = self.envios.conferir(quadro, quando);
+            let Some(quando) = quando else {
+                if let Some(rodada) = rodada {
                     self.rodadas[rodada].impossiveis += 1;
                 }
                 continue;
-            }
-            if let Some(rodada) = coleta {
+            };
+            if let Some(rodada) = rodada {
                 self.rodadas[rodada].chegadas.push(quando);
             }
             while let Some(caminho) = self.caminhos.pop_front_if(|c| c.quadro <= quadro) {
@@ -288,9 +313,13 @@ impl Ensaio {
 
     /// Guarda só a primeira falha, que é a causa das outras.
     fn fechar_se_falhou(&mut self, ciclo: &ActiveEventLoop, resultado: Resultado<()>) {
-        if self.jogo.falha.is_none() {
-            self.jogo.fechar_se_falhou(ciclo, resultado);
+        if resultado.is_ok() || self.jogo.falha.is_some() {
+            return;
         }
+        self.toques.permitir(false);
+        self.jogo.fechar_se_falhou(ciclo, resultado);
+        // Só dá erro se a janela já fechou, e aí não há quem acordar.
+        let _ = self.despertador.send_event(());
     }
 }
 
@@ -319,6 +348,12 @@ impl ApplicationHandler for Ensaio {
         }
         if !matches!(evento, WindowEvent::RedrawRequested) {
             self.jogo.window_event(ciclo, janela, evento);
+            if ciclo.exiting() {
+                self.toques.permitir(false);
+                return;
+            }
+            let resultado = self.vigiar_o_mouse();
+            self.fechar_se_falhou(ciclo, resultado);
             return;
         }
         let resultado = self.desenhar(|jogo| jogo.window_event(ciclo, janela, evento));
@@ -326,7 +361,10 @@ impl ApplicationHandler for Ensaio {
         let resultado = self.recolher_chegadas();
         self.fechar_se_falhou(ciclo, resultado);
         match self.acompanhar() {
-            Ok(true) => ciclo.exit(),
+            Ok(true) => {
+                self.toques.permitir(false);
+                ciclo.exit();
+            }
             Ok(false) => {}
             Err(erro) => self.fechar_se_falhou(ciclo, Err(erro)),
         }
@@ -337,11 +375,10 @@ impl ApplicationHandler for Ensaio {
             && self.jogo.mouse.esta_preso()
         {
             let recebeu = Instant::now();
-            if *delta == (f64::from(DISTANCIA), 0.0) {
-                let pediu = self.toques.pedidos.try_recv();
-                self.recebidos.extend(pediu.map(|pediu| (pediu, recebeu)));
-            } else {
-                self.alheios += 1;
+            match self.toques.achar_pedido(*delta) {
+                Ok(Some(pediu)) => self.recebidos.push((pediu, recebeu)),
+                Ok(None) => self.alheios += 1,
+                Err(erro) => self.fechar_se_falhou(ciclo, Err(erro)),
             }
         }
         self.jogo.device_event(ciclo, aparelho, evento);

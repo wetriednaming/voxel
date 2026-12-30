@@ -3,7 +3,10 @@
 use std::{fmt::Write as _, fs, path::Path};
 
 use super::{
-    contas::{Resumo, Toque, contar_fora_do_compasso, contar_repetidas, medir_intervalos, resumir},
+    contas::{
+        Resumo, Toque, contar_acima, contar_fora_do_compasso, contar_repetidas, medir_intervalos,
+        resumir,
+    },
     rodadas::{RITMOS, Rodada, TELAS},
 };
 use crate::Resultado;
@@ -77,14 +80,15 @@ fn listar_quadros(rodadas: &[Rodada], atualizacao: f64) -> Resultado<String> {
     let mut linhas = format!(
         "# a tela troca de imagem a cada {atualizacao:.4} ms\n\
          rodada;tela;terreno;pedaços;MiB;quadros;quadro mediana;quadro p99;quadro p99,9;\
-         quadro maior;horas da tela;horas impossíveis;troca mediana;troca p99;troca p99,9;\
+         quadro maior;quadros acima da tela;horas da tela;horas impossíveis;troca mediana;troca p99;troca p99,9;\
          troca maior;repetidas;fora do compasso\n"
     );
     for (rodada, dados) in (1..).zip(rodadas) {
         let quadros = medir_intervalos(&dados.quadros);
+        let acima = contar_acima(&quadros, atualizacao);
         write!(
             linhas,
-            "{rodada};{};{};{};{:.1};{};{};{};{}",
+            "{rodada};{};{};{};{:.1};{};{};{acima};{};{}",
             dados.tela,
             dados.ritmo.0,
             dados.pedacos,
