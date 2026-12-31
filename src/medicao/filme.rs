@@ -125,14 +125,20 @@ fn filmar_tomada(
     partida.mundo = Mundo::plano();
     let quadro_em = |segundos: f64| (segundos * f64::from(RITMO)).round() as u32;
     let [comeco, fim] = tomada.trecho.map(quadro_em);
-    let fim = if SO_CONFERE { comeco + 2 } else { fim };
+    // Na conferência, quatro fotos espalhadas bastam para pegar o gesto. As primeiras do filme vêm
+    // antes de a tecla descer.
+    let salto = if SO_CONFERE {
+        (fim - comeco).div_ceil(4)
+    } else {
+        1
+    };
     for quadro in 0..fim {
         for (tecla, desce, sobe) in tomada.teclas {
             let apertada = (quadro_em(*desce)..quadro_em(*sobe)).contains(&quadro);
             partida.mudar_tecla(*tecla, apertada);
         }
         partida.avancar(Duration::from_secs(1) / RITMO);
-        if quadro >= comeco {
+        if quadro >= comeco && (quadro - comeco).is_multiple_of(salto) {
             bancada.desenhar(&cena.faces, &ver_o_corpo(&partida, tomada.giro))?;
             let nome = format!("{}-{:03}.png", tomada.nome, quadro - comeco);
             guardar_foto(&pasta.join(nome), (LADO, LADO), &bancada.fotografar()?)?;

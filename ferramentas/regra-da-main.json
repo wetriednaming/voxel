@@ -26,6 +26,7 @@
         "do_not_enforce_on_create": true,
         "required_status_checks": [
           { "context": "testes", "integration_id": 15368 },
+          { "context": "windows", "integration_id": 15368 },
           { "context": "titulo", "integration_id": 15368 }
         ]
       }
