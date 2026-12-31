@@ -31,7 +31,7 @@ enum Ritmo {
 
 /// Ao andar, a rocha pode sair da frente da câmera. Compare as duas vistas do mesmo
 /// ponto em todas as variantes, como na medição que revelou a queda de FPS.
-const PARADAS: [Lugar; 2] = [
+pub(super) const PARADAS: [Lugar; 2] = [
     ("topo", [-4.5, 10.62, -52.5], [297.0, -3.0]),
     ("rocha", [-10.5, 0.62, -27.5], [185.0, 5.0]),
 ];
@@ -235,7 +235,7 @@ fn repetir(faces: &[Retangulo], olhos: DVec3) -> Vec<Retangulo> {
 }
 
 /// As medianas de cada passada, e da soma a mediana, o percentil 99 e a média.
-fn resumir(tempos: &[Tempos]) -> String {
+pub(super) fn resumir(tempos: &[Tempos]) -> String {
     let ordenar = |ler: fn(&Tempos) -> f64| {
         let mut valores: Vec<_> = tempos.iter().map(ler).collect();
         valores.sort_by(f64::total_cmp);

@@ -35,6 +35,7 @@ pub type Resultado<T> = Result<T, Box<dyn Error>>;
 fn main() -> ExitCode {
     let argumentos: Vec<_> = std::env::args().skip(1).collect();
     let resultado = match argumentos.as_slice() {
+        [modo, pasta] if modo == "medir-fachos" => medicao::medir_fachos(pasta),
         [modo, pasta] if modo == "medir" => medicao::medir(pasta),
         [modo, pasta] if modo == "olhar" => medicao::olhar(pasta),
         [modo, pasta] if modo == "filmar" => medicao::filmar(pasta),
