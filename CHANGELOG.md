@@ -23,4 +23,4 @@ Ao publicar, "Não lançado" vira `## [0.1.0] - 2027-01-07`, com uma frase, uma 
 
 ### Correções
 
-- Olhar do alto do morro para o campo aberto ficou mais leve. Com os fachos ligados, a direção do sol ainda influencia o FPS.
+- Olhar do alto do morro para o campo aberto ficou mais leve. Os fachos também ficaram mais leves de frente e de costas para o sol na placa de teste.

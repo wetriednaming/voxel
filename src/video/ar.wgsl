@@ -26,7 +26,7 @@ const NEVOA_NA_SOMBRA = 0.5;
 
 // Acima de que altura há luz, na direção do sol e a partir dos olhos. Cada leitura olha quatro
 // lugares vizinhos, para a borda do facho sair lisa.
-var<workgroup> alturas: array<array<vec4<f32>, MINUTOS>, LEITURAS>;
+var<workgroup> alturas: array<array<vec4<f32>, LEITURAS>, MINUTOS>;
 
 // Os quatro lugares ficam desencontrados nos dois sentidos. Em fila, um facho fino pegaria ora
 // uma leitura a mais, ora uma a menos, e sairia listrado.
@@ -100,8 +100,8 @@ fn medir_luz(lugar: f32, altura: f32) -> f32 {
     for (var minuto = 0; minuto < MINUTOS; minuto += 1) {
         let peso = sol.sombras[minuto].direcao.w;
         if peso > 0.0 {
-            let perto = dot(step(alturas[antes][minuto], vec4(altura)), vec4(0.25));
-            let depois = dot(step(alturas[antes + 1u][minuto], vec4(altura)), vec4(0.25));
+            let perto = dot(step(alturas[minuto][antes], vec4(altura)), vec4(0.25));
+            let depois = dot(step(alturas[minuto][antes + 1u], vec4(altura)), vec4(0.25));
             soma += peso * mix(perto, depois, parte);
         }
     }
@@ -153,6 +153,55 @@ fn aparece(direcao: vec3<f32>, metade: f32) -> bool {
     return all(dentro > vec4(-uma_linha - uma_coluna));
 }
 
+var<workgroup> sombra_oposta: array<f32, FATIAS>;
+
+struct Raio {
+    coluna: u32,
+    linha: u32,
+    oposta: bool,
+    para_o_sol: f32,
+    direcao: vec3<f32>,
+    papel: vec2<f32>,
+    brilho: vec2<f32>,
+    leituras: f32,
+}
+
+// Passam de uma fatia para a seguinte a névoa, a poeira e a distância já percorrida.
+fn medir_fatia(raio: Raio, fatia: u32, fechado: f32, vento: f32, anterior: vec3<f32>) -> vec3<f32> {
+    // As distâncias crescem com o quadrado, como as leituras.
+    let parte = vec2(f32(fatia) - 0.5, f32(fatia)) / f32(FATIAS - 1u);
+    let longe = parte * parte * f32(ALCANCE);
+    let sobe = longe.x * raio.para_o_sol;
+    var luz = medir_luz(parte.x * raio.leituras, sobe);
+    // Onde os blocos já taparam toda a luz, o corpo não muda o resultado.
+    if raio.oposta {
+        luz *= 1.0 - sombra_oposta[fatia];
+    } else if luz > 0.0 {
+        luz *= 1.0 - tapar_com_o_corpo(raio.papel * longe.x, sobe);
+    }
+    // Quanto de ar há nesta fatia. O vento junta em uns lugares e tira de outros.
+    let ar_da_fatia = (1.0 + 0.75 * vento) * (longe.y - anterior.z);
+    // A mesma neblina que tapa os blocos tapa o brilho do ar atrás dela.
+    let sobra = 1.0 - smoothstep(COMECO_DA_NEBLINA, f32(ALCANCE), longe.x);
+    let altura = max(sol.ar.z + raio.direcao.y * longe.x, 0.0);
+    // A névoa acesa clareia a da sombra ao lado. Sem isso, a árvore na frente do sol abre um
+    // buraco preto no ar. Em lugar fechado, não há quem clareie.
+    let nevoa = anterior.x + mix(luz, 1.0, NEVOA_NA_SOMBRA * (1.0 - fechado))
+        * ar_da_fatia
+        * sobra
+        * exp(-altura / ALTURA_DA_NEVOA);
+    // O olho só vê a poeira acesa contra um fundo escuro. Por isso ela só conta em lugar
+    // fechado, onde a luz entra por uma porta ou por um buraco.
+    let poeira = anterior.y + luz
+        * ar_da_fatia
+        * fechado
+        * exp(-longe.x / ALCANCE_DA_POEIRA);
+    // A poeira chega logo ao limite. Assim o facho fino aparece, e a porta aberta não ofusca.
+    let soma = raio.brilho.x * nevoa + raio.brilho.y * (1.0 - exp(-2.0 * poeira));
+    textureStore(ar, vec3(raio.coluna, raio.linha, fatia), vec4(soma));
+    return vec3(nevoa, poeira, longe.y);
+}
+
 @compute @workgroup_size(LINHAS)
 fn medir_ar(
     @builtin(workgroup_id) grupo: vec3<u32>,
@@ -163,8 +212,17 @@ fn medir_ar(
         if sol.sombras[minuto].direcao.w > 0.0 {
             let vizinhos = achar_vizinhos(f32(coluna) + 0.5, minuto);
             for (var leitura = linha; leitura < LEITURAS; leitura += LINHAS) {
-                alturas[leitura][minuto] = ler_alturas(vizinhos, leitura, minuto);
+                alturas[minuto][leitura] = ler_alturas(vizinhos, leitura, minuto);
             }
+        }
+    }
+    // No sentido oposto ao sol, todas as fatias se projetam no mesmo ponto. Uma linha
+    // sozinha teria de testar o corpo até o fim. O grupo divide as distâncias antes da barreira.
+    let aparece_oposta = aparece(-sol.direcao.xyz, 1.0);
+    if aparece_oposta {
+        for (var i = linha + 1u; i < FATIAS; i += LINHAS) {
+            let parte = (f32(i) - 0.5) / f32(FATIAS - 1u);
+            sombra_oposta[i] = tapar_com_o_corpo(vec2(0.0), -parte * parte * f32(ALCANCE));
         }
     }
     workgroupBarrier();
@@ -177,53 +235,25 @@ fn medir_ar(
     let lado = achar_lado(f32(coluna) + 0.5);
     let direcao = para_o_sol * sol.direcao.xyz + de_lado * lado;
     let papel = vec2(dot(lado, sol.lado.xyz), dot(lado, sol.cima.xyz)) * de_lado;
-    if !aparece(direcao, metade) {
+    let oposta = linha == LINHAS - 1u;
+    if !select(aparece(direcao, metade), aparece_oposta, oposta) {
         return;
     }
 
     let brilho = espalhar(para_o_sol) * sol.ar.xy;
     let leituras = sqrt(de_lado) * f32(LEITURAS - 1u);
-    var nevoa = 0.0;
-    var poeira = 0.0;
-    var antes = 0.0;
-    var fechado = 0.0;
-    var vento = 0.0;
+    let raio = Raio(coluna, linha, oposta, para_o_sol, direcao, papel, brilho, leituras);
+    var acumulado = vec3(0.0);
     textureStore(ar, vec3(coluna, linha, 0u), vec4(0.0));
-    for (var fatia = 1u; fatia < FATIAS; fatia += 1u) {
-        // As distâncias crescem com o quadrado, como as leituras.
-        let parte = vec2(f32(fatia) - 0.5, f32(fatia)) / f32(FATIAS - 1u);
-        let longe = parte * parte * f32(ALCANCE);
-        let sobe = longe.x * para_o_sol;
-        var luz = medir_luz(parte.x * leituras, sobe);
-        // Onde os blocos já taparam toda a luz, o corpo não muda o resultado.
-        if luz > 0.0 {
-            luz *= 1.0 - tapar_com_o_corpo(papel * longe.x, sobe);
+    // O abrigo e o vento valem por duas fatias. A última pode ficar sem par.
+    for (var fatia = 1u; fatia < FATIAS; fatia += 2u) {
+        let parte = f32(fatia) / f32(FATIAS - 1u);
+        let ponto = direcao * (parte * parte * f32(ALCANCE));
+        let fechado = medir_abrigo(ponto);
+        let vento = soprar(ponto);
+        acumulado = medir_fatia(raio, fatia, fechado, vento, acumulado);
+        if fatia + 1u < FATIAS {
+            acumulado = medir_fatia(raio, fatia + 1u, fechado, vento, acumulado);
         }
-        // O abrigo e o vento mudam devagar, e uma conta serve para duas fatias.
-        if fatia % 2u == 1u {
-            fechado = medir_abrigo(direcao * longe.y);
-            vento = soprar(direcao * longe.y);
-        }
-        // Quanto de ar há nesta fatia. O vento junta em uns lugares e tira de outros.
-        let ar_da_fatia = (1.0 + 0.75 * vento) * (longe.y - antes);
-        // A mesma neblina que tapa os blocos tapa o brilho do ar atrás dela.
-        let sobra = 1.0 - smoothstep(COMECO_DA_NEBLINA, f32(ALCANCE), longe.x);
-        let altura = max(sol.ar.z + direcao.y * longe.x, 0.0);
-        // A névoa acesa clareia a da sombra ao lado. Sem isso, a árvore na frente do sol abre um
-        // buraco preto no ar. Em lugar fechado, não há quem clareie.
-        nevoa += mix(luz, 1.0, NEVOA_NA_SOMBRA * (1.0 - fechado))
-            * ar_da_fatia
-            * sobra
-            * exp(-altura / ALTURA_DA_NEVOA);
-        // O olho só vê a poeira acesa contra um fundo escuro. Por isso ela só conta em lugar
-        // fechado, onde a luz entra por uma porta ou por um buraco.
-        poeira += luz
-            * ar_da_fatia
-            * fechado
-            * exp(-longe.x / ALCANCE_DA_POEIRA);
-        // A poeira chega logo ao limite. Assim o facho fino aparece, e a porta aberta não ofusca.
-        let soma = brilho.x * nevoa + brilho.y * (1.0 - exp(-2.0 * poeira));
-        textureStore(ar, vec3(coluna, linha, fatia), vec4(soma));
-        antes = longe.y;
     }
 }

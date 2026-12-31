@@ -2,6 +2,7 @@
 //! `cargo run --release -- medir PASTA`, com `olhar` no lugar de `medir` para as imagens e com
 //! `filmar` para o corpo em movimento.
 
+mod fachos;
 mod filme;
 mod imagens;
 mod tempos;
@@ -61,6 +62,11 @@ const CAMINHO: f64 = 3.3;
 
 /// O que se faz com a janela escondida pronta.
 type Tarefa = fn(&ActiveEventLoop, &Path) -> Resultado<()>;
+
+/// Mede as direções separadamente e guarda os quadros para comparar duas versões.
+pub fn medir_fachos(pasta: &str) -> Resultado<()> {
+    rodar_escondido(pasta, fachos::medir)
+}
 
 /// Cronometra cada parte da luz.
 pub fn medir(pasta: &str) -> Resultado<()> {
