@@ -114,9 +114,11 @@ impl Partida {
         self.comandos.mudar(tecla, apertou);
     }
 
-    /// Sem isto, uma tecla solta fora da janela ficaria apertada para sempre.
+    /// Sem isto, uma tecla solta fora da janela ficaria apertada para sempre, e um pulo pedido
+    /// antes de sair dela ainda aconteceria.
     pub fn soltar_teclas(&mut self) {
         self.comandos = Comandos::default();
+        self.corpo.esquecer_o_pulo();
     }
 
     pub fn avancar(&mut self, tempo: Duration) {
@@ -265,7 +267,7 @@ impl Partida {
 }
 
 fn achar_olhos_do_corpo(corpo: &Corpo) -> DVec3 {
-    corpo.pes + DVec3::Y * corpo.altura_dos_olhos
+    corpo.pes + DVec3::Y * corpo.medir_altura_dos_olhos()
 }
 
 #[cfg(test)]
@@ -307,6 +309,33 @@ mod testes {
         let freada = partida.achar_olhos() - olhos;
         // O corpo ainda desliza para o norte, embora a câmera já olhe para o leste.
         assert!(freada.z < -0.1 && freada.x.abs() < 1e-9);
+    }
+
+    /// Quantos milissegundos depois da tecla os olhos saem do lugar.
+    fn esperar_a_resposta(tecla: KeyCode, espera: u64) -> u64 {
+        let milissegundo = Duration::from_millis(1);
+        let mut partida = Partida::comecar();
+        for _ in 0..200 + espera {
+            partida.avancar(milissegundo);
+        }
+        let olhos = partida.achar_olhos();
+        partida.mudar_tecla(tecla, true);
+        (1..=100)
+            .find(|_| {
+                partida.avancar(milissegundo);
+                (partida.achar_olhos() - olhos).length() > 1e-6
+            })
+            .expect("a câmera responde em até 100 ms")
+    }
+
+    #[test]
+    fn o_corpo_responde_na_hora() {
+        for tecla in [KeyCode::KeyW, KeyCode::Space, KeyCode::ShiftLeft] {
+            for espera in 0..50 {
+                let demora = esperar_a_resposta(tecla, espera);
+                assert!(demora <= 6, "{tecla:?} demorou {demora} ms");
+            }
+        }
     }
 
     /// Toca o W duas vezes e devolve a velocidade antes da escada, em blocos por segundo.
@@ -351,6 +380,35 @@ mod testes {
         partida.soltar_teclas();
         partida.avancar(Duration::from_millis(250));
         assert_eq!(partida.achar_olhos().z, 0.0);
+    }
+
+    /// Pula, pede outro pulo logo antes do chão e devolve a maior altura dos pés depois do pouso.
+    fn pedir_pulo_no_ar(solta_a_barra: bool, sai_da_janela: bool) -> f64 {
+        let mut partida = Partida::comecar();
+        partida.mundo = Mundo::plano();
+        let mut altura = 0.0_f64;
+        for agora in 0..1100 {
+            match agora {
+                100 | 600 => partida.mudar_tecla(KeyCode::Space, true),
+                160 => partida.mudar_tecla(KeyCode::Space, false),
+                615 if solta_a_barra => partida.mudar_tecla(KeyCode::Space, false),
+                620 if sai_da_janela => partida.soltar_teclas(),
+                _ => {}
+            }
+            partida.avancar(Duration::from_millis(1));
+            if agora > 700 {
+                altura = altura.max(partida.corpo.pes.y);
+            }
+        }
+        altura
+    }
+
+    #[test]
+    fn quem_sai_da_janela_nao_pula_mais() {
+        for solta_a_barra in [true, false] {
+            assert_eq!(pedir_pulo_no_ar(solta_a_barra, true), 0.0);
+            assert!(pedir_pulo_no_ar(solta_a_barra, false) > 1.0);
+        }
     }
 
     /// Corre, pula, cai e gira, e devolve o olhar de cada quadro.
@@ -409,19 +467,21 @@ mod testes {
     #[test]
     fn no_instante_do_pouso_a_camera_ainda_nao_cedeu() {
         let mut partida = Partida::comecar();
-        for _ in 0..40 {
-            partida.avancar(PASSO);
-        }
+        partida.avancar(Duration::from_millis(100));
         partida.mudar_tecla(KeyCode::Space, true);
         partida.avancar(PASSO);
         partida.mudar_tecla(KeyCode::Space, false);
-        for _ in 0..10 {
+        let pousou = (0..200).any(|_| {
             partida.avancar(PASSO);
-        }
-        partida.avancar(2 * PASSO);
+            partida.antes.queda > 0.0
+        });
+        assert!(
+            pousou,
+            "um segundo depois do pulo, o corpo ainda não pousou"
+        );
         assert_eq!(partida.antes.pes.y, 0.0);
         assert!((partida.olhar(&Ajustes::default()).olhos.y - 1.62).abs() < 1e-9);
-        partida.avancar(PASSO);
+        partida.avancar(Duration::from_millis(50));
         assert!(partida.olhar(&Ajustes::default()).olhos.y < 1.60);
     }
 

@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-/// O corpo anda 20 vezes por segundo, como no Minecraft. Os números dele valem só
-/// neste ritmo.
-pub const PASSO: Duration = Duration::from_millis(50);
+/// De quanto em quanto tempo o corpo ouve o jogador e anda. No Minecraft são 50 ms, e uma tecla
+/// pode esperar tudo isso. O `embalo` faz os números de lá valerem neste ritmo.
+pub const PASSO: Duration = Duration::from_millis(5);
 
 /// Depois de uma travada, o jogo não corre para recuperar mais que isto.
 const ATRASO_MAXIMO: Duration = Duration::from_millis(250);
@@ -66,24 +66,24 @@ mod testes {
 
     #[test]
     fn o_corpo_anda_no_mesmo_ritmo_com_o_jogo_rapido_e_com_o_jogo_pesado() {
-        assert_eq!(contar_passos(Duration::from_millis(1), 3000), 60);
-        assert_eq!(contar_passos(Duration::from_millis(120), 25), 60);
+        assert_eq!(contar_passos(Duration::from_millis(1), 3000), 600);
+        assert_eq!(contar_passos(Duration::from_millis(120), 25), 600);
     }
 
     #[test]
     fn uma_travada_longa_nao_vira_uma_corrida() {
-        assert_eq!(contar_passos(Duration::from_secs(60), 1), 5);
+        assert_eq!(contar_passos(Duration::from_secs(60), 1), 50);
     }
 
     #[test]
     fn a_fracao_mostra_quanto_falta_para_o_proximo_passo() {
         let mut relogio = Relogio::default();
         let trechos: Vec<_> = relogio
-            .avancar(Duration::from_millis(60))
+            .avancar(Duration::from_millis(7))
             .iter()
             .map(|trecho| (trecho.tempo.as_millis(), trecho.termina_em_passo))
             .collect();
-        assert_eq!(trechos, [(50, true), (10, false)]);
-        assert!((relogio.medir_fracao() - 0.2).abs() < 1e-9);
+        assert_eq!(trechos, [(5, true), (2, false)]);
+        assert!((relogio.medir_fracao() - 0.4).abs() < 1e-9);
     }
 }
