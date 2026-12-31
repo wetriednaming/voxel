@@ -58,7 +58,7 @@ Esta lista é a leitura da Claire. Ela não testou os clones.
 
 São propostas. Cada uma ainda precisa de teste.
 
-- **Resposta das teclas:** no Minecraft, um comando pode esperar [até 50 ms][ticks] pelo próximo passo. Um passo mais curto para o corpo diminui essa espera.
+- **Resposta das teclas:** no Minecraft, um comando pode esperar [até 50 ms][ticks] pelo próximo passo. Um passo mais curto para o corpo diminui essa espera, como mostra a [medição do controle](medicoes/controle/README.md).
 - **Agachar:** a descida pode ser suave sem atrasar o comando.
 - **Balanço, mão e campo de visão:** cada efeito pode ter o próprio ajuste, até zero.
 

@@ -30,14 +30,15 @@ pub struct Ajustes {
     partes: Partes,
 }
 
+/// O Arthur escolheu jogando.
 impl Default for Ajustes {
     fn default() -> Self {
         Self {
-            sensibilidade: 100,
+            sensibilidade: 57,
             campo_de_visao: 70,
             balanco: 100,
-            pouso: 100,
-            corrida: 100,
+            pouso: 150,
+            corrida: 200,
             volume: 100,
             mostra_fps: false,
             partes: Partes::TODAS,
@@ -137,8 +138,8 @@ fn avancar_efeito(valor: &mut i32) {
     *valor = (*valor + PASSO_DO_EFEITO) % (EFEITO_MAXIMO + PASSO_DO_EFEITO);
 }
 
-#[cfg(test)]
 impl Ajustes {
+    /// A câmera fica exatamente nos olhos. Serve para medir o corpo.
     pub fn sem_efeitos() -> Self {
         Self {
             balanco: 0,
@@ -220,8 +221,8 @@ mod testes {
         repetir(&mut ajustes, KeyCode::Digit3, 2);
         let esperado = Intensidade {
             balanco: 0.0,
-            pouso: 1.5,
-            corrida: 2.0,
+            pouso: 2.0,
+            corrida: 0.5,
         };
         assert_eq!(ajustes.intensidade(), esperado);
         assert!(!ajustes.apertar(KeyCode::KeyW));

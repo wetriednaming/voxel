@@ -4,6 +4,7 @@ use super::*;
 use crate::{
     comandos::Pedido,
     mundo::{Bloco, Mundo},
+    relogio::PASSO,
 };
 
 const CHEIO: Intensidade = Intensidade {
@@ -11,12 +12,16 @@ const CHEIO: Intensidade = Intensidade {
     pouso: 1.0,
     corrida: 1.0,
 };
-const PASSO: f64 = 0.05;
+/// Quantos passos o corpo dá em 50 ms.
+const PASSOS: u32 = 10;
 
+/// Anda por 50 ms.
 fn andar(corpo: &mut Corpo, animacao: &mut Animacao, mundo: &Mundo, pedido: Pedido) -> Efeito {
-    corpo.andar(pedido, 0.0, mundo);
-    animacao.pousar(corpo.queda);
-    animacao.avancar(corpo, PASSO);
+    for _ in 0..PASSOS {
+        corpo.andar(pedido, 0.0, mundo);
+        animacao.pousar(corpo.queda);
+        animacao.avancar(corpo, PASSO.as_secs_f64());
+    }
     animacao.calcular(corpo.andado, CHEIO)
 }
 
@@ -93,9 +98,9 @@ fn a_visao_abre_na_corrida_e_volta_sem_tranco() {
         } else {
             Pedido::default()
         };
-        corpo.andar(pedido, 0.0, &mundo);
-        for _ in 0..10 {
-            animacao.avancar(&corpo, PASSO / 10.0);
+        for _ in 0..PASSOS {
+            corpo.andar(pedido, 0.0, &mundo);
+            animacao.avancar(&corpo, PASSO.as_secs_f64());
             aberturas.push(animacao.calcular(corpo.andado, CHEIO).abertura);
         }
     }
@@ -114,7 +119,7 @@ fn a_visao_abre_na_corrida_e_volta_sem_tranco() {
 fn os_efeitos_sao_os_mesmos_com_o_jogo_rapido_e_com_o_jogo_pesado() {
     let mundo = Mundo::plano();
     let mut corpo = Corpo::nascer(DVec3::ZERO);
-    for _ in 0..20 {
+    for _ in 0..20 * PASSOS {
         corpo.andar(correr(), 0.0, &mundo);
     }
     let (mut rapido, mut pesado) = (Animacao::default(), Animacao::default());

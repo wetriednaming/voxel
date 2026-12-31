@@ -24,6 +24,8 @@ Em primeira pessoa, quem mostra o movimento é a câmera, na [tarefa 31](https:/
 | Pouso | A câmera cede e volta, com mais força em queda alta |
 | Visão na corrida | O campo de visão abre um pouco ao correr e volta ao parar |
 
+O tamanho de cada um está na [decisão 0009](decisoes/0009-o-controle.md).
+
 ### Etapa Andar: o corpo em terceira pessoa
 
 O Arthur [adiantou o corpo](decisoes/0008-o-corpo-antes-da-etapa-mexer.md) em 30/12/2026. Ele é um boneco simples, e a aparência fica para depois. A tecla F passa dos olhos para trás, para a frente e volta, na [tarefa 62](https://github.com/wetriednaming/voxel/issues/62).
@@ -83,6 +85,5 @@ O [Fresh Moves](https://modrinth.com/resourcepack/tras-fresh-player) é a refer�
 
 ## O que ainda não sabemos
 
-- **O tamanho de cada efeito.** Só dá para acertar jogando. O Arthur decide na tarefa de [afinar o controle](https://github.com/wetriednaming/voxel/issues/26).
 - **Se o jogador vê o próprio corpo ao olhar para baixo.** Em aberto, com o Arthur.
 - **Como o Fresh Moves fica em movimento.** Ninguém da equipe viu o pacote rodando.
