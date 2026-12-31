@@ -43,7 +43,7 @@ const TEMPO_DO_TOQUE_DUPLO: Duration = Duration::from_millis(350);
 /// Por quanto tempo um pulo pedido no ar ainda vale ao tocar o chão.
 const MEMORIA_DO_PULO: Duration = Duration::from_millis(100);
 /// Quanto o corpo precisa estar virado para a parede para ela parar a corrida: 0 é raspar, e 1 é
-/// bater de frente. Com metade, são 30 graus.
+/// bater de frente. Com metade, são cerca de 30 graus.
 const BATIDA_QUE_PARA: f64 = 0.5;
 /// Os olhos chegam a 90% da descida em 86 ms, sem tranco no começo.
 const MOLA_DE_AGACHAR: f64 = 45.0;
@@ -240,6 +240,11 @@ impl Corpo {
                 self.velocidade += DVec3::new(seno, 0.0, -cosseno) * EMPURRAO_DO_PULO_CORRENDO;
             }
         }
+    }
+
+    /// Desiste do pulo pedido no ar. Quem para de comandar o corpo não espera que ele ainda pule.
+    pub fn esquecer_o_pulo(&mut self) {
+        self.pulo_lembrado = Duration::ZERO;
     }
 
     fn sentir_a_batida(&mut self, caminho: DVec3, andado: DVec3, empurrao: DVec3) {
