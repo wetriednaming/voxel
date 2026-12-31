@@ -16,7 +16,7 @@ Em 30/12/2026, o Arthur pausou a expansão: primeiro se conclui o que já começ
 2. Depois dos fachos, [as cores em toda placa](https://github.com/wetriednaming/voxel/issues/35), com a Claire. Os [testes no Windows](https://github.com/wetriednaming/voxel/issues/75) já entraram.
 3. [O movimento do corpo](https://github.com/wetriednaming/voxel/issues/80), com a direção do Arthur.
 
-As [pesquisas de personagens](https://github.com/wetriednaming/voxel/issues/63), da 63 à 68, esperam o ok do Arthur. No [projeto aberto](https://github.com/wetriednaming/voxel/issues/70), a [procedência](https://github.com/wetriednaming/voxel/pull/81) vem antes das licenças e espera a Yuna.
+As [pesquisas de personagens](https://github.com/wetriednaming/voxel/issues/63), da 63 à 68, esperam o ok do Arthur. No [projeto aberto](https://github.com/wetriednaming/voxel/issues/70), a [escolha das licenças](https://github.com/wetriednaming/voxel/issues/72) continua em estudo.
 
 ## Cuidado com
 
@@ -32,7 +32,6 @@ As [pesquisas de personagens](https://github.com/wetriednaming/voxel/issues/63),
 
 ## Depende do Arthur
 
-- Aprovar a procedência, depois da revisão da Yuna.
 - Dizer se o movimento do corpo precisa ficar pronto na v0.2.0. Ele decide depois de avaliar o movimento consolidado.
 - Escolher quais das [quatro ideias do BSL](docs/pesquisa/iluminacao-bsl.md#o-que-vale-trazer) que restam entram, e quando.
 
@@ -45,4 +44,4 @@ As [pesquisas de personagens](https://github.com/wetriednaming/voxel/issues/63),
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 22:12.
+Atualizado por Claire em 30/12/2026 às 22:26.
