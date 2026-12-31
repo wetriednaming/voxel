@@ -33,7 +33,7 @@ const MOLA_DO_POUSO: f64 = 12.0;
 const ABERTURA: f64 = 0.06;
 const MOLA_DA_ABERTURA: f64 = 12.0;
 
-/// Quanto de cada efeito aparece. Zero desliga, e 1 é o padrão.
+/// Quanto de cada efeito aparece. Zero desliga, e 1 é o tamanho das medidas daqui.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Intensidade {
     pub balanco: f64,

@@ -12,9 +12,9 @@ As [três dúvidas de profundidade](docs/pesquisa/comparacao.md#dúvidas-para-a-
 
 Em 30/12/2026, o Arthur pausou a expansão: primeiro se conclui o que já começou. Cada pessoa fica com uma tarefa por vez, e frente nova espera o ok dele.
 
-1. [O controle](https://github.com/wetriednaming/voxel/issues/26), com a Claire: afinar parada, corrida, pulo e agachamento, com o Arthur jogando. A [medição](docs/pesquisa/medicoes/resposta-da-camera/README.md) já entrou. Ao mesmo tempo, [os fachos](https://github.com/wetriednaming/voxel/issues/54), com a Yuna.
-2. [Testes no Windows](https://github.com/wetriednaming/voxel/issues/75) e, depois dos fachos, [as cores em toda placa](https://github.com/wetriednaming/voxel/issues/35), com a Claire.
-3. [O movimento do corpo](https://github.com/wetriednaming/voxel/issues/80), depois do controle.
+1. [Os fachos](https://github.com/wetriednaming/voxel/issues/54), com a Yuna. O [controle](docs/decisoes/0009-o-controle.md) já entrou, e para o Arthur supera o do Minecraft. Falta decidir o que fazer com a [medida até a tela](https://github.com/wetriednaming/voxel/issues/26).
+2. Depois dos fachos, [as cores em toda placa](https://github.com/wetriednaming/voxel/issues/35), com a Claire. Os [testes no Windows](https://github.com/wetriednaming/voxel/issues/75) já entraram.
+3. [O movimento do corpo](https://github.com/wetriednaming/voxel/issues/80), com a direção do Arthur.
 
 As [pesquisas de personagens](https://github.com/wetriednaming/voxel/issues/63), da 63 à 68, esperam o ok do Arthur. No [projeto aberto](https://github.com/wetriednaming/voxel/issues/70), a [procedência](https://github.com/wetriednaming/voxel/pull/81) vem antes das licenças e espera a Yuna.
 
@@ -39,10 +39,10 @@ As [pesquisas de personagens](https://github.com/wetriednaming/voxel/issues/63),
 ## Onde está cada coisa
 
 - As etapas até o jogo completo: [plano](docs/plano.md).
-- O que foi aprovado: as [decisões](docs/decisoes), da 0001 à 0008.
+- O que foi aprovado: as [decisões](docs/decisoes), da 0001 à 0009.
 - Os textos completos e os autores: [pesquisa](docs/pesquisa/README.md).
 - O básico das animações e o que fica para depois: [animações](docs/animacoes.md).
 - O alvo da câmera: [como o Minecraft faz](docs/pesquisa/camera-e-movimento.md).
 - O resumo de tudo: [comparação](docs/pesquisa/comparacao.md) e [o que decidir](docs/pesquisa/decidir.md).
 
-Atualizado por Claire em 30/12/2026 às 19:39.
+Atualizado por Claire em 30/12/2026 às 21:58.
