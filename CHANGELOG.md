@@ -18,7 +18,7 @@ Ao publicar, "Não lançado" vira `## [0.1.0] - 2027-01-07`, com uma frase, uma 
 - A luz do sol aparece no ar em fachos, e o corpo do jogador faz sombra. A tecla 7 desliga os fachos.
 - Cada passo soa como o chão: grama, terra, pedra, areia, madeira ou folha. Andar, correr, agachar e pousar soam diferente. A tecla 0 muda o volume.
 - A tecla F mostra o corpo em terceira pessoa, de trás ou de frente. Ele respira, anda, corre, agacha, pula e pousa.
-- O corpo responde às teclas em até 6 ms. Raspar na parede não para mais a corrida, e um pulo pedido logo antes do chão vale.
+- O corpo ouve as teclas 200 vezes por segundo, e não 20. Em chão plano, andar, correr e pular começam a aparecer na câmera em até 6 ms, sem contar o teclado e a tela. Raspar na parede não para mais a corrida, e um pulo pedido logo antes do chão vale.
 - O jogo abre com o balanço, o pouso, a visão na corrida e a sensibilidade que o Arthur escolheu.
 - A tecla F3 mostra o FPS e os quadros mais lentos.
 - As setas mudam a sensibilidade e o campo de visão. Os dois voltam ao padrão quando o jogo abre.

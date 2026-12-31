@@ -40,7 +40,10 @@ pub fn medir(pasta: &str) -> Resultado<()> {
     let mut linhas = vec!["gesto;medida;menor;mediana;maior".to_owned()];
     for mut medida in medir_tudo() {
         medida.valores.sort_by(f64::total_cmp);
-        let [menor, meio, maior] = [0, ESPERAS / 2, ESPERAS - 1].map(|n| medida.valores[n]);
+        let [menor, antes, depois, maior] =
+            [0, ESPERAS / 2 - 1, ESPERAS / 2, ESPERAS - 1].map(|n| medida.valores[n]);
+        // São 50 valores, e a mediana fica entre os dois do meio.
+        let meio = f64::midpoint(antes, depois);
         linhas.push(format!(
             "{};{};{menor:.3};{meio:.3};{maior:.3}",
             medida.gesto, medida.nome
@@ -153,7 +156,7 @@ fn medir_pulo() -> Vec<Medida> {
         }),
         medir_em(
             "pulo",
-            "velocidade ao tocar o chão, em blocos/s",
+            "velocidade de 20 a 10 ms antes do chão, em blocos/s",
             &caminhos,
             |c| {
                 let chao = pousar(c);
